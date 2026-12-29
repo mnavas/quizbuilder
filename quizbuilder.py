@@ -32,6 +32,10 @@ def _supports_color():
 
 _COLOR = _supports_color()
 
+for _stream in (sys.stdout, sys.stderr):          # ✓ and accents, also when Windows redirects the output
+    if hasattr(_stream, "reconfigure"):
+        _stream.reconfigure(encoding="utf-8", errors="replace")
+
 def _c(text, code): return f"\033[{code}m{text}\033[0m" if _COLOR else text
 def green(t):  return _c(t, "32")
 def yellow(t): return _c(t, "33")
@@ -49,6 +53,13 @@ def step(n, msg): print(f"\n{bold(str(n) + '.')} {msg}")
 # ── Helpers ───────────────────────────────────────────────────────────────────
 
 HERE = Path(__file__).parent.resolve()
+
+# Files are always UTF-8 with Unix line endings: Windows would otherwise use its own.
+def _read(path) -> str:
+    return path.read_text(encoding="utf-8")
+
+def _write(path, text: str):
+    path.write_bytes(text.encode("utf-8"))
 
 def run(cmd, check=True):
     subprocess.run(cmd, shell=True, check=check, cwd=HERE)
@@ -152,6 +163,23 @@ def ensure_volumes():
         else:
             ok(f"Volume ready: {vol}")
 
+def _get_latest():
+    """Bring this folder up to date: with git if it was cloned, else by download."""
+    if (HERE / ".git").exists():
+        ensure_git()
+        run("git pull origin main")
+        return
+    import shutil, tarfile, tempfile
+    info("Downloading the latest version…")
+    with tempfile.TemporaryDirectory() as tmp:
+        file = Path(tmp) / "latest.tar.gz"
+        subprocess.run(["curl", "-fsSL", "-o", str(file),
+                        "https://github.com/mnavas/quizbuilder/archive/refs/heads/main.tar.gz"], check=True)
+        with tarfile.open(file) as t:
+            t.extractall(tmp)
+        new = next(p for p in Path(tmp).iterdir() if p.is_dir())
+        shutil.copytree(new, HERE, dirs_exist_ok=True)   # your settings and data are not in it
+
 # ── Network ───────────────────────────────────────────────────────────────────
 
 def get_local_ips():
@@ -246,13 +274,13 @@ def cmd_install():
     ok(f"Secret key:   {dim(secret_key[:20] + '…')}")
     print(f"  {dim('Both are saved in .env — keep that file private.')}")
 
-    env_content = (env_example.read_text()
+    env_content = (_read(env_example)
         .replace("change_this_strong_password",    db_password)
         .replace("change_this_64_char_random_string", secret_key)
         .replace("admin@yourdomain.com",            admin_email)
         .replace("change_this_password",            admin_password)
     )
-    env_file.write_text(env_content)
+    _write(env_file, env_content)
     ok(".env saved.")
 
     step(4, "Starting QuizBuilder…")
@@ -301,16 +329,13 @@ def cmd_status():
 def cmd_update():
     print(f"\n{bold('QuizBuilder — Update')}\n")
 
-    step(1, "Checking Git…")
-    ensure_git()
+    step(1, "Pulling latest version…")
+    _get_latest()
 
-    step(2, "Pulling latest version…")
-    run("git pull origin main")
-
-    step(3, "Rebuilding images…")
+    step(2, "Rebuilding images…")
     run("docker compose build")
 
-    step(4, "Restarting…")
+    step(3, "Restarting…")
     compose_up()
 
     print()

@@ -44,3 +44,6 @@ Thumbs.db
 .idea/
 .vscode/
 *.iml
+
+# private Python for computers without one
+.tools/
