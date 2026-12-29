@@ -15,15 +15,21 @@ curl -fsSL https://get.docker.com | sh && sudo apt install python3 git
 
 ## Quick Start
 
+**Windows 10 or 11**
+
+1. Install [Docker Desktop](https://www.docker.com/products/docker-desktop/) and open it once.
+2. [Download the ZIP](https://github.com/mnavas/quizbuilder/archive/refs/heads/main.zip), right-click it, choose **Extract All**, and put the folder where it can stay.
+3. Double-click **install.bat** and answer its questions. If Windows says it protected your PC, click **More info**, then **Run anyway**.
+
+**After that, on Windows:** open the folder, click its address bar, type `cmd` and press Enter. In the window that opens, type `quizbuilder start` (it prints the address to open), `quizbuilder stop` or `quizbuilder update`. After restarting the computer, just open Docker Desktop: the server comes back by itself, unless you had stopped it.
+
+**Mac or Linux**
+
 ```bash
 git clone https://github.com/mnavas/quizbuilder.git
 cd quizbuilder
 
-# Mac / Linux
 ./quizbuilder install
-
-# Windows
-quizbuilder install
 ```
 
 The installer sets up passwords, generates a secret key, and starts the server automatically.
