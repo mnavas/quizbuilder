@@ -305,8 +305,8 @@ export default function TestsPage() {
 
       {/* Filters + search */}
       {!loading && tests.length > 0 && (
-        <div className="flex items-center gap-3 mb-4">
-          <div className="flex bg-white border border-gray-200/80 rounded-xl p-1 shadow-soft">
+        <div className="flex flex-wrap items-center gap-3 mb-4">
+          <div className="flex flex-wrap bg-white border border-gray-200/80 rounded-xl p-1 shadow-soft">
             {FILTERS.filter((f) => f.key === "all" || counts[f.key] > 0 || filter === f.key).map((f) => (
               <button key={f.key} onClick={() => setFilter(f.key)}
                 className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium whitespace-nowrap transition ${filter === f.key ? "bg-ink text-white shadow-soft" : "text-gray-500 hover:text-gray-900 hover:bg-gray-50"}`}>
@@ -316,7 +316,7 @@ export default function TestsPage() {
               </button>
             ))}
           </div>
-          <div className="relative flex-1 max-w-xs">
+          <div className="relative flex-1 min-w-[12rem] max-w-xs">
             <Icon name="search" className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input ref={searchRef} value={search} onChange={(e) => setSearch(e.target.value)}
               onKeyDown={(e) => { if (e.key === "Escape") { setSearch(""); (e.target as HTMLInputElement).blur(); } }}

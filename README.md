@@ -13,6 +13,8 @@ It runs on your own computer, for as many students and tests as you like. Names 
 
 **[Installation guide →](https://mnavas.github.io/quizbuilder-page/pages/install.html)** · [Examples](https://mnavas.github.io/quizbuilder-page/pages/examples.html) · [Website](https://mnavas.github.io/quizbuilder-page)
 
+![A test on paper: print it, connect your phone, see the grades](docs/screenshots/paper.png)
+
 ![Your tests](docs/screenshots/tests.png)
 
 | A student taking a test | A live game on the big screen |
