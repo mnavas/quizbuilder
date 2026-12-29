@@ -11,7 +11,6 @@ DB_PASSWORD=<strong-random-password>
 SECRET_KEY=<64-char-random-hex>
 ADMIN_EMAIL=admin@yourdomain.com
 ADMIN_PASSWORD=<strong-password>
-NEXT_PUBLIC_API_URL=https://api.yourdomain.com/api/v1
 ALLOWED_ORIGINS=https://yourdomain.com
 ```
 
@@ -38,45 +37,29 @@ On first startup, the API automatically:
 
 ### 3. Nginx reverse proxy (recommended)
 
-Put both services behind nginx for TLS termination. Example config:
+Only port 3000 needs to be reachable: the web app passes `/api/v1` on to the API by itself.
 
 ```nginx
 server {
     listen 443 ssl;
     server_name yourdomain.com;
 
-    # TLS config (certbot / manual)
     ssl_certificate     /etc/letsencrypt/live/yourdomain.com/fullchain.pem;
     ssl_certificate_key /etc/letsencrypt/live/yourdomain.com/privkey.pem;
 
-    # Web frontend
+    # Recordings and photos of answer sheets (the default is 1 MB)
+    client_max_body_size 55M;
+
     location / {
         proxy_pass http://localhost:3000;
         proxy_set_header Host $host;
-        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
     }
-}
-
-server {
-    listen 443 ssl;
-    server_name api.yourdomain.com;
-
-    ssl_certificate     /etc/letsencrypt/live/api.yourdomain.com/fullchain.pem;
-    ssl_certificate_key /etc/letsencrypt/live/api.yourdomain.com/privkey.pem;
-
-    # API
-    location / {
-        proxy_pass http://localhost:8000;
-        proxy_set_header Host $host;
-        proxy_set_header X-Real-IP $remote_addr;
-    }
-
-    # Increase limit for media uploads (default is 1MB)
-    client_max_body_size 55M;
 }
 ```
 
-Alternatively, keep both on the same domain under a path prefix — update `NEXT_PUBLIC_API_URL` accordingly.
+The API's own port 8000 answers only on this computer. To open it to the network, set `API_BIND=0.0.0.0` in `.env`.
 
 ---
 
@@ -89,27 +72,14 @@ Two Docker volumes are created automatically:
 | `postgres-data` | PostgreSQL data directory |
 | `media-data` | Uploaded files (images, audio, video) — mounted at `/data/media` inside the API container |
 
-### Backup
+### Backup and restore
 
 ```bash
-# Database
-docker exec quizbuilder-db-1 pg_dump -U quizbuilder quizbuilder | gzip > quizbuilder_db_$(date +%Y%m%d).sql.gz
-
-# Media files
-docker run --rm -v quizbuilder_media-data:/data/media -v $(pwd):/backup alpine \
-  tar czf /backup/quizbuilder_media_$(date +%Y%m%d).tar.gz /data/media
+./quizbuilder backup                 # one file in backups/: database, pictures, recordings, scanned sheets
+./quizbuilder restore <file>         # shows what is there now and asks first; saves that too
 ```
 
-### Restore
-
-```bash
-# Database
-gunzip -c quizbuilder_db_20260408.sql.gz | docker exec -i quizbuilder-db-1 psql -U quizbuilder quizbuilder
-
-# Media files
-docker run --rm -v quizbuilder_media-data:/data/media -v $(pwd):/backup alpine \
-  tar xzf /backup/quizbuilder_media_20260408.tar.gz -C /
-```
+A backup from an older version can be restored into a newer one: the database is brought up to date when the API starts. The file holds students' names and grades, so keep it somewhere private, and a copy on another disk.
 
 ---
 
@@ -139,7 +109,9 @@ docker compose exec api alembic revision --autogenerate -m "description"
 quizbuilder update
 ```
 
-This pulls the latest code and rebuilds the containers. The API will run any new migrations on restart.
+This gets the latest code, makes a backup, rebuilds the containers and runs any new migrations.
+
+If a migration fails, the API doesn't start; `docker compose logs api` says why, and the backup is in `backups/`.
 
 For production environments that need fine-grained control:
 ```bash

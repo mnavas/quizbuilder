@@ -20,7 +20,7 @@ from datetime import datetime, timedelta, timezone
 
 from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
-from jose import JWTError, jwt
+import jwt
 from passlib.context import CryptContext
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -91,11 +91,11 @@ async def get_current_user(
     try:
         payload = jwt.decode(token, settings.secret_key, algorithms=[ALGORITHM])
         if payload.get("type") != "access":
-            raise JWTError
-        user_id: str = payload.get("sub")
+            raise jwt.InvalidTokenError
+        user_id = payload.get("sub")
         if not user_id:
-            raise JWTError
-    except JWTError:
+            raise jwt.InvalidTokenError
+    except jwt.InvalidTokenError:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid token")
 
     result = await db.execute(select(User).where(User.id == user_id, User.is_active))
@@ -120,10 +120,10 @@ async def get_optional_user(
         payload = jwt.decode(credentials.credentials, settings.secret_key, algorithms=[ALGORITHM])
         if payload.get("type") != "access":
             return None
-        user_id: str = payload.get("sub")
+        user_id = payload.get("sub")
         if not user_id:
             return None
-    except JWTError:
+    except jwt.InvalidTokenError:
         return None
 
     result = await db.execute(select(User).where(User.id == user_id, User.is_active))

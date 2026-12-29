@@ -185,8 +185,35 @@ start sets the session's `access_code_id` and increments `use_count`.
 | `max_uses` | int | Null = unlimited |
 | `use_count` | int | Incremented on each session **start** (a started attempt consumes a use) |
 | `revoked` | bool | Revoked codes cannot be used |
+| `student_id` | UUID FK | Whose code it is, when made for a class |
 | `created_by` | UUID FK | User who generated the code |
 | `created_at` | timestamp | |
+
+---
+
+### SchoolClass and Student (`classes`, `students`)
+
+A teacher's list of names. Students are not user accounts.
+
+| Column | Description |
+|---|---|
+| `classes.name`, `grade_max` | Name, and the scale grades are shown on (default 10) |
+| `students.class_id`, `name`, `position` | The list, in the order it was pasted |
+
+---
+
+### PaperSheet (`paper_sheets`)
+
+One printed answer sheet.
+
+| Column | Description |
+|---|---|
+| `code` | Seven letters, also in the sheet's QR code |
+| `batch_id`, `version` | Sheets printed together; `A`–`D` |
+| `class_id`, `student_id`, `name` | Whose it is (null on sheets with a blank name) |
+| `items_json` | This version's questions and options, in printed order. Frozen, so later edits to the test don't change what a sheet means |
+| `state` | `printed` \| `to_check` \| `graded` |
+| `reading_json`, `image_path`, `session_id` | What was read, the photo, and the attempt it became |
 
 ---
 
@@ -201,7 +228,9 @@ One attempt by one taker on one test.
 | `taker_id` | UUID FK | Null for anonymous takers |
 | `taker_email` | string | Provided voluntarily by the taker at start |
 | `access_code_id` | UUID FK | Set when access=code |
-| `status` | string | `active` \| `submitted` \| `expired` |
+| `status` | string | `active` \| `submitted` \| `expired` \| `void` (set aside by a teacher) |
+| `student_id` | UUID FK | The student in a class, for paper and personal codes |
+| `source` | string | `online` \| `paper` |
 | `started_at` | timestamp | |
 | `submitted_at` | timestamp | |
 | `expires_at` | timestamp | Null = untimed; set from `time_limit_minutes` |
@@ -239,6 +268,7 @@ One taker response to one question.
 | `reviewer_comment` | text | Optional reviewer note |
 | `reviewed_at` | timestamp | |
 | `saved_at` | timestamp | Updated on every auto-save |
+| `checked_at` | timestamp | When the right answer was shown; the answer is locked from then on |
 
 #### `value_json` encoding
 

@@ -1,5 +1,55 @@
 # Changelog
 
+## 0.5.0 — 2026-12-29
+
+From a list of questions to finished grades, without internet: on screens, as a live game, or **on paper that your own phone grades**. In English and Spanish.
+
+### Before you update
+- `./quizbuilder update` now makes a full backup first. Coming from 0.4.0, make one with the new command: `git pull`, then `./quizbuilder backup`, then `./quizbuilder update`.
+- **Some old grades will change, because they were wrong.** Reading passages and section breaks counted as questions nobody could answer, so a perfect student could get 50%. Finished attempts are recalculated during the update.
+- **Partial credit changed.** A wrong box now takes away what a right one gives (never below 0). Before, ticking every box earned full marks. Attempts already graded keep their score.
+- Port 8000 (the API) now answers only on the computer itself. Students and phones use port 3000, as always. If another program on your network calls port 8000, set `API_BIND=0.0.0.0` in `.env`.
+
+### On paper
+- **On paper** tab: print the question papers and one answer sheet per student, with their name on it. Up to four versions with the questions and answers in a different order.
+- **Connect my phone**, point the camera at the code, and take one photo per sheet. The grade appears in a moment. No app to install, no internet: the reading happens on your own server.
+- A mark that isn't clear is never guessed: you see the piece of the photo and decide.
+- Written answers are graded in Results as always.
+
+### Classes
+- Paste a list of names to make a class. Every test on paper, or taken with a personal code, lands in its **grade book**, on the scale you choose (10, 20, 100…), with a spreadsheet to download.
+- Access codes per class: each code knows whose it is.
+
+### Making tests
+- **Paste questions** copied from Word, a PDF or a message; the right answer is marked with an asterisk.
+- Short answers accept several spellings, and can ignore accents.
+- Changing a right answer or its points corrects the grades already given, and says how many changed.
+- Fixed: opening and closing times were hours off, depending on the time zone.
+- Fixed: a picture inside a question only showed on the teacher's computer. Pictures already in your tests show too.
+- Fixed: downloading a test left out its pictures and recordings.
+- Fixed: a file that gave a single answer as a list lost its right answer. Those questions get it back; to correct attempts graded meanwhile, change the answer and change it back.
+- Fixed: question numbers could start anywhere but 1.
+
+### Taking a test
+- The time limit counts on the server: a phone with the wrong clock no longer loses time, and an attempt left open is handed in with what was saved.
+- An answer already checked can't be changed afterwards.
+- The explanation, the points and the teacher's comment now appear with the result.
+
+### Results
+- Hand in for a student, continue on another device, or set an attempt aside so they can try again.
+- The spreadsheet opens with accents in Excel, works with titles in any language, and can't run formulas typed as a name.
+
+### Live game
+- Several phones no longer get errors when the time ends; a double click no longer skips a question; people can join late.
+- Only teachers can run a game. Before, a student account could, and see the answers.
+
+### Running it
+- `backup`, `restore` and `password` commands.
+- Teachers stay signed in while they work (it used to end after an hour). Guessing passwords gets slower after six tries.
+- **Users**: plain names for what each person does, new password, close and reopen an account.
+- The teacher's pages work on a phone.
+- Up-to-date versions of everything it's built on (Next.js 16, React 19, FastAPI), closing known security holes.
+
 ## 0.4.0 — 2026-12-18
 
 A new look: **honey & ink**. QuizBuilder now has its own identity instead of stock grey.

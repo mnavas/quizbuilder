@@ -182,7 +182,11 @@ Also callable during `waiting` to start the game (moves to `question_active` for
 ```http
 POST /api/v1/live/games/{game_id}/next
 Authorization: Bearer <token>
+
+{"from_state": "question_closed", "from_index": 2}
 ```
+
+The body is optional: it says what the host's screen shows, so a second click changes nothing. Requires `admin` or `manager`.
 
 ---
 

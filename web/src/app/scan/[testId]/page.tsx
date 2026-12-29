@@ -75,7 +75,7 @@ export default function ScanPage() {
     if (!next || working.current) return;
     working.current = true;
     send(next).finally(() => { working.current = false; setShots((l) => [...l]); });
-  }); // eslint-disable-line react-hooks/exhaustive-deps
+  });
 
   async function add(files: FileList | null) {
     for (const f of Array.from(files ?? [])) {

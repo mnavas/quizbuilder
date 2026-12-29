@@ -93,6 +93,9 @@ Comparison is case-insensitive string equality.
 // correct_answer — when auto-scoring is desired
 {"text": "photosynthesis"}
 
+// other spellings that count, and accents that don't matter
+{"text": "Quito", "also": ["San Francisco de Quito"], "ignore_accents": true}
+
 // correct_answer — when manual review is required
 null
 
@@ -100,7 +103,7 @@ null
 {"text": "Photosynthesis"}
 ```
 
-Auto-scoring compares after lowercasing and trimming both sides. If `correct_answer` is null, the answer is flagged `needs_review = true`.
+Auto-scoring ignores capitals, extra spaces and a final full stop. If `correct_answer` is null, the answer is flagged `needs_review = true`.
 
 ---
 

@@ -214,7 +214,7 @@ async def test_from_class_list_to_grade_book(client, admin_token, tmp_path, monk
     rows = (await client.get(f"{API}/paper/tests/{t['id']}/sheets", headers=phone)).json()
     assert {x["name"]: x["state"] for x in rows}["María Zambrano"] == "printed"
     assert (await client.get(f"{API}/paper/sheets/{ana['code']}/photo", headers=phone)).status_code == 200
-    assert (await client.get(f"{API}/paper/sheets/{ana['code']}/photo")).status_code == 403
+    assert (await client.get(f"{API}/paper/sheets/{ana['code']}/photo")).status_code == 401
 
     csv = (await client.get(f"{API}/classes/{c['id']}/grades.csv", headers=h)).content.decode()
     assert "Ana Pérez,0.0" in csv and "Luis Vera,10.0" in csv and "María Zambrano,\r\n" in csv

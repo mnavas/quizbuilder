@@ -35,7 +35,7 @@ cd quizbuilder
 The installer sets up passwords, generates a secret key, and starts the server automatically.
 
 The web UI is available at `http://localhost:3000`.
-The API is available at `http://localhost:8000/api/v1`.
+The API is available at `http://localhost:8000/api/v1`, on this computer only (`API_BIND=0.0.0.0` in `.env` opens it to the network).
 Interactive API docs are at `http://localhost:8000/docs`.
 
 ---
@@ -53,9 +53,6 @@ SECRET_KEY=change_this_64_char_random_string
 ADMIN_EMAIL=admin@yourdomain.com
 ADMIN_PASSWORD=change_this_password
 
-# Frontend → API URL (what the browser uses to call the API)
-NEXT_PUBLIC_API_URL=http://localhost:8000/api/v1
-
 # CORS: comma-separated list of allowed origins
 ALLOWED_ORIGINS=http://localhost:3000
 ```
@@ -69,6 +66,7 @@ ALLOWED_ORIGINS=http://localhost:3000
 |---|---|---|
 | `DATABASE_URL` | — | PostgreSQL connection string (set by compose) |
 | `SECRET_KEY` | — | JWT signing key — must be secret and stable |
+| `API_BIND` | `127.0.0.1` | Who can reach port 8000 directly (read by compose) |
 | `MEDIA_ROOT` | `/data/media` | Filesystem path for uploaded files |
 | `ALLOWED_ORIGINS` | `http://localhost:3000` | Comma-separated CORS origins |
 | `ADMIN_EMAIL` | `admin@quizbuilder.local` | Seeded admin email |
@@ -82,7 +80,9 @@ The web container reads one optional variable: `HOST_LAN_IP`, this computer's ad
 
 On startup, the API automatically:
 1. Runs `alembic upgrade head` to apply all database migrations.
-2. Creates the default admin account if it does not exist.
+2. Creates the admin account if there is no administrator yet.
+
+Locked out? `./quizbuilder password` sets a new password from the server's own computer.
 
 Log in at `http://localhost:3000/login` with the `ADMIN_EMAIL` / `ADMIN_PASSWORD` you set.
 

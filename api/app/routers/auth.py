@@ -2,7 +2,7 @@ import time
 from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
-from jose import JWTError, jwt
+import jwt
 from pydantic import BaseModel
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -111,9 +111,9 @@ async def refresh(body: RefreshRequest, db: AsyncSession = Depends(get_db)):
     try:
         payload = jwt.decode(body.refresh_token, settings.secret_key, algorithms=[ALGORITHM])
         if payload.get("type") != "refresh":
-            raise JWTError
+            raise jwt.InvalidTokenError
         user_id = payload.get("sub")
-    except JWTError:
+    except jwt.InvalidTokenError:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid refresh token")
 
     result = await db.execute(select(User).where(User.id == user_id, User.is_active))

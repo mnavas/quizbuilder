@@ -333,6 +333,8 @@ BACKUPS = HERE / "backups"
 
 def _compose(*args, **kw):
     """docker compose without a shell, so data can go in and out untouched."""
+    if "input" not in kw:
+        kw.setdefault("stdin", subprocess.DEVNULL)      # else Docker swallows what the person types next
     return subprocess.run(["docker", "compose", *args], cwd=HERE, **kw)
 
 

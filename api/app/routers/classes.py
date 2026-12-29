@@ -208,6 +208,8 @@ async def _grade_book(c: SchoolClass, db: AsyncSession) -> tuple[list[Student], 
     tests: dict[str, GradeTest] = {}
     grades: dict[str, dict[str, GradeCell]] = {}
     for s, t in (await db.execute(stmt.where(Session.status == "submitted"))).all():
+        if s.student_id is None:
+            continue
         tests.setdefault(t.id, GradeTest(id=t.id, title=t.title))
         row = grades.setdefault(s.student_id, {})
         old = row.get(t.id)

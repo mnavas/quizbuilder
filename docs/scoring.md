@@ -5,7 +5,7 @@
 Scoring runs when a taker submits a session (`POST /sessions/{id}/submit`). The engine scores every question in the session and computes a final percentage.
 
 ```
-score_pct = round(earned_points / total_points * 100)
+score_pct = round(earned_points / total_points * 100)     # passages and dividers aren't in the total
 passed    = score_pct >= passing_score_pct  (if a threshold is set)
 ```
 
@@ -18,17 +18,17 @@ passed    = score_pct >= passing_score_pct  (if a threshold is set)
 | `multiple_choice` | `selected` matches the correct option id → full points | No |
 | `multiple_select` | Depends on the test's `multiple_select_scoring` (all-or-nothing or partial) — see below | No |
 | `true_false` | `true`/`false` match → full points. Older questions that stored an option id (`A`/`B`) as the answer are resolved through the option text | No |
-| `short_text` (with `correct_answer.text`) | Lowercase + trim comparison → full points | No |
+| `short_text` (with `correct_answer.text`) | Compared with `text` and every spelling in `also`, ignoring capitals, extra spaces and a final full stop (and accents, with `ignore_accents`) → full points | No |
 | `short_text` (no `correct_answer`) | Score = null | Yes |
 | `long_text` | Score = null | Yes |
 | `file_upload` | Score = null | Yes |
-| `audio_prompt`, `video_prompt`, `passage`, `divider` | Score = 0, no points expected | No |
+| `audio_prompt`, `video_prompt`, `passage`, `divider` | Not scored, and not part of the total | No |
 | Unknown type | Score = null | Yes |
 
 **`multiple_select` scoring** is controlled per-test by the `multiple_select_scoring` field:
 
 - `all_or_nothing` (default): the selected set must be identical to the correct set; any missing or extra selection scores zero.
-- `partial`: each correct selection earns `points / (number of correct options)`, floored to an integer. Extra (wrong) selections carry no penalty.
+- `partial`: each correct selection earns `points / (number of correct options)` and each wrong one takes the same away; never below 0, floored to an integer.
 
 ---
 
@@ -94,6 +94,24 @@ The `show_score` field controls whether `score_pct` and `passed` are included:
 |---|---|
 | `at_end` | On the result screen |
 | `never` | Score is hidden from the taker (admin/reviewer still sees it) |
+
+---
+
+## Changing the answer key
+
+Saving a question with a new right answer or new points scores every handed-in answer to it again (`regrade_question` in `app/grading.py`). Points a teacher gave by hand stay. `PUT /questions/{id}` returns how many attempts changed in `regraded`.
+
+---
+
+## Time limits
+
+`expires_at` is enforced by the server. An attempt whose time ran out is handed in with its saved answers, by the student's page or the next time a teacher looks at the results.
+
+---
+
+## Paper
+
+A sheet is read by `app/omr.py`: four corner markers straighten the photo, a QR code says whose sheet and which version it is, and each bubble is compared with the paper around it. Every mark is `ok`, `blank` or `check`. Nothing is scored while a mark is in `check`; a teacher settles it first. From there a sheet is an ordinary attempt (`source = "paper"`) with the same scoring.
 
 ---
 

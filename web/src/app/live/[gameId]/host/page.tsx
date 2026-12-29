@@ -150,7 +150,7 @@ export default function HostPage() {
       autoClosed.current = gameState.question_index;
       handleNext();
     }
-  }); // eslint-disable-line react-hooks/exhaustive-deps
+  });  
 
   function toggleFullscreen() {
     if (document.fullscreenElement) document.exitFullscreen();

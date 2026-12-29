@@ -204,7 +204,7 @@ export default function TestsPage() {
   async function handleExport(t: Test) {
     try {
       const res = await api.get(`/tests/${t.id}/export`, { responseType: "blob" });
-      const isZip = res.headers["content-type"]?.includes("zip");
+      const isZip = String(res.headers["content-type"]).includes("zip");
       download(res.data, `quizbuilder_${slug(t.title)}.${isZip ? "zip" : "json"}`);
       toast(tr("Backup downloaded"));
     } catch { toast(tr("Download failed"), "error"); }

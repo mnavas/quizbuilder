@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { api } from "@/lib/api";
@@ -555,7 +555,7 @@ export default function TestForm({ testId }: { testId?: string }) {
 
   // Latest state for the save routine (it runs from timers and key handlers)
   const latest = useRef({ settings, blocks, id });
-  latest.current = { settings, blocks, id };
+  useLayoutEffect(() => { latest.current = { settings, blocks, id }; });
   const [changeTick, setChangeTick] = useState(0);
   const saving = useRef<Promise<boolean> | null>(null);
   const again = useRef(false);
@@ -945,7 +945,7 @@ export default function TestForm({ testId }: { testId?: string }) {
     if (!(await saveNow())) return;
     try {
       const res = await api.get(`/tests/${latest.current.id}/export`, { responseType: "blob" });
-      const isZip = res.headers["content-type"]?.includes("zip");
+      const isZip = String(res.headers["content-type"]).includes("zip");
       download(res.data, `quizbuilder_${slug(settings.title)}.${isZip ? "zip" : "json"}`);
       toast(what === "app" ? tr("Downloaded — send it to students to open in the app") : tr("Backup downloaded"));
     } catch { toast(tr("Download failed"), "error"); }

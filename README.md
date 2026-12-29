@@ -1,6 +1,15 @@
 # QuizBuilder
 
-Self-hosted online assessment platform. Run your own quiz and test server — spelling bees, multiple-choice exams, reading comprehension, and more. Built with Docker, works offline on a local network.
+For teachers: from a list of questions to finished grades, without internet.
+
+- **On paper, graded by your phone.** Print the test, photograph the answer sheets, done. No app, no student devices.
+- **On screens.** Students open a link or type a code; written answers wait for you.
+- **Live.** A quiz game on the projector, with phones as buttons.
+- **To practise.** Download it to study offline.
+
+It runs on your own computer, for as many students and tests as you like. Names and grades never leave it. In English and Spanish.
+
+*En español:* pruebas para tu clase en pantallas, en vivo o en papel que calificas con tu teléfono, sin internet y en tu propia computadora.
 
 **[Installation guide →](https://mnavas.github.io/quizbuilder-page/pages/install.html)** · [Examples](https://mnavas.github.io/quizbuilder-page/pages/examples.html) · [Website](https://mnavas.github.io/quizbuilder-page)
 
@@ -68,6 +77,9 @@ On **Mac / Linux** prefix with `./` — e.g. `./quizbuilder start`.
 | View logs | `quizbuilder logs` |
 | Check status | `quizbuilder status` |
 | Update to latest | `quizbuilder update` |
+| Save everything in one file | `quizbuilder backup` |
+| Put a backup back | `quizbuilder restore <file>` |
+| Forgot a password | `quizbuilder password` |
 | Show network URLs | `quizbuilder hostname` |
 
 ---
@@ -90,7 +102,7 @@ Students open that URL in their browser — no installation needed on their devi
 ## Documentation
 
 Full documentation is in [`docs/`](docs/) — start with the [overview](docs/overview.md).
-Teachers: the [teacher guide](docs/teacher-guide.md) walks through making, sharing and grading a test.
+Teachers: the [teacher guide](docs/teacher-guide.md) walks through classes, making a test, giving it on screen or on paper, and grading.
 
 - [Getting started](docs/getting-started.md) — install, configuration, first run
 - [Question types](docs/question-types.md) · [Scoring](docs/scoring.md) · [Data model](docs/data-model.md)

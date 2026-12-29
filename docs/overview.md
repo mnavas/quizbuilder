@@ -12,7 +12,7 @@ QuizBuilder is a self-hosted, multi-tenant online assessment platform. Admins bu
 │                                                        │
 │   ┌──────────────┐   ┌──────────────┐   ┌──────────┐  │
 │   │  web :3000   │   │  api :8000   │   │  db      │  │
-│   │  Next.js 14  │──▶│  FastAPI     │──▶│ Postgres │  │
+│   │  Next.js 16  │──▶│  FastAPI     │──▶│ Postgres │  │
 │   │  App Router  │   │  SQLAlchemy  │   │ 15       │  │
 │   └──────────────┘   └──────┬───────┘   └──────────┘  │
 │                             │                          │
@@ -25,9 +25,11 @@ QuizBuilder is a self-hosted, multi-tenant online assessment platform. Admins bu
 
 | Layer | Technology |
 |---|---|
-| Frontend | Next.js 14 (App Router), React, Tailwind CSS, Tiptap |
+| Frontend | Next.js 16 (App Router), React 19, Tailwind CSS, Tiptap |
 | API | FastAPI, SQLAlchemy (async), Alembic, Pydantic |
 | Database | PostgreSQL 15 |
+| Reading answer sheets | OpenCV, on the server (`app/omr.py`) |
+| Languages | English and Spanish: `web/src/lib/i18n.ts`, `es.ts`; `npm run lint` fails when a sentence has no Spanish |
 | Auth | JWT (HS256) — access token (60 min) + refresh token (30 days) |
 | Storage | Local filesystem via Docker volume; served with HTTP range support |
 | Deployment | Docker Compose |
@@ -42,7 +44,9 @@ QuizBuilder is a self-hosted, multi-tenant online assessment platform. Admins bu
 | **Test** | A collection of ordered Blocks, each holding Questions. |
 | **Block** | A group of questions with optional shared context (passage, audio, image). |
 | **Question** | A reusable item — prompt, options, correct answer, explanation, points. |
-| **Session** | One attempt by one taker on one test. |
+| **Class / Student** | A list of names with a grade book. Students are not user accounts. |
+| **Session** | One attempt by one taker on one test, on screen or on paper. |
+| **PaperSheet** | One printed answer sheet: whose it is, its version, its photo and what was read. |
 | **Answer** | A taker's response to one question within a session. |
 | **MediaFile** | An uploaded image, audio, or video file stored on the local volume. |
 

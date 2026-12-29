@@ -91,6 +91,8 @@ For `audio_prompt` / `video_prompt`, use `media_ref` instead of `options`:
 ### `PUT /questions/{id}`
 Update a question. Same body as POST.
 
+Saving a new right answer or new points scores the handed-in attempts again; the response's `regraded` says how many changed.
+
 ### `DELETE /questions/{id}`
 Soft-delete a question.
 
@@ -168,6 +170,8 @@ Generate one or more access codes for a `code`-gated test (e.g. one per student)
   "prefix": "CLASS-"    // optional; sanitised to [A-Z0-9-_], max 16 chars
 }
 ```
+Or `{"class_id": "…"}`: one single-use code for each student in the class who has none yet. Each code then carries the `student` name.
+
 Codes use an unambiguous alphabet (no `0/O`, `1/I/L`). Returns the list of created codes (201).
 
 ### `DELETE /tests/{id}/access-codes/{code_id}`
@@ -210,7 +214,7 @@ Public endpoint — returns the test as a practice-bundle JSON for the mobile ap
 What a taker sees before starting: `title`, `description`, `question_count`, `time_limit_minutes`, `access`, `allow_multiple_attempts`, `max_attempts`, `show_score`, `available` (inside the availability window now), `available_from`, `available_until`. 404 for an unknown or unpublished code.
 
 ### `GET /sessions/{id}/resume`
-Pick an active attempt back up (after a reload or dropped connection). Returns the same payload as starting, in the same question and option order, plus `answers` (question id → saved value) and `test_title`. 409 once the attempt is submitted or out of time.
+Pick an active attempt back up (after a reload or dropped connection). An attempt whose time ran out is handed in and answers 409. Returns the same payload as starting, in the same question and option order, plus `answers` (question id → saved value), `checked` (ids of questions whose answer was already shown: they can't change) and `seconds_left` (null = no limit). Count down from `seconds_left`, not from the device's clock. 409 once the attempt is submitted or out of time.
 
 ### `POST /sessions/take/{link_token}`
 Start a new session. Returns all questions for the session.
@@ -249,7 +253,7 @@ Start a new session. Returns all questions for the session.
 ```
 
 ### `PUT /sessions/{id}/answers/{question_id}`
-Save or update a taker's answer (auto-save). Returns 204 No Content.
+Save or update a taker's answer (auto-save). Returns 204 No Content. 409 for an answer already checked, or once time is up.
 ```json
 {"value": {"selected": "b"}}
 ```
@@ -288,7 +292,7 @@ Reviewers can read results and grade.
 One row per test: `submitted`, `in_progress`, `awaiting_review`, `avg_score_pct`, `pass_rate_pct`, `last_submitted_at`.
 
 ### `GET /results`
-Attempts for one test, newest first. Query param: `test_id` (required).
+Attempts for one test, newest first. Query param: `test_id` (required). `source` is `online` or `paper`.
 
 ### `GET /results/questions`
 Per-question statistics over submitted attempts. Query param: `test_id`. Each row: `answered`, `correct` (scored above 0), `needs_review`, `correct_pct` (of graded answers), in test order.
@@ -301,6 +305,31 @@ One attempt with every answer in the order the taker saw them, including `points
 
 ### `PUT /results/{session_id}/answers/{question_id}/grade`
 Award points to one answer: `{"score": 2, "comment": "optional"}` (0 … the question's points). Works for open answers and to override an automatic score. When no answer is left to grade, the attempt gets its final `score_pct` and `passed`, and `review_status` becomes `reviewed`. Returns the updated attempt.
+
+### `POST /results/{session_id}/hand-in` · `/set-aside` · `/bring-back`
+Close an unfinished attempt with its saved answers; take an attempt out of the results so the student can start again (`status: void`); undo that.
+
+---
+
+## Classes
+
+Requires `admin` or `manager` role.
+
+- `GET /classes`, `POST /classes` `{"name", "grade_max"}`, `GET|PUT|DELETE /classes/{id}`, `POST /classes/{id}/restore`
+- `POST /classes/{id}/students` `{"names": "one per line"}` — numbering in front is dropped, names already there are skipped
+- `PUT|DELETE /classes/{id}/students/{student_id}`, `POST …/restore`
+- `GET /classes/{id}/grades` — tests and each student's best attempt; `GET /classes/{id}/grades.csv`
+
+---
+
+## Paper
+
+- `POST /paper/tests/{test_id}/print` `{"class_id"}` or `{"copies": 30}`, plus `versions` 1–4 → `{"batch_id", "sheets"}`
+- `GET /paper/batches/{id}` — everything the print page needs; `DELETE` while no sheet has been read
+- `GET /paper/tests/{test_id}/sheets` — state of each sheet: `printed`, `to_check`, `graded`
+- `POST /paper/tests/{test_id}/pass` — a 12-hour token that only reads sheets of this test, for the phone
+- `POST /paper/scan` (`multipart/form-data`: `file`, optional `code`, optional `again=true`) — reads one sheet. 422 with `{"code": "no_corners" | "several" | "no_code" | "not_image", "message"}` when the photo can't be used
+- `GET /paper/sheets/{code}`, `PUT` with the marks a teacher settled, `GET /paper/sheets/{code}/photo`
 
 ---
 
@@ -336,6 +365,8 @@ Requires `admin` role.
 ### `GET /users` — list users
 ### `POST /users` — create user
 ### `DELETE /users/{id}` — deactivate user (sets `is_active = false`)
+### `POST /users/{id}/reactivate`
+### `POST /users/{id}/password` — `{"password"}`; they choose their own at the next sign-in
 
 ---
 
