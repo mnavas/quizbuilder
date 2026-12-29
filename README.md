@@ -14,39 +14,36 @@ Self-hosted online assessment platform. Run your own quiz and test server — sp
 
 ## Quick start
 
-### 1. Prerequisites
+### 1. Install
 
-- **Docker Desktop** — [docker.com/products/docker-desktop](https://www.docker.com/products/docker-desktop/)
-- **Python 3** — [python.org/downloads](https://www.python.org/downloads/)
+**Windows 10 or 11**
 
-On Linux both can be installed in one step:
+1. Install [Docker Desktop](https://www.docker.com/products/docker-desktop/) and open it once.
+2. [Download the ZIP](https://github.com/mnavas/quizbuilder/archive/refs/heads/main.zip), right-click it, choose **Extract All**, and put the folder where it can stay.
+3. Double-click **install.bat** and answer its questions. If Windows says it protected your PC, click **More info**, then **Run anyway**.
+
+**Mac**
+
+Install [Docker Desktop](https://www.docker.com/products/docker-desktop/) and open it once. Then in Terminal:
+
 ```bash
-curl -fsSL https://get.docker.com | sh && sudo apt install python3
+curl -fsSL https://github.com/mnavas/quizbuilder/archive/main.tar.gz | tar xz && cd quizbuilder-main && ./quizbuilder install
 ```
 
-### 2. Download QuizBuilder
+**Linux**
 
 ```bash
 git clone https://github.com/mnavas/quizbuilder.git
 cd quizbuilder
-```
-
-No Git? Download the [ZIP from GitHub](https://github.com/mnavas/quizbuilder/archive/refs/heads/main.zip) and extract it.
-
-### 3. Install & configure
-
-```bash
-# Mac / Linux
 ./quizbuilder install
-
-# Windows
-quizbuilder install
 ```
+
+Python and Git are optional: without them the installer downloads what it needs.
 
 The installer checks Docker, sets up passwords, generates a secret key, and starts the server.
 Just answer two prompts: your admin email and password. Everything else is automatic.
 
-### 4. Open in your browser
+### 2. Open in your browser
 
 ```
 http://localhost:3000
