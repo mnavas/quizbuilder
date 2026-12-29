@@ -9,6 +9,7 @@ and set TEST_DATABASE_URL in your environment (or .env.test).
 The test DB is distinct from the dev DB to prevent data contamination.
 """
 
+import tempfile
 import asyncio
 import os
 
@@ -17,6 +18,9 @@ import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy.pool import NullPool
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
+
+# Pictures go to a folder of their own, never to the real one (/data/media)
+os.environ["MEDIA_ROOT"] = tempfile.mkdtemp(prefix="quizbuilder-test-")
 
 from app.db import Base, get_db
 from app.main import api_v1, app
