@@ -16,8 +16,9 @@ def _slugify(text: str) -> str:
 
 
 async def seed_admin(db: AsyncSession) -> None:
-    result = await db.execute(select(User).where(User.email == settings.admin_email))
-    if result.scalar_one_or_none():
+    # Only for a brand-new server. Adding the .env admin next to existing ones (after
+    # restoring a backup, say) would open an empty school and look like lost data.
+    if (await db.execute(select(User.id).where(User.role == "admin").limit(1))).first():
         return
 
     # Create default tenant

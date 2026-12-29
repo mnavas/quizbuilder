@@ -2,6 +2,7 @@ import csv
 import io
 import json
 import mimetypes
+import re
 import random
 import secrets
 import uuid
@@ -20,8 +21,10 @@ from sqlalchemy.orm import selectinload
 from app.auth import require_role
 from app.config import settings
 from app.db import get_db
-from app.models.core import AccessCode, LiveGame, MediaFile, Question, Session, Test, TestBlock, TestBlockQuestion, User
+from app.models.core import AccessCode, LiveGame, MediaFile, PaperSheet, Question, Session, Student, Test, TestBlock, TestBlockQuestion, User
+from app.grading import finish_overdue
 from app.normalize import normalize_correct_answer
+from app.routers.classes import class_students, get_class
 
 router = APIRouter()
 
@@ -120,6 +123,8 @@ class TestOut(BaseModel):
     avg_score_pct: int | None = None
     last_submitted_at: str | None = None
     live_game_count: int | None = None
+    paper_count: int | None = None          # answer sheets printed
+    paper_graded_count: int | None = None
     last_live_at: str | None = None
 
 
@@ -391,6 +396,7 @@ async def list_tests(
     # One grouped query for every test's activity (submissions, in progress, grading queue).
     stats: dict[str, dict[str, Any]] = {}
     if tests:
+        await finish_overdue([t.id for t in tests], db)
         rows = await db.execute(
             select(
                 Session.test_id,
@@ -422,6 +428,14 @@ async def list_tests(
                 live_game_count=n, last_live_at=last.isoformat() if last else None,
             )
 
+        sheet_rows = await db.execute(
+            select(PaperSheet.test_id, func.count(), func.count().filter(PaperSheet.state == "graded"))
+            .where(PaperSheet.test_id.in_([t.id for t in tests]))
+            .group_by(PaperSheet.test_id)
+        )
+        for test_id, n, graded in sheet_rows.all():
+            stats.setdefault(test_id, {}).update(paper_count=n, paper_graded_count=graded)
+
     out = []
     for t in tests:
         o = _test_out(t)
@@ -433,6 +447,8 @@ async def list_tests(
         o.last_submitted_at = s.get("last_submitted_at")
         o.live_game_count = s.get("live_game_count", 0)
         o.last_live_at = s.get("last_live_at")
+        o.paper_count = s.get("paper_count", 0)
+        o.paper_graded_count = s.get("paper_graded_count", 0)
         out.append(o)
     return out
 
@@ -613,6 +629,7 @@ async def clone_test(
         draw_count=source.draw_count,
         available_from=source.available_from,
         available_until=source.available_until,
+        practice_enabled=source.practice_enabled,
         blocks=[],
     )
     db.add(new_test)
@@ -658,6 +675,7 @@ _MAX_BULK_CODES = 500
 
 
 class AccessCodeCreate(BaseModel):
+    class_id: str | None = None   # one code for each student of this class who has none yet
     count: int = 1
     max_uses: int | None = None   # null = unlimited uses per code
     prefix: str | None = None     # optional human-friendly prefix, e.g. "CLASS-"
@@ -671,9 +689,10 @@ class AccessCodeOut(BaseModel):
     remaining: int | None         # null when max_uses is null (unlimited)
     revoked: bool
     created_at: str
+    student: str | None = None    # whose code it is, when made from a class list
 
 
-def _access_code_out(ac: AccessCode) -> AccessCodeOut:
+def _access_code_out(ac: AccessCode, student: str | None = None) -> AccessCodeOut:
     remaining = None if ac.max_uses is None else max(ac.max_uses - ac.use_count, 0)
     return AccessCodeOut(
         id=ac.id,
@@ -683,6 +702,7 @@ def _access_code_out(ac: AccessCode) -> AccessCodeOut:
         remaining=remaining,
         revoked=ac.revoked,
         created_at=ac.created_at.isoformat(),
+        student=student,
     )
 
 
@@ -718,9 +738,10 @@ async def list_access_codes(
     """List all access codes for a test (newest first)."""
     await _get_owned_test(test_id, user.tenant_id, db)
     result = await db.execute(
-        select(AccessCode).where(AccessCode.test_id == test_id).order_by(AccessCode.created_at.desc())
+        select(AccessCode, Student.name).outerjoin(Student, Student.id == AccessCode.student_id)
+        .where(AccessCode.test_id == test_id).order_by(AccessCode.created_at.desc(), Student.position)
     )
-    return [_access_code_out(ac) for ac in result.scalars().all()]
+    return [_access_code_out(ac, name) for ac, name in result.all()]
 
 
 @router.post("/{test_id}/access-codes", response_model=list[AccessCodeOut], status_code=status.HTTP_201_CREATED)
@@ -744,6 +765,21 @@ async def create_access_codes(
         prefix = "".join(c for c in body.prefix.upper() if c.isalnum() or c in "-_")[:16]
 
     created_ids: list[str] = []
+    if body.class_id:
+        await get_class(body.class_id, user.tenant_id, db)
+        have = set((await db.execute(select(AccessCode.student_id).where(
+            AccessCode.test_id == test_id, AccessCode.revoked.is_(False), AccessCode.student_id.is_not(None)
+        ))).scalars())
+        for s in await class_students(body.class_id, db):
+            if s.id in have:
+                continue
+            # No limit on the code itself: the test's own attempt limit applies to the student
+            ac = AccessCode(test_id=test_id, code=await _generate_unique_code(db, prefix),
+                            student_id=s.id, created_by=user.id)
+            db.add(ac)
+            await db.flush()
+            created_ids.append(ac.id)
+        body.count = 0
     for _ in range(body.count):
         ac = AccessCode(
             test_id=test_id,
@@ -759,9 +795,10 @@ async def create_access_codes(
 
     # Re-select so the server-default created_at is populated.
     result = await db.execute(
-        select(AccessCode).where(AccessCode.id.in_(created_ids)).order_by(AccessCode.created_at.desc())
+        select(AccessCode, Student.name).outerjoin(Student, Student.id == AccessCode.student_id)
+        .where(AccessCode.id.in_(created_ids)).order_by(AccessCode.created_at.desc(), Student.position)
     )
-    return [_access_code_out(ac) for ac in result.scalars().all()]
+    return [_access_code_out(ac, name) for ac, name in result.all()]
 
 
 @router.delete("/{test_id}/access-codes/{code_id}", status_code=status.HTTP_204_NO_CONTENT)
@@ -900,36 +937,40 @@ async def import_csv(
 
 # ── Media utilities ───────────────────────────────────────────────────────────
 
+# A picture inside a text is kept by its address: …/api/v1/media/<id>
+_MEDIA_URL = re.compile(r"/api/v1/media/([0-9a-fA-F-]{36})")
+
+
 def _collect_media_ids(node: Any) -> set[str]:
-    """Recursively collect all media_file_id values from a Tiptap JSON structure."""
-    if not node:
-        return set()
+    """Every media file a question or passage uses: recordings by id, pictures by address."""
     ids: set[str] = set()
     if isinstance(node, list):
         for item in node:
             ids |= _collect_media_ids(item)
     elif isinstance(node, dict):
-        attrs = node.get("attrs") or {}
-        if "media_file_id" in attrs and attrs["media_file_id"]:
-            ids.add(str(attrs["media_file_id"]))
+        if node.get("media_file_id"):
+            ids.add(str(node["media_file_id"]))
+        found = _MEDIA_URL.search(node["src"]) if isinstance(node.get("src"), str) else None
+        if found:
+            ids.add(found.group(1))
         for v in node.values():
-            if isinstance(v, (dict, list)):
-                ids |= _collect_media_ids(v)
+            ids |= _collect_media_ids(v)
     return ids
 
 
 def _rewrite_media_ids(node: Any, id_map: dict[str, str]) -> None:
-    """In-place rewrite of media_file_id values using id_map (old_id → new_id)."""
+    """Point a copied question at its own copies of the files (old_id → new_id), in place."""
     if isinstance(node, list):
         for item in node:
             _rewrite_media_ids(item, id_map)
     elif isinstance(node, dict):
-        attrs = node.get("attrs") or {}
-        if "media_file_id" in attrs and attrs["media_file_id"] in id_map:
-            attrs["media_file_id"] = id_map[attrs["media_file_id"]]
+        if node.get("media_file_id") in id_map:
+            node["media_file_id"] = id_map[node["media_file_id"]]
+        found = _MEDIA_URL.search(node["src"]) if isinstance(node.get("src"), str) else None
+        if found and found.group(1) in id_map:
+            node["src"] = f"/api/v1/media/{id_map[found.group(1)]}"
         for v in node.values():
-            if isinstance(v, (dict, list)):
-                _rewrite_media_ids(v, id_map)
+            _rewrite_media_ids(v, id_map)
 
 
 def _extract_text(node: Any) -> str:
@@ -1111,6 +1152,7 @@ async def export_test(
     for q in questions_map.values():
         all_media_ids |= _collect_media_ids(q.prompt_json)
         all_media_ids |= _collect_media_ids(q.options_json)
+        all_media_ids |= _collect_media_ids(q.explanation_json)
 
     # No media → plain JSON export
     if not all_media_ids:
@@ -1322,7 +1364,8 @@ async def import_test_bundle(
             _rewrite_media_ids(block_data.get("context_json"), id_map)
             for q_data in block_data.get("questions", []):
                 _rewrite_media_ids(q_data.get("prompt_json"), id_map)
-                _rewrite_media_ids(q_data.get("options_json"), id_map)
+                for field in ("options_json", "options", "media_ref", "explanation_json"):
+                    _rewrite_media_ids(q_data.get(field), id_map)
 
     # Create questions and test (same logic as import_test)
     blocks_raw = test_data.get("blocks") or []
@@ -1340,8 +1383,7 @@ async def import_test_bundle(
             q_type = q_data.get("type", "short_text")
             correct_answer = q_data.get("correct_answer")
             options_json, correct_answer = _normalize_options_and_correct(q_type, options_json, correct_answer)
-            if q_type == "short_text" and isinstance(correct_answer, str):
-                correct_answer = {"text": correct_answer}
+            correct_answer = normalize_correct_answer(q_type, correct_answer)
             q = Question(
                 tenant_id=user.tenant_id,
                 type=q_type,

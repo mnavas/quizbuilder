@@ -4,7 +4,20 @@ Returns (score: int | None, needs_review: bool).
 score=None means the answer requires manual review.
 """
 
+import unicodedata
+
 from app.models.core import Question
+
+# Shown to the student, never answered: worth nothing, and not part of the total.
+INFO_TYPES = {"passage", "divider", "audio_prompt", "video_prompt"}
+
+
+def _plain(text: str, ignore_accents: bool) -> str:
+    """How short answers are compared: no capitals, no double spaces, no final full stop."""
+    text = unicodedata.normalize("NFC", " ".join(str(text).split())).rstrip(".").strip().casefold()
+    if ignore_accents:
+        text = "".join(c for c in unicodedata.normalize("NFD", text) if not unicodedata.combining(c))
+    return text
 
 
 def score_answer(question: Question, value: dict | None, multiple_select_scoring: str = "all_or_nothing") -> tuple[int | None, bool]:
@@ -14,7 +27,7 @@ def score_answer(question: Question, value: dict | None, multiple_select_scoring
     """
     qtype = question.type
 
-    if qtype in ("passage", "divider", "audio_prompt", "video_prompt"):
+    if qtype in INFO_TYPES:
         # Informational — no answer expected
         return 0, False
 
@@ -22,9 +35,11 @@ def score_answer(question: Question, value: dict | None, multiple_select_scoring
         # Auto-score when a correct text answer is set (e.g. spelling bee)
         correct = question.correct_answer
         if isinstance(correct, dict) and "text" in correct:
-            answer_text = ((value or {}).get("text") or "").strip().lower()
-            correct_text = correct["text"].strip().lower()
-            return (question.points if answer_text == correct_text else 0), False
+            # {"text": "Quito", "also": ["San Francisco de Quito"], "ignore_accents": true}
+            loose = bool(correct.get("ignore_accents"))
+            given = _plain((value or {}).get("text") or "", loose)
+            accepted = {_plain(t, loose) for t in [correct["text"], *(correct.get("also") or [])] if t}
+            return (question.points if given and given in accepted else 0), False
         return None, True  # no correct answer → manual review
 
     if qtype in ("long_text", "file_upload"):
@@ -46,13 +61,19 @@ def score_answer(question: Question, value: dict | None, multiple_select_scoring
     return None, True
 
 
+def _one(answer: object) -> str | None:
+    """A single choice as plain text, however it was sent: "b", ["b"] or {"value": "b"}."""
+    if isinstance(answer, dict):
+        answer = answer.get("value")
+    if isinstance(answer, list):
+        answer = answer[0] if len(answer) == 1 else None
+    return None if answer is None else str(answer).strip().lower()
+
+
 def _score_multiple_choice(question: Question, value: dict) -> tuple[int, bool]:
     """Award full points when the selected option id matches the correct id (case-insensitive)."""
-    selected = value.get("selected")
-    correct = question.correct_answer
-    if isinstance(correct, dict):  # legacy {"value": ...} envelope
-        correct = correct.get("value")
-    if selected is not None and correct is not None and str(selected).strip().lower() == str(correct).strip().lower():
+    selected, correct = _one(value.get("selected")), _one(question.correct_answer)
+    if selected is not None and selected == correct:
         return question.points, False
     return 0, False
 
@@ -62,8 +83,9 @@ def _score_multiple_select(question: Question, value: dict, scoring: str = "all_
     Score a multiple_select question.
 
     scoring="all_or_nothing": full points only when selection exactly matches correct set.
-    scoring="partial": proportional — each correct selection earns points/total_correct,
-                       wrong selections have no penalty (score floored to integer).
+    scoring="partial": each right box earns points/total_correct and each wrong box takes
+                       the same away, never below 0 (floored to an integer). Without the
+                       penalty, ticking every box earned full marks.
 
     correct_answer may be stored as:
       {"values": [...]}  — dict form (created by the editor)
@@ -89,8 +111,8 @@ def _score_multiple_select(question: Question, value: dict, scoring: str = "all_
         return question.points, False
 
     if scoring == "partial" and correct:
-        correct_hits = len(selected & correct)
-        earned = int(correct_hits / len(correct) * question.points)
+        net = max(0, len(selected & correct) - len(selected - correct))
+        earned = net * question.points // len(correct)
         return earned, False
 
     return 0, False
@@ -120,11 +142,8 @@ def _tf_word(question: Question, raw) -> str:
 
 def _score_true_false(question: Question, value: dict) -> tuple[int, bool]:
     """Case-insensitive string comparison of selected vs correct value."""
-    selected = _tf_word(question, value.get("selected", ""))
-    correct_raw = question.correct_answer
-    if isinstance(correct_raw, dict):
-        correct_raw = correct_raw.get("value", "")
-    correct = _tf_word(question, correct_raw)
+    selected = _tf_word(question, _one(value.get("selected")) or "")
+    correct = _tf_word(question, _one(question.correct_answer) or "")
     if selected and selected == correct:
         return question.points, False
     return 0, False

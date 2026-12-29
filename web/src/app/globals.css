@@ -109,3 +109,14 @@
 
 /* Score ring fills from empty */
 @keyframes ring-fill { from { stroke-dasharray: 0 100; } }
+
+/* Printed tests: what you see is the page that comes out */
+.paper-page { width: 200mm; margin: 8mm auto; padding: 8mm 10mm; background: #fff; box-shadow: 0 2px 12px rgb(0 0 0 / .15); min-height: 270mm; }
+.paper-q { break-inside: avoid; }
+.keep-next { break-after: avoid; }
+@media print {
+  @page { margin: 8mm; }
+  html, body { background: #fff !important; background-image: none !important; }
+  .paper-page { width: 180mm; margin: 0 auto; padding: 0; box-shadow: none; min-height: 0; break-after: page; }
+  .paper-page:last-child { break-after: auto; }
+}

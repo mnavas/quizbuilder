@@ -124,7 +124,7 @@ async def test_grading_finishes_the_attempt(client: AsyncClient, admin_token: st
 
     csv = (await client.get(f"/api/v1/results/export/csv?test_id={test['id']}", headers=auth(admin_token))).text
     header, first = csv.strip().splitlines()[:2]
-    assert header.startswith("taker,score_pct,passed") and "Q1,Q2" in header
+    assert header.startswith("\ufefftaker,score_pct,passed") and "Q1,Q2" in header
     assert first.startswith("Ana,75,yes")
 
 

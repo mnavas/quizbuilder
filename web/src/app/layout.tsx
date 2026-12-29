@@ -9,11 +9,12 @@ import "@fontsource/jetbrains-mono/latin-500.css";
 import "@fontsource/jetbrains-mono/latin-700.css";
 import "./globals.css";
 import "katex/dist/katex.min.css";
+import { LanguageGate } from "@/components/Language";
 import { ToastProvider } from "@/components/Toast";
 
 export const metadata: Metadata = {
   title: "QuizBuilder",
-  description: "Online assessment platform",
+  description: "Tests for your class: on screens, live or on paper",
   icons: {
     icon: [
       { url: "/icon-32.png", sizes: "32x32", type: "image/png" },
@@ -24,7 +25,7 @@ export const metadata: Metadata = {
   },
   openGraph: {
     title: "QuizBuilder",
-    description: "Online assessment platform",
+    description: "Tests for your class: on screens, live or on paper",
     images: [{ url: "/logo-1200.png", width: 1200, height: 628 }],
   },
 };
@@ -33,7 +34,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en">
       <body className="font-sans antialiased">
-        <ToastProvider>{children}</ToastProvider>
+        <LanguageGate><ToastProvider>{children}</ToastProvider></LanguageGate>
       </body>
     </html>
   );

@@ -1,6 +1,7 @@
 import csv
 import io
 from datetime import datetime, timezone
+from urllib.parse import quote
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import StreamingResponse
@@ -11,9 +12,27 @@ from sqlalchemy.orm import selectinload
 
 from app.auth import require_role
 from app.db import get_db
-from app.models.core import Answer, Question, Session, Test, TestBlock, User
+from app.grading import finish_overdue, hand_in, total_up
+from app.models.core import AccessCode, Answer, Question, Session, Test, TestBlock, User
+from app.scoring import INFO_TYPES
 
 router = APIRouter()
+
+
+def csv_text(value: str) -> str:
+    """A name typed by anybody, made safe for a spreadsheet: a cell starting with
+    one of these characters would run as a formula when the teacher opens the file."""
+    return "'" + value if value[:1] in ("=", "+", "-", "@", "\t", "\r") else value
+
+
+def csv_file(text: str, name: str) -> StreamingResponse:
+    """The mark at the start tells Excel it's UTF-8 (José, not JosÃ©); file names
+    can be in any alphabet."""
+    return StreamingResponse(
+        iter(["\ufeff" + text]),
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": f"attachment; filename=\"results.csv\"; filename*=UTF-8''{quote(name.replace(' ', '_') + '.csv')}"},
+    )
 
 
 class SessionSummary(BaseModel):
@@ -26,6 +45,8 @@ class SessionSummary(BaseModel):
     passed: bool | None
     started_at: str
     submitted_at: str | None
+    source: str = "online"         # online | paper
+    can_continue: bool = False     # unfinished, and there is still time
 
 
 class AnswerDetail(BaseModel):
@@ -54,6 +75,7 @@ class SessionDetail(BaseModel):
     passed: bool | None
     started_at: str
     submitted_at: str | None
+    source: str = "online"
     answers: list[AnswerDetail]
 
 
@@ -98,6 +120,7 @@ async def results_overview(
     )).scalars().all()
     if not tests:
         return []
+    await finish_overdue([t.id for t in tests], db)
     rows = (await db.execute(
         select(
             Session.test_id,
@@ -105,8 +128,8 @@ async def results_overview(
             func.count().filter(Session.status == "active"),
             func.count().filter(Session.status == "submitted", Session.review_status == "awaiting_review"),
             func.avg(Session.score_pct).filter(Session.status == "submitted"),
-            func.count().filter(Session.passed.is_(True)),
-            func.count().filter(Session.passed.is_not(None)),
+            func.count().filter(Session.passed.is_(True), Session.status == "submitted"),
+            func.count().filter(Session.passed.is_not(None), Session.status == "submitted"),
             func.max(Session.submitted_at),
         ).where(Session.test_id.in_([t.id for t in tests])).group_by(Session.test_id)
     )).all()
@@ -164,7 +187,7 @@ async def question_stats(
     out = []
     for qid, answered, correct, waiting, graded in rows:
         q = questions.get(qid)
-        if not q:
+        if not q or q.type in INFO_TYPES:
             continue
         out.append(QuestionStat(
             question_id=qid, order=position.get(qid, 10_000), question_type=q.type,
@@ -188,6 +211,8 @@ async def list_sessions(
     if not test_res.scalar_one_or_none():
         raise HTTPException(status_code=404, detail="Test not found")
 
+    await finish_overdue([test_id], db)
+    now = datetime.now(timezone.utc)
     result = await db.execute(
         select(Session)
         .where(Session.test_id == test_id)
@@ -201,6 +226,8 @@ async def list_sessions(
             score_pct=s.score_pct, passed=s.passed,
             started_at=s.started_at.isoformat(),
             submitted_at=s.submitted_at.isoformat() if s.submitted_at else None,
+            source=s.source,
+            can_continue=s.status == "active" and (not s.expires_at or now < s.expires_at),
         )
         for s in sessions
     ]
@@ -219,6 +246,7 @@ async def export_csv(
     if not test:
         raise HTTPException(status_code=404, detail="Test not found")
 
+    await finish_overdue([test_id], db)
     sessions_res = await db.execute(
         select(Session)
         .where(Session.test_id == test_id, Session.status == "submitted")
@@ -236,6 +264,8 @@ async def export_csv(
 
     output = io.StringIO()
     writer = csv.writer(output)
+    names = {q.id: q for q in (await db.execute(select(Question).where(Question.id.in_(q_order)))).scalars()}
+    q_order = [q for q in q_order if q in names and names[q].type not in INFO_TYPES]
     writer.writerow(
         ["taker", "score_pct", "passed", "review_status", "started_at", "submitted_at"]
         + [f"Q{i + 1}" for i in range(len(q_order))]
@@ -253,20 +283,14 @@ async def export_csv(
             else:
                 cells.append(a.manual_score if a.manual_score is not None else (a.auto_score or 0))
         writer.writerow([
-            s.taker_email or "Anonymous", s.score_pct if s.score_pct is not None else "",
+            csv_text(s.taker_email or "Anonymous"), s.score_pct if s.score_pct is not None else "",
             "" if s.passed is None else ("yes" if s.passed else "no"), s.review_status,
             s.started_at.strftime("%Y-%m-%d %H:%M") if s.started_at else "",
             s.submitted_at.strftime("%Y-%m-%d %H:%M") if s.submitted_at else "",
             *cells, s.id,
         ])
 
-    output.seek(0)
-    filename = f"results-{test.title[:30].replace(' ', '_')}.csv"
-    return StreamingResponse(
-        iter([output.getvalue()]),
-        media_type="text/csv",
-        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
-    )
+    return csv_file(output.getvalue(), f"results-{test.title[:30]}")
 
 
 @router.get("/{session_id}", response_model=SessionDetail)
@@ -284,6 +308,7 @@ async def _load_session_for(session_id: str, user: User, db: AsyncSession):
         select(Session)
         .where(Session.id == session_id)
         .options(selectinload(Session.answers), selectinload(Session.session_questions))
+        .execution_options(populate_existing=True)
     )
     session = result.scalar_one_or_none()
     if not session:
@@ -326,6 +351,7 @@ async def _session_detail(session: Session, test: Test, db: AsyncSession) -> Ses
         score_pct=session.score_pct, passed=session.passed,
         started_at=session.started_at.isoformat(),
         submitted_at=session.submitted_at.isoformat() if session.submitted_at else None,
+        source=session.source,
         answers=answers_out,
     )
 
@@ -355,29 +381,61 @@ async def grade_answer(
     answer.needs_review = False
     answer.reviewed_at = datetime.now(timezone.utc)
 
-    await _recompute(session, test, db)
+    q_ids = [sq.question_id for sq in session.session_questions]
+    questions = {x.id: x for x in (await db.execute(select(Question).where(Question.id.in_(q_ids)))).scalars()}
+    total_up(session, test, questions, list(session.answers))
     await db.commit()
     session, test = await _load_session_for(session_id, user, db)
     return await _session_detail(session, test, db)
 
 
-async def _recompute(session: Session, test: Test, db: AsyncSession) -> None:
-    """Final score once every answer is graded; otherwise the attempt keeps waiting."""
-    q_ids = [sq.question_id for sq in session.session_questions] or [a.question_id for a in session.answers]
-    questions = {q.id: q for q in (await db.execute(select(Question).where(Question.id.in_(q_ids)))).scalars().all()}
-    if any(a.needs_review for a in session.answers):
-        session.review_status = "awaiting_review"
-        session.score_pct = None
-        session.passed = None
-        return
-    total = sum(q.points for q in questions.values())
-    by_q = {a.question_id: a for a in session.answers}
-    earned = 0
-    for qid in questions:
-        a = by_q.get(qid)
-        if a is None:
-            continue
-        earned += a.manual_score if a.manual_score is not None else (a.auto_score or 0)
-    session.score_pct = round(earned / total * 100) if total else 0
-    session.passed = (session.score_pct >= test.passing_score_pct) if test.passing_score_pct is not None else None
-    session.review_status = "reviewed" if any(a.reviewed_at for a in session.answers) else "auto_scored"
+# ── What a teacher can do with one attempt ───────────────────────────────────
+
+@router.post("/{session_id}/hand-in", response_model=SessionDetail)
+async def hand_in_for_student(
+    session_id: str,
+    user: User = Depends(require_role("admin", "manager")),
+    db: AsyncSession = Depends(get_db),
+):
+    """Finish an attempt the student left open. What they answered is graded."""
+    session, test = await _load_session_for(session_id, user, db)
+    if session.status not in ("active", "expired"):
+        raise HTTPException(status_code=400, detail="This attempt is already finished")
+    await hand_in(session, test, db)
+    await db.commit()
+    session, test = await _load_session_for(session_id, user, db)
+    return await _session_detail(session, test, db)
+
+
+@router.post("/{session_id}/set-aside", status_code=204)
+async def set_aside(
+    session_id: str,
+    user: User = Depends(require_role("admin", "manager")),
+    db: AsyncSession = Depends(get_db),
+):
+    """Take an attempt out of the results, so the student can start again. Nothing
+    is deleted: bring-back undoes it."""
+    session, _ = await _load_session_for(session_id, user, db)
+    session.status = "void"
+    if session.access_code_id:
+        code = await db.get(AccessCode, session.access_code_id)
+        if code and code.use_count > 0:
+            code.use_count -= 1
+    await db.commit()
+
+
+@router.post("/{session_id}/bring-back", status_code=204)
+async def bring_back(
+    session_id: str,
+    user: User = Depends(require_role("admin", "manager")),
+    db: AsyncSession = Depends(get_db),
+):
+    session, _ = await _load_session_for(session_id, user, db)
+    if session.status != "void":
+        raise HTTPException(status_code=400, detail="This attempt isn't set aside")
+    session.status = "submitted" if session.submitted_at else "active"
+    if session.access_code_id:
+        code = await db.get(AccessCode, session.access_code_id)
+        if code:
+            code.use_count += 1
+    await db.commit()

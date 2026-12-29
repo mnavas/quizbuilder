@@ -20,6 +20,13 @@ function escapeHtml(str: string): string {
     .replace(/"/g, "&quot;");
 }
 
+/** Tests can come from a file somebody else made: only ordinary addresses. */
+function safeUrl(url: unknown): string {
+  // Before 0.5.0 pictures were saved with the address of the teacher's own computer
+  const u = String(url ?? "").trim().replace(/^https?:\/\/[^/]+(?=\/api\/v1\/media\/)/i, "");
+  return /^(https?:|mailto:|\/|#|data:image\/(png|jpe?g|gif|webp);)/i.test(u) ? u : "#";
+}
+
 function nodeToHtml(node: any): string {
   if (!node) return "";
 
@@ -34,14 +41,14 @@ function nodeToHtml(node: any): string {
         case "underline":  text = `<u>${text}</u>`; break;
         case "strike":     text = `<s>${text}</s>`; break;
         case "code":       text = `<code class="bg-gray-100 px-1 rounded text-xs">${text}</code>`; break;
-        case "link":       text = `<a href="${escapeHtml(mark.attrs?.href ?? "#")}" class="text-amber-600 underline" target="_blank" rel="noopener">${text}</a>`; break;
+        case "link":       text = `<a href="${escapeHtml(safeUrl(mark.attrs?.href))}" class="text-amber-600 underline" target="_blank" rel="noopener">${text}</a>`; break;
       }
     }
     return text;
   }
 
   if (node.type === "image") {
-    const src = escapeHtml(node.attrs?.src ?? "");
+    const src = escapeHtml(safeUrl(node.attrs?.src));
     const alt = escapeHtml(node.attrs?.alt ?? "");
     return `<img src="${src}" alt="${alt}" class="max-w-full rounded my-2" />`;
   }
@@ -52,7 +59,7 @@ function nodeToHtml(node: any): string {
     case "doc":           return inner;
     case "paragraph":     return `<p class="mb-2 last:mb-0">${inner || "<br />"}</p>`;
     case "heading": {
-      const level = node.attrs?.level ?? 1;
+      const level = Math.min(3, Math.max(1, Math.trunc(Number(node.attrs?.level)) || 1));
       const cls = ["", "text-2xl font-bold mt-3 mb-1", "text-xl font-bold mt-2 mb-1", "text-lg font-semibold mt-2 mb-1"][level] ?? "font-bold";
       return `<h${level} class="${cls}">${inner}</h${level}>`;
     }
@@ -82,7 +89,9 @@ function renderFormulas(html: string): string {
   });
 
   // Inline formulas $...$  (single-line only — exclude newlines)
-  html = html.replace(/\$([^$\n]+?)\$/g, (_match, formula) => {
+  // "$5 and $3" is money, not maths: a formula has no space just inside its signs and no
+  // digit right after the last one.
+  html = html.replace(/\$(?!\s)([^$\n]*?[^\s$])\$(?!\d)/g, (_match, formula) => {
     try {
       return katex.renderToString(formula, { displayMode: false, throwOnError: false });
     } catch {

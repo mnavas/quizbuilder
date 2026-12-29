@@ -21,6 +21,7 @@ Wrong answer:   0 points
 """
 
 import random
+import uuid
 from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
@@ -29,7 +30,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from app.auth import get_current_user
+from app.auth import require_role
 from app.db import get_db
 from app.models.core import LiveAnswer, LiveGame, LivePlayer, Question, Test, TestBlock, User
 from app.scoring import score_answer
@@ -56,8 +57,15 @@ def _compute_points(question: Question, time_ms: int, time_limit_ms: int) -> int
     return round(question.points * 1000 * (0.5 + 0.5 * ratio))
 
 
-async def _get_game(game_id: str, db: AsyncSession) -> LiveGame:
-    result = await db.execute(select(LiveGame).where(LiveGame.id == game_id))
+async def _get_game(game_id: str, db: AsyncSession, lock: bool = False) -> LiveGame:
+    try:
+        uuid.UUID(game_id)
+    except ValueError:
+        raise HTTPException(status_code=404, detail="Game not found")
+    stmt = select(LiveGame).where(LiveGame.id == game_id).execution_options(populate_existing=True)
+    # Every phone asks at the same moment when the timer ends: one closes the question,
+    # the others wait for it.
+    result = await db.execute(stmt.with_for_update() if lock else stmt)
     game = result.scalar_one_or_none()
     if not game:
         raise HTTPException(status_code=404, detail="Game not found")
@@ -111,6 +119,12 @@ class JoinRequest(BaseModel):
 class AnswerRequest(BaseModel):
     player_id: str
     value: dict
+
+
+class NextRequest(BaseModel):
+    """What the host screen was showing when the teacher pressed Next."""
+    from_state: str
+    from_index: int
 
 
 class PlayerInLobby(BaseModel):
@@ -284,7 +298,7 @@ async def _build_state(game: LiveGame, db: AsyncSession) -> GameStateOut:
 @router.post("/games", status_code=status.HTTP_201_CREATED)
 async def create_game(
     body: CreateGameRequest,
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_role("admin", "manager")),
     db: AsyncSession = Depends(get_db),
 ):
     test_result = await db.execute(
@@ -357,6 +371,8 @@ async def get_state(
     if game.state == "question_active" and game.current_question_started_at:
         elapsed_ms = _now_ms() - int(game.current_question_started_at.timestamp() * 1000)
         if elapsed_ms >= game.time_limit_seconds * 1000:
+            game = await _get_game(game_id, db, lock=True)
+        if elapsed_ms >= game.time_limit_seconds * 1000 and game.state == "question_active":
             await _close_question(game, db)
             await db.commit()
 
@@ -370,11 +386,13 @@ async def join_game(
 ):
     pin = body.pin.strip()
     result = await db.execute(
-        select(LiveGame).where(LiveGame.pin == pin, LiveGame.state == "waiting")
+        select(LiveGame).where(LiveGame.pin == pin, LiveGame.state != "finished")
+        .order_by(LiveGame.created_at.desc()).limit(1).with_for_update()
     )
+    # Latecomers can join a game that has started; they score from the next answer on.
     game = result.scalar_one_or_none()
     if not game:
-        raise HTTPException(status_code=404, detail="Game not found or already started")
+        raise HTTPException(status_code=404, detail="Game not found or already finished")
 
     nickname = body.nickname.strip()[:30]
     if not nickname:
@@ -406,13 +424,19 @@ async def join_game(
 @router.post("/games/{game_id}/next")
 async def advance_game(
     game_id: str,
-    current_user: User = Depends(get_current_user),
+    body: NextRequest | None = None,
+    current_user: User = Depends(require_role("admin", "manager")),
     db: AsyncSession = Depends(get_db),
 ):
-    game = await _get_game(game_id, db)
+    game = await _get_game(game_id, db, lock=True)
 
     if game.tenant_id != current_user.tenant_id:
         raise HTTPException(status_code=403, detail="Not authorized")
+
+    # A double click, or the timer closing the question just before the click:
+    # the screen asked to leave a moment that has passed, so nothing is skipped.
+    if body and (body.from_state, body.from_index) != (game.state, game.current_question_index):
+        return {"state": game.state, "question_index": game.current_question_index}
 
     now = datetime.now(timezone.utc)
 
@@ -446,7 +470,7 @@ async def submit_answer(
     body: AnswerRequest,
     db: AsyncSession = Depends(get_db),
 ):
-    game = await _get_game(game_id, db)
+    game = await _get_game(game_id, db, lock=True)
     if game.state != "question_active":
         raise HTTPException(status_code=400, detail="No active question right now")
 

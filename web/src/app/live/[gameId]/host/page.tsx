@@ -6,6 +6,8 @@ import { useParams } from "next/navigation";
 import QRCode from "qrcode";
 import { api } from "@/lib/api";
 import RichTextViewer from "@/components/RichTextViewer";
+import { plural } from "@/lib/questionTypes";
+import { locale, tr } from "@/lib/i18n";
 
 function QrModal({ url, onClose }: { url: string; onClose: () => void }) {
   const [dataUrl, setDataUrl] = useState("");
@@ -17,15 +19,15 @@ function QrModal({ url, onClose }: { url: string; onClose: () => void }) {
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4" onClick={onClose}>
       <div className="bg-white rounded-2xl p-6 shadow-xl max-w-xs w-full text-center" onClick={(e) => e.stopPropagation()}>
-        <p className="text-sm font-semibold text-gray-700 mb-1">Scan to join</p>
-        <p className="text-xs text-gray-400 mb-3">Opens the join page on players&apos; phones</p>
+        <p className="text-sm font-semibold text-gray-700 mb-1">{tr("Scan to join")}</p>
+        <p className="text-xs text-gray-400 mb-3">{tr("Opens the join page on players' phones")}</p>
         {dataUrl
           // eslint-disable-next-line @next/next/no-img-element
-          ? <img src={dataUrl} alt="QR code" className="mx-auto rounded-lg" />
+          ? <img src={dataUrl} alt={tr("QR code")} className="mx-auto rounded-lg" />
           : <div className="w-[280px] h-[280px] mx-auto bg-gray-100 rounded-lg animate-pulse" />}
         <button onClick={copy}
           className={`mt-3 w-full text-xs py-2 rounded-lg font-medium transition ${copied ? "bg-green-100 text-green-700" : "bg-gray-100 text-gray-600 hover:bg-gray-200"}`}>
-          {copied ? "✓ Copied!" : "Copy link"}
+          {copied ? tr("✓ Copied!") : tr("Copy link")}
         </button>
         <p className="text-xs text-gray-300 mt-2 break-all font-mono leading-relaxed">{url}</p>
       </div>
@@ -37,7 +39,7 @@ function LobbyQr({ url }: { url: string }) {
   const [dataUrl, setDataUrl] = useState("");
   useEffect(() => { QRCode.toDataURL(url, { width: 360, margin: 1, color: { dark: "#111827", light: "#ffffff" } }).then(setDataUrl); }, [url]);
   // eslint-disable-next-line @next/next/no-img-element
-  return dataUrl ? <img src={dataUrl} alt="Scan to join" className="w-52 h-52 rounded-2xl bg-white p-2" /> : <div className="w-52 h-52 rounded-2xl bg-white/10" />;
+  return dataUrl ? <img src={dataUrl} alt={tr("Scan to join")} className="w-52 h-52 rounded-2xl bg-white p-2" /> : <div className="w-52 h-52 rounded-2xl bg-white/10" />;
 }
 
 type PlayerInLobby = { nickname: string; avatar_color: string };
@@ -111,7 +113,7 @@ export default function HostPage() {
       const res = await api.get(`/live/games/${gameId}/state`);
       setGameState(res.data);
     } catch (e: any) {
-      setError(e?.response?.data?.detail ?? "Connection error");
+      setError(e?.response?.data?.detail ?? tr("Connection error"));
     }
   }
 
@@ -159,10 +161,11 @@ export default function HostPage() {
     if (advancing) return;
     setAdvancing(true);
     try {
-      await api.post(`/live/games/${gameId}/next`);
+      // Say what is on screen, so a double click or a late one skips nothing
+      await api.post(`/live/games/${gameId}/next`, gameState ? { from_state: gameState.state, from_index: gameState.question_index } : undefined);
       await poll();
     } catch (e: any) {
-      setError(e?.response?.data?.detail ?? "Error");
+      setError(e?.response?.data?.detail ?? tr("Error"));
     } finally {
       setAdvancing(false);
     }
@@ -170,7 +173,7 @@ export default function HostPage() {
 
   if (!gameState) return (
     <div className="min-h-screen flex items-center justify-center stage">
-      <p className="text-white text-sm">Loading…</p>
+      <p className="text-white text-sm">{tr("Loading…")}</p>
     </div>
   );
 
@@ -184,23 +187,22 @@ export default function HostPage() {
       <header className="flex items-center justify-between px-8 py-4 border-b border-white/10">
         <div className="flex items-center gap-2.5">
           <Image src="/icon-64.png" alt="QuizBuilder" width={30} height={30} className="rounded-lg shadow-glow" />
-          <span className="font-display font-bold text-lg">Quiz<span className="text-honey">Builder</span> <span className="text-white/50 font-medium">Live</span></span>
+          <span className="font-display font-bold text-lg">Quiz<span className="text-honey">Builder</span> <span className="text-white/50 font-medium">{tr("Live")}</span></span>
         </div>
         <span className="flex items-center gap-4 text-sm text-gray-400">
-          {question_count} question{question_count !== 1 ? "s" : ""} · {time_limit_seconds} s each
-          <button onClick={toggleFullscreen} className="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white" title="Full screen (F)">⛶ Full screen</button>
+          {tr("{0} · {1} s each", plural(question_count, "question"), time_limit_seconds)}<button onClick={toggleFullscreen} className="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white" title={tr("Full screen (F)")}>{tr("⛶ Full screen")}</button>
         </span>
       </header>
 
       <div className="flex-1 flex flex-col items-center justify-center gap-8 p-8">
         <div className="text-center">
-          <p className="text-gray-400 text-sm mb-2">Players join at</p>
+          <p className="text-gray-400 text-sm mb-2">{tr("Players join at")}</p>
           <div className="flex items-center justify-center gap-3">
-            <p className="text-2xl font-display font-semibold text-white tracking-tight">{baseUrl}/live-join</p>
+            <p className="text-2xl font-display font-semibold text-white tracking-tight">{tr("{0}/live-join", baseUrl)}</p>
             <button
               onClick={() => setShowQr(true)}
               className="p-2 rounded-xl bg-white/10 hover:bg-white/20 transition text-white"
-              title="Show QR code"
+              title={tr("Show QR code")}
             >
               <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
                 <path strokeLinecap="round" strokeLinejoin="round"
@@ -216,14 +218,14 @@ export default function HostPage() {
 
         <div className="flex items-center gap-8">
           <div className="relative bg-white/[0.07] backdrop-blur-md border border-white/10 rounded-[2rem] px-16 py-10 text-center shadow-2xl">
-            <p className="text-gray-400 text-sm mb-2 tracking-widest uppercase">Game PIN</p>
+            <p className="text-gray-400 text-sm mb-2 tracking-widest uppercase">{tr("Game PIN")}</p>
             <p className="text-7xl font-display font-extrabold tracking-[0.14em] text-honey font-display drop-shadow-[0_0_30px_rgb(245_148_0/0.35)]">{pin}</p>
           </div>
           {baseUrl && <LobbyQr url={`${baseUrl}/live-join?pin=${pin}`} />}
         </div>
 
         <div className="text-center">
-          <p className="font-display text-3xl font-bold">{gameState.players?.length ?? 0} player{(gameState.players?.length ?? 0) !== 1 ? "s" : ""} joined</p>
+          <p className="font-display text-3xl font-bold">{tr("{0} joined", plural(gameState.players?.length ?? 0, "player"))}</p>
         </div>
 
         {(gameState.players?.length ?? 0) > 0 && (
@@ -244,18 +246,17 @@ export default function HostPage() {
 
         {(gameState.players?.length ?? 0) === 0 ? (
           <p className="text-gray-400 flex items-center gap-2">
-            <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse" /> Waiting for the first player to join…
-          </p>
+            <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse" />{" "}{tr("Waiting for the first player to join…")}</p>
         ) : (
           <button
             onClick={handleNext}
             disabled={advancing}
             className="px-10 py-4 rounded-2xl text-xl font-bold text-white shadow-glow hover:brightness-110 [background-image:var(--honey)] disabled:opacity-40 transition"
           >
-            {advancing ? "Starting…" : "Start the game →"}
+            {advancing ? tr("Starting…") : tr("Start the game →")}
           </button>
         )}
-        <p className="text-xs text-gray-500">Space to continue · F for full screen</p>
+        <p className="text-xs text-gray-500">{tr("Space to continue · F for full screen")}</p>
       </div>
     </div>
   );
@@ -266,12 +267,10 @@ export default function HostPage() {
     return (
       <div className="min-h-screen stage text-white flex flex-col">
         <header className="flex items-center justify-between px-8 py-3 border-b border-white/10">
-          <span className="text-sm text-gray-400">
-            Question {question_index + 1} / {question_count}
+          <span className="text-sm text-gray-400">{tr("Question {0} / {1}", question_index + 1, question_count)}
           </span>
           <span className="text-sm text-gray-400">
-            {gameState.answered_count ?? 0} / {gameState.player_count ?? 0} answered
-          </span>
+            {tr("{0} / {1} answered", gameState.answered_count ?? 0, gameState.player_count ?? 0)}</span>
         </header>
 
         <div className="flex-1 flex flex-col items-center justify-center p-8 gap-8">
@@ -305,7 +304,7 @@ export default function HostPage() {
 
           {q?.type === "true_false" && (
             <div className="grid grid-cols-2 gap-4 w-full max-w-3xl">
-              {[{ label: "True", val: "true", color: OPTION_COLORS[0] }, { label: "False", val: "false", color: OPTION_COLORS[1] }].map((o) => (
+              {[{ label: tr("True"), val: "true", color: OPTION_COLORS[0] }, { label: tr("False"), val: "false", color: OPTION_COLORS[1] }].map((o) => (
                 <div key={o.val} className="rounded-2xl p-6 text-white font-bold text-2xl text-center"
                   style={{ backgroundColor: o.color }}>
                   {o.label}
@@ -321,9 +320,9 @@ export default function HostPage() {
             disabled={advancing}
             className="px-8 py-3 rounded-2xl font-bold bg-white/20 hover:bg-white/30 text-white disabled:opacity-40 transition"
           >
-            {advancing ? "Closing…" : "Show the answer →"}
+            {advancing ? tr("Closing…") : tr("Show the answer →")}
           </button>
-          <p className="text-xs text-gray-500 -mt-4">Closes by itself when time is up or everyone has answered</p>
+          <p className="text-xs text-gray-500 -mt-4">{tr("Closes by itself when time is up or everyone has answered")}</p>
         </div>
       </div>
     );
@@ -336,7 +335,7 @@ export default function HostPage() {
     return (
       <div className="min-h-screen stage text-white flex flex-col">
         <header className="flex items-center justify-between px-8 py-3 border-b border-white/10">
-          <span className="text-sm text-gray-400">Question {question_index + 1} / {question_count} — Results</span>
+          <span className="text-sm text-gray-400">{tr("Question {0} / {1} — Results", question_index + 1, question_count)}</span>
         </header>
 
         <div className="flex-1 flex flex-col items-center p-8 gap-6 max-w-3xl mx-auto w-full">
@@ -364,7 +363,7 @@ export default function HostPage() {
           {/* True/false answer */}
           {!opts.length && (correctAns === "true" || correctAns === "false" || correctAns?.value) && (
             <div className="w-full space-y-3">
-              {[{ label: "True", val: "true", color: OPTION_COLORS[0] }, { label: "False", val: "false", color: OPTION_COLORS[1] }].map((o) => {
+              {[{ label: tr("True"), val: "true", color: OPTION_COLORS[0] }, { label: tr("False"), val: "false", color: OPTION_COLORS[1] }].map((o) => {
                 const isCorrect = (correctAns === o.val || correctAns?.value === o.val);
                 return (
                   <div key={o.val} className={`rounded-xl p-5 text-white font-bold text-xl text-center transition ${isCorrect ? "ring-4 ring-white/60" : "opacity-40"}`}
@@ -379,7 +378,7 @@ export default function HostPage() {
           {/* Top players this question */}
           {(gameState.top_question?.length ?? 0) > 0 && (
             <div className="w-full">
-              <p className="text-gray-400 text-xs uppercase tracking-widest mb-3">This question</p>
+              <p className="text-gray-400 text-xs uppercase tracking-widest mb-3">{tr("This question")}</p>
               <div className="space-y-2">
                 {gameState.top_question!.map((entry) => (
                   <div key={entry.nickname}
@@ -387,7 +386,7 @@ export default function HostPage() {
                     <span className="text-lg font-bold w-7 text-center text-gray-400">#{entry.rank}</span>
                     <Avatar color={entry.avatar_color} nickname={entry.nickname} />
                     <span className="ml-auto font-bold text-amber-400">+{entry.points_earned ?? 0}</span>
-                    <span className="text-gray-400 text-sm w-20 text-right">{entry.total_score.toLocaleString()} pts</span>
+                    <span className="text-gray-400 text-sm w-20 text-right">{tr("{0} pts", entry.total_score.toLocaleString(locale))}</span>
                   </div>
                 ))}
               </div>
@@ -401,9 +400,9 @@ export default function HostPage() {
             disabled={advancing}
             className="px-10 py-4 rounded-2xl text-lg font-bold text-white shadow-glow hover:brightness-110 [background-image:var(--honey)] disabled:opacity-40 transition"
           >
-            {advancing ? "Loading…" : question_index + 1 >= question_count ? "Show the final results →" : "Next question →"}
+            {advancing ? tr("Loading…") : question_index + 1 >= question_count ? tr("Show the final results →") : tr("Next question →")}
           </button>
-          <p className="text-xs text-gray-500 -mt-3">Space to continue</p>
+          <p className="text-xs text-gray-500 -mt-3">{tr("Space to continue")}</p>
         </div>
       </div>
     );
@@ -421,12 +420,12 @@ export default function HostPage() {
         <header className="flex items-center justify-between px-8 py-3 border-b border-white/10">
           <div className="flex items-center gap-2">
             <Image src="/icon-64.png" alt="QuizBuilder" width={24} height={24} />
-            <span className="font-bold text-amber-400">Game Over</span>
+            <span className="font-bold text-amber-400">{tr("Game Over")}</span>
           </div>
         </header>
 
         <div className="flex-1 flex flex-col items-center p-8 gap-8 max-w-2xl mx-auto w-full">
-          <h1 className="font-display text-4xl font-extrabold">Final <span className="text-honey">leaderboard</span></h1>
+          <h1 className="font-display text-4xl font-extrabold">{tr("Final")}{" "}<span className="text-honey">{tr("leaderboard")}</span></h1>
 
           {/* Podium */}
           {top.length >= 1 && (
@@ -444,7 +443,7 @@ export default function HostPage() {
                       {entry.nickname[0]?.toUpperCase()}
                     </span>
                     <span className="text-sm font-semibold text-center truncate w-full text-center">{entry.nickname}</span>
-                    <span className="text-amber-400 font-bold">{entry.total_score.toLocaleString()}</span>
+                    <span className="text-amber-400 font-bold">{entry.total_score.toLocaleString(locale)}</span>
                     <div className={`w-full rounded-t-xl bg-white/20 ${heights[i]}`} />
                   </div>
                 );
@@ -461,7 +460,7 @@ export default function HostPage() {
                   {entry.rank === 1 ? "🥇" : entry.rank === 2 ? "🥈" : entry.rank === 3 ? "🥉" : `#${entry.rank}`}
                 </span>
                 <Avatar color={entry.avatar_color} nickname={entry.nickname} />
-                <span className="ml-auto font-bold text-xl text-amber-400">{entry.total_score.toLocaleString()}</span>
+                <span className="ml-auto font-bold text-xl text-amber-400">{entry.total_score.toLocaleString(locale)}</span>
               </div>
             ))}
           </div>

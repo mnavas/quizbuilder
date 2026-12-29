@@ -47,3 +47,6 @@ Thumbs.db
 
 # private Python for computers without one
 .tools/
+
+# Backups hold students' names and grades
+backups/

@@ -11,6 +11,7 @@ import { Menu, MenuItem, DotsButton, download, slug } from "@/components/Menu";
 import { ShortcutSheet, isTyping } from "@/components/Shortcuts";
 import { plural, timeAgo } from "@/lib/questionTypes";
 import Icon from "@/components/Icon";
+import { tr } from "@/lib/i18n";
 
 /*
  * The tests list. A row only says what the test is and how it's being used;
@@ -25,17 +26,17 @@ type Test = {
   blocks: { questions: any[] }[];
   submitted_count: number; in_progress_count: number; awaiting_review_count: number;
   avg_score_pct: number | null; last_submitted_at: string | null;
-  live_game_count: number; last_live_at: string | null;
+  live_game_count: number; last_live_at: string | null; paper_count: number; paper_graded_count: number;
 };
 
 type Filter = "all" | "shared" | "live" | "practice" | "unused";
 
 const FILTERS: { key: Filter; label: string; icon?: string; match: (t: Test) => boolean }[] = [
-  { key: "all", label: "All", match: () => true },
-  { key: "shared", label: "Shared with students", icon: "link", match: (t) => !!t.published_at || t.submitted_count > 0 },
-  { key: "live", label: "Live games", icon: "live", match: (t) => t.live_game_count > 0 },
-  { key: "practice", label: "Practice app", icon: "phone", match: (t) => t.practice_enabled },
-  { key: "unused", label: "Not used yet", match: (t) => !t.published_at && !t.submitted_count && !t.live_game_count && !t.practice_enabled },
+  { key: "all", label: tr("All"), match: () => true },
+  { key: "shared", label: tr("Shared with students"), icon: "link", match: (t) => !!t.published_at || t.submitted_count > 0 },
+  { key: "live", label: tr("Live games"), icon: "live", match: (t) => t.live_game_count > 0 },
+  { key: "practice", label: tr("Practice app"), icon: "phone", match: (t) => t.practice_enabled },
+  { key: "unused", label: tr("Not used yet"), match: (t) => !t.published_at && !t.submitted_count && !t.live_game_count && !t.paper_count && !t.practice_enabled },
 ];
 
 // Each test gets its own cover colour, picked from its title so it never changes.
@@ -51,7 +52,7 @@ function initials(title: string) {
 
 function greeting() {
   const h = new Date().getHours();
-  return h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening";
+  return h < 12 ? tr("Good morning") : h < 18 ? tr("Good afternoon") : tr("Good evening");
 }
 
 function questionCount(test: Test) {
@@ -82,7 +83,7 @@ function TestRow({ t, i, onOpen, onPreview, onClone, onExport, onDelete }: {
 }) {
   const qCount = questionCount(t);
   const base = `/tests/${t.id}`;
-  const used = !!t.published_at || t.submitted_count > 0 || t.live_game_count > 0 || t.practice_enabled;
+  const used = !!t.published_at || t.submitted_count > 0 || t.live_game_count > 0 || t.paper_count > 0 || t.practice_enabled;
 
   return (
     <div onClick={onOpen} role="link" tabIndex={0}
@@ -93,44 +94,46 @@ function TestRow({ t, i, onOpen, onPreview, onClone, onExport, onDelete }: {
       <div className="flex-1 min-w-0">
         <p className="font-display font-semibold text-[17px] text-gray-900 truncate group-hover:text-amber-800 transition">{t.title}</p>
         <p className="text-xs text-gray-500 mt-0.5">
-          {qCount === 0 ? <span className="text-amber-700">No questions yet</span>
-            : t.draw_count ? `${t.draw_count} random section${t.draw_count === 1 ? "" : "s"} from ${plural(t.blocks.length, "section")}`
+          {qCount === 0 ? <span className="text-amber-700">{tr("No questions yet")}</span>
+            : t.draw_count ? tr("{0} from {1}", plural(t.draw_count, "random section"), plural(t.blocks.length, "section"))
             : plural(qCount, "question")}
         </p>
         <div className="flex items-center gap-1.5 flex-wrap mt-2">
           {t.awaiting_review_count > 0 && (
-            <Chip href={`${base}?tab=results&grade=1`} tone="amber"><Icon name="grade" className="w-3.5 h-3.5" />{t.awaiting_review_count} to grade</Chip>
+            <Chip href={`${base}?tab=results&grade=1`} tone="amber"><Icon name="grade" className="w-3.5 h-3.5" />{tr("{0} to grade", t.awaiting_review_count)}</Chip>
           )}
-          {(t.published_at || t.submitted_count > 0) && (
+          {(t.published_at || t.submitted_count > t.paper_graded_count) && (
             <Chip href={`${base}?tab=${t.submitted_count ? "results" : "share"}`} tone={t.published_at ? "green" : "gray"}
-              title={t.published_at ? `Open to students · code ${t.link_token}` : "Closed to new students"}>
-              <Icon name="link" className="w-3.5 h-3.5" />{t.published_at ? "Open to students" : "Closed"}
-              {t.submitted_count > 0 && <> · {t.submitted_count} handed in{t.avg_score_pct !== null && <> · avg {t.avg_score_pct}%</>}</>}
+              title={t.published_at ? tr("Open to students · code {0}", t.link_token) : tr("Closed to new students")}>
+              <Icon name="link" className="w-3.5 h-3.5" />{t.published_at ? tr("Open to students") : tr("Closed")}
+              {t.submitted_count > 0 && <>{" · "}{tr("{0} handed in", t.submitted_count)}{t.avg_score_pct !== null && <>{" · "}{tr("avg {0}%", t.avg_score_pct)}</>}</>}
             </Chip>
           )}
           {t.in_progress_count > 0 && (
             <Chip href={`${base}?tab=results`} tone="blue">
-              <span className="w-1.5 h-1.5 rounded-full bg-sky-500 animate-pulse" />{t.in_progress_count} taking it now
-            </Chip>
+              <span className="w-1.5 h-1.5 rounded-full bg-sky-500 animate-pulse" />{tr("{0} taking it now", t.in_progress_count)}</Chip>
+          )}
+          {t.paper_count > 0 && (
+            <Chip href={`${base}?tab=paper`} tone="gray"><Icon name="book" className="w-3.5 h-3.5" />{tr("On paper")}{" · "}{tr("{0} of {1} graded", t.paper_graded_count, t.paper_count)}</Chip>
           )}
           {t.live_game_count > 0 && (
-            <Chip href={`${base}?tab=live`} tone="violet" title={t.last_live_at ? `Last played ${timeAgo(t.last_live_at)}` : undefined}>
-              <Icon name="live" className="w-3.5 h-3.5" />Played live {t.live_game_count === 1 ? "once" : `${t.live_game_count}×`}
+            <Chip href={`${base}?tab=live`} tone="violet" title={t.last_live_at ? tr("Last played {0}", timeAgo(t.last_live_at)) : undefined}>
+              <Icon name="live" className="w-3.5 h-3.5" />{tr("Played live {0}", t.live_game_count === 1 ? tr("once") : `${t.live_game_count}×`)}
             </Chip>
           )}
-          {t.practice_enabled && <Chip href={`${base}?tab=practice`} tone="indigo"><Icon name="phone" className="w-3.5 h-3.5" />On the practice app</Chip>}
-          {!used && qCount > 0 && <span className="text-xs text-gray-400">Not used yet</span>}
+          {t.practice_enabled && <Chip href={`${base}?tab=practice`} tone="indigo"><Icon name="phone" className="w-3.5 h-3.5" />{tr("On the practice app")}</Chip>}
+          {!used && qCount > 0 && <span className="text-xs text-gray-400">{tr("Not used yet")}</span>}
         </div>
       </div>
 
       <Icon name="chevron" className="w-5 h-5 text-gray-300 -translate-x-1 opacity-0 group-hover:opacity-100 group-hover:translate-x-0 transition" />
       <div onClick={(e) => e.stopPropagation()} className="shrink-0">
         <Menu button={() => <DotsButton />}>
-          <MenuItem onClick={onPreview} label="Preview" hint="see it as a student" disabled={!qCount} />
-          <MenuItem onClick={onClone} label="Duplicate" />
-          <MenuItem onClick={onExport} label="Download a backup" hint=".json / .zip" />
+          <MenuItem onClick={onPreview} label={tr("Preview")} hint={tr("see it as a student")} disabled={!qCount} />
+          <MenuItem onClick={onClone} label={tr("Duplicate")} />
+          <MenuItem onClick={onExport} label={tr("Download a backup")} hint={tr(".json / .zip")} />
           <div className="border-t border-gray-100 my-1" />
-          <MenuItem onClick={onDelete} label="Delete" danger />
+          <MenuItem onClick={onDelete} label={tr("Delete")} danger />
         </Menu>
       </div>
     </div>
@@ -158,7 +161,7 @@ export default function TestsPage() {
   const load = useCallback(async (quiet = false) => {
     if (!quiet) setLoading(true);
     try { setTests((await api.get("/tests")).data); setLoadError(""); }
-    catch { setLoadError("Could not load your tests. Check that the server is running, then try again."); }
+    catch { setLoadError(tr("Could not load your tests. Check that the server is running, then try again.")); }
     finally { setLoading(false); }
   }, []);
   useEffect(() => { load(); }, [load]);
@@ -178,24 +181,24 @@ export default function TestsPage() {
     setTests((list) => list.filter((x) => x.id !== t.id));
     try {
       await api.delete(`/tests/${t.id}`);
-      toast(`Deleted “${t.title}”`, "success", {
+      toast(tr("Deleted “{0}”", t.title), "success", {
         action: {
-          label: "Undo",
+          label: tr("Undo"),
           run: async () => {
-            try { await api.post(`/tests/${t.id}/restore`); await load(true); toast("Test restored"); }
-            catch { toast("Could not restore the test", "error"); }
+            try { await api.post(`/tests/${t.id}/restore`); await load(true); toast(tr("Test restored")); }
+            catch { toast(tr("Could not restore the test"), "error"); }
           },
         },
       });
     } catch (e: any) {
-      toast(e?.response?.data?.detail ?? "Could not delete", "error");
+      toast(e?.response?.data?.detail ?? tr("Could not delete"), "error");
       load(true);
     }
   }
 
   async function handleClone(t: Test) {
-    try { await api.post(`/tests/${t.id}/clone`); toast(`Made a copy of “${t.title}”`); load(true); }
-    catch (e: any) { toast(e?.response?.data?.detail ?? "Could not duplicate", "error"); }
+    try { await api.post(`/tests/${t.id}/clone`); toast(tr("Made a copy of “{0}”", t.title)); load(true); }
+    catch (e: any) { toast(e?.response?.data?.detail ?? tr("Could not duplicate"), "error"); }
   }
 
   async function handleExport(t: Test) {
@@ -203,8 +206,8 @@ export default function TestsPage() {
       const res = await api.get(`/tests/${t.id}/export`, { responseType: "blob" });
       const isZip = res.headers["content-type"]?.includes("zip");
       download(res.data, `quizbuilder_${slug(t.title)}.${isZip ? "zip" : "json"}`);
-      toast("Backup downloaded");
-    } catch { toast("Download failed", "error"); }
+      toast(tr("Backup downloaded"));
+    } catch { toast(tr("Download failed"), "error"); }
   }
 
   async function importFile(file: File) {
@@ -221,16 +224,16 @@ export default function TestsPage() {
       } else if (name.endsWith(".json")) {
         let body;
         try { body = JSON.parse(await file.text()); }
-        catch { throw { response: { data: { detail: `${file.name} isn't valid JSON.` } } }; }
+        catch { throw { response: { data: { detail: tr("{0} isn't valid JSON.", file.name) } } }; }
         res = await api.post("/tests/import", body);
       } else {
-        throw { response: { data: { detail: `${file.name}: QuizBuilder imports .json, .zip and .csv files.` } } };
+        throw { response: { data: { detail: tr("{0}: QuizBuilder imports .json, .zip and .csv files.", file.name) } } };
       }
-      toast(`Imported “${res.data.title}”`, "success", { action: { label: "Open", run: () => router.push(`/tests/${res.data.id}`) } });
+      toast(tr("Imported “{0}”", res.data.title), "success", { action: { label: tr("Open"), run: () => router.push(`/tests/${res.data.id}`) } });
       load(true);
     } catch (e: any) {
       const d = e?.response?.data?.detail;
-      setImportError(typeof d === "string" ? d : `Could not import ${file.name} — check the file format.`);
+      setImportError(typeof d === "string" ? d : tr("Could not import {0} — check the file format.", file.name));
     } finally { setImporting(false); }
   }
 
@@ -259,37 +262,36 @@ export default function TestsPage() {
       onDragOver={(e) => e.preventDefault()} onDrop={onDrop}
     >
       {/* Header */}
-      <div className="flex items-end justify-between mb-6">
+      <div className="flex flex-wrap items-end justify-between gap-3 mb-6">
         <div>
           <p className="text-sm font-medium text-amber-700/90 mb-1">{greeting()} 👋</p>
-          <h1 className="page-title">Your tests</h1>
+          <h1 className="page-title">{tr("Your tests")}</h1>
         </div>
         <div className="flex items-center gap-2">
           <Menu width="w-72" button={() => (
-            <button disabled={importing} className="btn-outline !py-2"><UploadIcon />{importing ? "Importing…" : "Import"}</button>
+            <button disabled={importing} className="btn-outline !py-2"><UploadIcon />{importing ? tr("Importing…") : tr("Import")}</button>
           )}>
-            <MenuItem onClick={() => fileInputRef.current?.click()} label="Test or backup" hint=".json  .zip" />
-            <MenuItem onClick={() => fileInputRef.current?.click()} label="Spreadsheet of questions" hint=".csv" />
-            <p className="px-4 pt-1 pb-2 text-xs text-gray-400">Tip: you can also drop files anywhere on this page.</p>
+            <MenuItem onClick={() => fileInputRef.current?.click()} label={tr("Test or backup")} hint={tr(".json  .zip")} />
+            <MenuItem onClick={() => fileInputRef.current?.click()} label={tr("Spreadsheet of questions")} hint={tr(".csv")} />
+            <p className="px-4 pt-1 pb-2 text-xs text-gray-400">{tr("Tip: you can also drop files anywhere on this page.")}</p>
           </Menu>
           <input ref={fileInputRef} type="file" multiple accept=".json,.zip,.csv,application/json,application/zip,text/csv" className="hidden"
             onChange={(e) => { const fs = Array.from(e.target.files ?? []); fs.reduce((p, f) => p.then(() => importFile(f)), Promise.resolve()); e.target.value = ""; }} />
-          <Link href="/tests/new" className="btn-primary" title="New test (N)"><Icon name="plus" className="w-4 h-4" strokeWidth={2.4} />New test</Link>
+          <Link href="/tests/new" className="btn-primary" title={tr("New test (N)")}><Icon name="plus" className="w-4 h-4" strokeWidth={2.4} />{tr("New test")}</Link>
         </div>
       </div>
 
       {toGrade > 0 && (
         <Link href="/results?grade=1"
-          className="rise group relative mb-6 flex items-center gap-4 overflow-hidden rounded-2xl px-5 py-4 text-white shadow-lift"
+          className="rise group relative mb-6 flex flex-wrap sm:flex-nowrap items-center gap-x-4 gap-y-3 overflow-hidden rounded-2xl px-5 py-4 text-white shadow-lift"
           style={{ backgroundImage: "var(--honey)" }}>
           <div className="absolute inset-0 opacity-40" style={{ backgroundImage: "var(--hex-light)" }} />
           <span className="relative grid place-items-center w-11 h-11 rounded-xl bg-white/20 ring-1 ring-white/30"><Icon name="grade" className="w-5 h-5" /></span>
-          <div className="relative flex-1">
-            <p className="font-display font-bold text-lg leading-tight">{plural(toGrade, "answer")} waiting for you</p>
-            <p className="text-sm text-white/85">Written answers need your eye before scores are final.</p>
+          <div className="relative flex-1 min-w-[60%] sm:min-w-0">
+            <p className="font-display font-bold text-lg leading-tight">{tr("{0} waiting for you", plural(toGrade, "answer"))}</p>
+            <p className="text-sm text-white/85">{tr("Written answers need your eye before scores are final.")}</p>
           </div>
-          <span className="relative inline-flex items-center gap-1 rounded-xl bg-white text-amber-800 font-semibold text-sm px-4 py-2 shadow-soft group-hover:gap-2 transition-all">
-            Grade now <Icon name="chevron" className="w-4 h-4" />
+          <span className="relative inline-flex items-center gap-1 rounded-xl bg-white text-amber-800 font-semibold text-sm px-4 py-2 shadow-soft group-hover:gap-2 transition-all">{tr("Grade now")}{" "}<Icon name="chevron" className="w-4 h-4" />
           </span>
         </Link>
       )}
@@ -297,7 +299,7 @@ export default function TestsPage() {
       {importError && (
         <div className="mb-4 text-sm text-red-700 bg-red-50 border border-red-200 rounded-lg px-4 py-2 flex items-start justify-between gap-3">
           <span>{importError}</span>
-          <button onClick={() => setImportError("")} className="text-red-400 hover:text-red-700" aria-label="Dismiss"><XIcon /></button>
+          <button onClick={() => setImportError("")} className="text-red-400 hover:text-red-700" aria-label={tr("Dismiss")}><XIcon /></button>
         </div>
       )}
 
@@ -318,7 +320,7 @@ export default function TestsPage() {
             <Icon name="search" className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input ref={searchRef} value={search} onChange={(e) => setSearch(e.target.value)}
               onKeyDown={(e) => { if (e.key === "Escape") { setSearch(""); (e.target as HTMLInputElement).blur(); } }}
-              placeholder="Search tests" className="input w-full !pl-9 !pr-9" />
+              placeholder={tr("Search tests")} className="input w-full !pl-9 !pr-9" />
             <kbd className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[11px] text-gray-400 border border-gray-200 rounded-md px-1.5 leading-5 bg-gray-50">/</kbd>
           </div>
         </div>
@@ -329,7 +331,7 @@ export default function TestsPage() {
       {!loading && loadError && (
         <div className="card text-center py-10">
           <p className="text-gray-700 font-medium mb-3">{loadError}</p>
-          <button onClick={() => load()} className="btn-primary">Try again</button>
+          <button onClick={() => load()} className="btn-primary">{tr("Try again")}</button>
         </div>
       )}
 
@@ -340,21 +342,18 @@ export default function TestsPage() {
             <div className="absolute inset-0 rounded-3xl bg-amber-400/40 blur-xl" />
             <div className="relative tile tile-honey w-20 h-20 rounded-3xl animate-float"><Icon name="spark" className="w-9 h-9" /></div>
           </div>
-          <p className="font-display text-gray-900 font-bold text-2xl mb-1">Make your first test</p>
-          <p className="text-sm text-gray-500 mb-5 max-w-sm mx-auto">
-            Write questions here, or bring them in from a spreadsheet (.csv) or a QuizBuilder file. You can drop a file right on this box.
-          </p>
+          <p className="font-display text-gray-900 font-bold text-2xl mb-1">{tr("Make your first test")}</p>
+          <p className="text-sm text-gray-500 mb-5 max-w-sm mx-auto">{tr("Write questions here, or bring them in from a spreadsheet (.csv) or a QuizBuilder file. You can drop a file right on this box.")}</p>
           <div className="flex items-center justify-center gap-3">
-            <Link href="/tests/new" className="btn-primary"><Icon name="plus" className="w-4 h-4" strokeWidth={2.4} />New test</Link>
-            <button onClick={() => fileInputRef.current?.click()} className="btn-outline"><UploadIcon /> Import a file</button>
+            <Link href="/tests/new" className="btn-primary"><Icon name="plus" className="w-4 h-4" strokeWidth={2.4} />{tr("New test")}</Link>
+            <button onClick={() => fileInputRef.current?.click()} className="btn-outline"><UploadIcon />{" "}{tr("Import a file")}</button>
           </div>
         </div>
       )}
 
       {!loading && tests.length > 0 && filtered.length === 0 && (
-        <div className="text-center py-10 text-sm text-gray-500">
-          No tests {filter !== "all" && <>in “{FILTERS.find((f) => f.key === filter)!.label}” </>}{search && <>match &ldquo;{search}&rdquo;</>}.{" "}
-          <button className="text-amber-600 font-medium hover:underline" onClick={() => { setSearch(""); setFilter("all"); }}>Show all tests</button>
+        <div className="text-center py-10 text-sm text-gray-500">{tr("No tests")}{" "}{filter !== "all" && <>{tr("in “{0}”", FILTERS.find((f) => f.key === filter)!.label)}{" "}</>}{search && <>{tr("match “{0}”", search)}</>}.{" "}
+          <button className="text-amber-600 font-medium hover:underline" onClick={() => { setSearch(""); setFilter("all"); }}>{tr("Show all tests")}</button>
         </div>
       )}
 
@@ -377,17 +376,17 @@ export default function TestsPage() {
         <div className="absolute inset-0 z-40 rounded-2xl border-2 border-dashed border-amber-400 bg-amber-50/90 flex items-center justify-center pointer-events-none">
           <div className="text-center">
             <UploadIcon className="w-10 h-10 mx-auto text-amber-500 mb-2" />
-            <p className="text-lg font-semibold text-amber-800">Drop to import</p>
-            <p className="text-sm text-amber-700">.json, .zip or .csv</p>
+            <p className="text-lg font-semibold text-amber-800">{tr("Drop to import")}</p>
+            <p className="text-sm text-amber-700">{tr(".json, .zip or .csv")}</p>
           </div>
         </div>
       )}
 
       {previewId && <TestPreview testId={previewId} onClose={() => setPreviewId(null)} />}
 
-      <ShortcutSheet title="Tests" items={[
-        { keys: ["N"], label: "New test" },
-        { keys: ["/"], label: "Search" },
+      <ShortcutSheet title={tr("Tests")} items={[
+        { keys: ["N"], label: tr("New test") },
+        { keys: ["/"], label: tr("Search") },
       ]} />
     </div>
   );

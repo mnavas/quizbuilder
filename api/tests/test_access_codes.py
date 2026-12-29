@@ -61,7 +61,12 @@ async def test_code_required_and_enforced(client: AsyncClient, admin_token: str)
     r = await client.post(f"/api/v1/sessions/take/{test['link_token']}", json={"access_code": code.lower()})
     assert r.status_code == 201, r.text
 
-    # Single-use code exhausted → 403
+    # The same student again, unfinished (another phone, a cleared browser): same attempt
+    again = await client.post(f"/api/v1/sessions/take/{test['link_token']}", json={"access_code": code})
+    assert again.status_code == 201 and again.json()["id"] == r.json()["id"] and again.json()["resumed"]
+
+    # Handed in: the single-use code is exhausted → 403
+    await client.post(f"/api/v1/sessions/{r.json()['id']}/submit")
     r = await client.post(f"/api/v1/sessions/take/{test['link_token']}", json={"access_code": code})
     assert r.status_code == 403
 

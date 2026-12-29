@@ -7,7 +7,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import settings
 from app.db import AsyncSessionLocal
-from app.routers import auth, health, live, media, questions, results, sessions, tests, users
+from app.routers import auth, classes, health, live, media, paper, questions, results, sessions, tests, users
 
 logging.basicConfig(
     level=logging.INFO,
@@ -17,7 +17,7 @@ logger = logging.getLogger("quizbuilder")
 
 app = FastAPI(
     title="QuizBuilder API",
-    version="0.4.0",
+    version="0.5.0",
     docs_url="/docs",
     redoc_url=None,
 )
@@ -69,16 +69,21 @@ api_v1.include_router(results.router, prefix="/results", tags=["results"])
 api_v1.include_router(media.router, prefix="/media", tags=["media"])
 api_v1.include_router(live.router, prefix="/live", tags=["live"])
 
+api_v1.include_router(classes.router, prefix="/classes", tags=["classes"])
+api_v1.include_router(paper.router, prefix="/paper", tags=["paper"])
+
 app.mount("/api/v1", api_v1)
 
 
 @app.on_event("startup")
 async def startup():
-    try:
-        subprocess.run(["alembic", "upgrade", "head"], check=True, cwd="/app", capture_output=True)
-        logger.info("Migrations applied")
-    except Exception as e:
-        logger.warning("Migration warning: %s", e)
+    # If this fails, stop. Running new code on an old database loses answers quietly,
+    # while a server that doesn't start is noticed at once.
+    done = subprocess.run(["alembic", "upgrade", "head"], cwd="/app", capture_output=True, text=True)
+    if done.returncode:
+        logger.error("The database could not be updated:\n%s", done.stderr[-3000:])
+        raise RuntimeError("database update failed: see the message above")
+    logger.info("Migrations applied")
 
     async with AsyncSessionLocal() as db:
         from app.seed import seed_admin

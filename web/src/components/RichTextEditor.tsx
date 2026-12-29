@@ -6,7 +6,8 @@ import Underline from "@tiptap/extension-underline";
 import Placeholder from "@tiptap/extension-placeholder";
 import Image from "@tiptap/extension-image";
 import { useEffect, useRef } from "react";
-import { api } from "@/lib/api";
+import { api, API_BASE } from "@/lib/api";
+import { tr } from "@/lib/i18n";
 
 interface Props {
   value: any; // Tiptap JSON doc
@@ -48,7 +49,7 @@ export default function RichTextEditor({ value, onChange, placeholder, onMediaUp
       StarterKit,
       Underline,
       Image.configure({ inline: false, allowBase64: false }),
-      Placeholder.configure({ placeholder: placeholder ?? "Type here…" }),
+      Placeholder.configure({ placeholder: placeholder ?? tr("Type here…") }),
     ],
     content: value || { type: "doc", content: [{ type: "paragraph" }] },
     onUpdate: ({ editor }) => {
@@ -74,31 +75,31 @@ export default function RichTextEditor({ value, onChange, placeholder, onMediaUp
   if (!editor) return null;
 
   function insertFormula() {
-    const formula = prompt("Enter LaTeX formula (e.g. x^2 + y^2 = z^2 or \\frac{a}{b}):");
+    const formula = prompt(tr("Enter LaTeX formula (e.g. x^2 + y^2 = z^2 or \\frac{a}{b}):"));
     if (!formula) return;
     editor?.chain().focus().insertContent(`$${formula}$`).run();
   }
 
   async function handleImageFile(file: File) {
     if (!file.type.startsWith("image/")) {
-      alert("Please select an image file.");
+      alert(tr("Please select an image file."));
       return;
     }
     try {
       let url: string;
       if (onMediaUpload) {
         const result = await onMediaUpload(file);
-        url = `${process.env.NEXT_PUBLIC_API_URL}${result.url}`;
+        url = result.url;
       } else {
         // Default: upload via API
         const form = new FormData();
         form.append("file", file);
         const res = await api.post("/media", form, { headers: { "Content-Type": "multipart/form-data" } });
-        url = `${process.env.NEXT_PUBLIC_API_URL}/media/${res.data.id}`;
+        url = `${API_BASE}/media/${res.data.id}`;
       }
       editor?.chain().focus().setImage({ src: url, alt: file.name }).run();
     } catch {
-      alert("Image upload failed.");
+      alert(tr("Image upload failed."));
     }
   }
 
@@ -142,15 +143,11 @@ export default function RichTextEditor({ value, onChange, placeholder, onMediaUp
         <ToolBtn
           active={editor.isActive("bulletList")}
           onClick={() => editor.chain().focus().toggleBulletList().run()}
-        >
-          • List
-        </ToolBtn>
+        >{tr("• List")}</ToolBtn>
         <ToolBtn
           active={editor.isActive("orderedList")}
           onClick={() => editor.chain().focus().toggleOrderedList().run()}
-        >
-          1. List
-        </ToolBtn>
+        >{tr("1. List")}</ToolBtn>
         <ToolBtn
           active={editor.isActive("blockquote")}
           onClick={() => editor.chain().focus().toggleBlockquote().run()}
@@ -166,12 +163,8 @@ export default function RichTextEditor({ value, onChange, placeholder, onMediaUp
 
         <span className="w-px bg-gray-300 mx-1 self-stretch" />
 
-        <ToolBtn onClick={insertFormula} title="Insert LaTeX formula">
-          ∑ Formula
-        </ToolBtn>
-        <ToolBtn onClick={() => fileInputRef.current?.click()} title="Insert image">
-          🖼 Image
-        </ToolBtn>
+        <ToolBtn onClick={insertFormula} title={tr("Insert LaTeX formula")}>{tr("∑ Formula")}</ToolBtn>
+        <ToolBtn onClick={() => fileInputRef.current?.click()} title={tr("Insert image")}>{tr("🖼 Image")}</ToolBtn>
       </div>
 
       {/* Hidden file input for image upload */}

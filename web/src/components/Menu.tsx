@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { tr } from "@/lib/i18n";
 
 /* A small ⋮ menu and the shared file helpers used by the tests list and a test's page. */
 
@@ -51,7 +52,7 @@ export function MenuItem({ onClick, href, target, label, hint, danger, disabled 
 
 export function DotsButton() {
   return (
-    <button className="p-2 rounded-lg text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition-colors" aria-label="More actions">
+    <button className="p-2 rounded-lg text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition-colors" aria-label={tr("More actions")}>
       <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
         <circle cx="10" cy="4" r="1.5" /><circle cx="10" cy="10" r="1.5" /><circle cx="10" cy="16" r="1.5" />
       </svg>

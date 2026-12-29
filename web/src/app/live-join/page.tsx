@@ -4,6 +4,7 @@ import { Suspense, useEffect, useState } from "react";
 import Image from "next/image";
 import { useRouter, useSearchParams } from "next/navigation";
 import { api } from "@/lib/api";
+import { tr } from "@/lib/i18n";
 
 function LiveJoinInner() {
   const router = useRouter();
@@ -27,7 +28,7 @@ function LiveJoinInner() {
     e.preventDefault();
     const clean = pin.trim().replace(/\s+/g, "");
     if (clean.length !== 6 || !/^\d{6}$/.test(clean)) {
-      setError("Enter the 6-digit PIN shown on the screen.");
+      setError(tr("Enter the 6-digit PIN shown on the screen."));
       return;
     }
     setPin(clean);
@@ -38,7 +39,7 @@ function LiveJoinInner() {
   async function handleJoin(e: React.FormEvent) {
     e.preventDefault();
     const nick = nickname.trim();
-    if (!nick) { setError("Enter a nickname."); return; }
+    if (!nick) { setError(tr("Enter a nickname.")); return; }
     setLoading(true); setError("");
     try {
       const res = await api.post("/live/join", { pin, nickname: nick });
@@ -49,7 +50,7 @@ function LiveJoinInner() {
       localStorage.setItem(`live_color_${game_id}`, avatar_color);
       router.push(`/live/${game_id}/play?player_id=${player_id}&nickname=${encodeURIComponent(nick)}&avatar_color=${encodeURIComponent(avatar_color)}`);
     } catch (e: any) {
-      setError(e?.response?.data?.detail ?? "Could not join. Check the PIN and try again.");
+      setError(e?.response?.data?.detail ?? tr("Could not join. Check the PIN and try again."));
     } finally {
       setLoading(false);
     }
@@ -60,14 +61,14 @@ function LiveJoinInner() {
       <div className="w-full max-w-sm space-y-6">
         <div className="flex items-center justify-center gap-2">
           <Image src="/icon-64.png" alt="QuizBuilder" width={36} height={36} className="rounded-lg shadow-glow" />
-          <span className="font-display text-2xl font-bold text-white">Quiz<span className="text-honey">Builder</span> <span className="text-white/50 font-medium">Live</span></span>
+          <span className="font-display text-2xl font-bold text-white">Quiz<span className="text-honey">Builder</span> <span className="text-white/50 font-medium">{tr("Live")}</span></span>
         </div>
 
         <div className="bg-white/[0.07] backdrop-blur-md border border-white/10 shadow-2xl rounded-3xl p-8 text-white">
           {step === "pin" ? (
             <>
-              <h1 className="font-display text-2xl font-bold text-center mb-1">Enter Game PIN</h1>
-              <p className="text-gray-400 text-sm text-center mb-6">Ask your host for the 6-digit PIN.</p>
+              <h1 className="font-display text-2xl font-bold text-center mb-1">{tr("Enter Game PIN")}</h1>
+              <p className="text-gray-400 text-sm text-center mb-6">{tr("Ask your host for the 6-digit PIN.")}</p>
               <form onSubmit={handlePinSubmit} className="space-y-4">
                 <input
                   value={pin}
@@ -86,20 +87,18 @@ function LiveJoinInner() {
                   type="submit"
                   disabled={pin.length !== 6}
                   className="w-full py-3 rounded-xl font-bold text-base text-white shadow-glow hover:brightness-110 [background-image:var(--honey)] disabled:opacity-40 transition"
-                >
-                  Continue →
-                </button>
+                >{tr("Continue")}{" →"}</button>
               </form>
             </>
           ) : (
             <>
-              <h1 className="font-display text-2xl font-bold text-center mb-1">Choose a Nickname</h1>
-              <p className="text-gray-400 text-sm text-center mb-6">PIN: <span className="font-mono text-amber-400 font-bold tracking-widest">{pin}</span></p>
+              <h1 className="font-display text-2xl font-bold text-center mb-1">{tr("Choose a Nickname")}</h1>
+              <p className="text-gray-400 text-sm text-center mb-6">{tr("PIN:")}{" "}<span className="font-mono text-amber-400 font-bold tracking-widest">{pin}</span></p>
               <form onSubmit={handleJoin} className="space-y-4">
                 <input
                   value={nickname}
                   onChange={(e) => { setNickname(e.target.value.slice(0, 30)); setError(""); }}
-                  placeholder="Your name…"
+                  placeholder={tr("Your name…")}
                   maxLength={30}
                   autoFocus
                   autoComplete="off"
@@ -113,21 +112,19 @@ function LiveJoinInner() {
                   disabled={loading || !nickname.trim()}
                   className="w-full py-3 rounded-xl font-bold text-base text-white shadow-glow hover:brightness-110 [background-image:var(--honey)] disabled:opacity-40 transition"
                 >
-                  {loading ? "Joining…" : "Join Game →"}
+                  {loading ? tr("Joining…") : tr("Join Game →")}
                 </button>
                 <button
                   type="button"
                   onClick={() => { setStep("pin"); setError(""); }}
                   className="w-full text-sm text-gray-400 hover:text-white transition"
-                >
-                  ← Change PIN
-                </button>
+                >{"← "}{tr("Change PIN")}</button>
               </form>
             </>
           )}
         </div>
 
-        <p className="text-gray-600 text-xs text-center">Have a regular test code? <a href="/join" className="text-amber-400 hover:underline">Go to /join</a></p>
+        <p className="text-gray-600 text-xs text-center">{tr("Have a regular test code?")}{" "}<a href="/join" className="text-amber-400 hover:underline">{tr("Go to /join")}</a></p>
       </div>
     </div>
   );

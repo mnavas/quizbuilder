@@ -253,11 +253,73 @@ class AccessCode(Base):
     code: Mapped[str] = mapped_column(String(50), unique=True, nullable=False)
     max_uses: Mapped[int | None] = mapped_column(Integer, nullable=True)
     use_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    # A code made for one name on a class list
+    student_id: Mapped[str | None] = mapped_column(UUID(as_uuid=False), ForeignKey("students.id"), nullable=True)
     revoked: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     created_by: Mapped[str] = mapped_column(UUID(as_uuid=False), ForeignKey("users.id"), nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
     test: Mapped["Test"] = relationship("Test", back_populates="access_codes")
+
+
+class SchoolClass(Base):
+    """A teacher's class list. Grades are shown out of `grade_max` (10 in Ecuador)."""
+    __tablename__ = "classes"
+
+    id: Mapped[str] = mapped_column(UUID(as_uuid=False), primary_key=True, default=_uuid)
+    tenant_id: Mapped[str] = mapped_column(UUID(as_uuid=False), ForeignKey("tenants.id"), nullable=False)
+    name: Mapped[str] = mapped_column(String(120), nullable=False)
+    grade_max: Mapped[int] = mapped_column(Integer, nullable=False, default=10, server_default="10")
+    deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+    students: Mapped[list["Student"]] = relationship("Student", order_by="Student.position")
+
+
+class Student(Base):
+    """A name on a class list. Not an account: students never sign in with it.
+    Removing one hides the name; the grades it earned stay."""
+    __tablename__ = "students"
+
+    id: Mapped[str] = mapped_column(UUID(as_uuid=False), primary_key=True, default=_uuid)
+    class_id: Mapped[str] = mapped_column(UUID(as_uuid=False), ForeignKey("classes.id"), nullable=False, index=True)
+    name: Mapped[str] = mapped_column(String(255), nullable=False)
+    position: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
+    deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class PaperSheet(Base):
+    """
+    One printed answer sheet.
+
+    items_json is the order this sheet was printed in, so a reading means the same
+    thing even if the test is edited later:
+        [{"q": question id, "n": printed number, "type": ..., "o": [option ids]}]
+    `o` is empty for questions answered in writing (graded by the teacher).
+
+    state: printed → to_check (a mark was unclear: a person decides) → graded.
+    A grade exists only in the last one.
+    """
+    __tablename__ = "paper_sheets"
+
+    id: Mapped[str] = mapped_column(UUID(as_uuid=False), primary_key=True, default=_uuid)
+    code: Mapped[str] = mapped_column(String(12), unique=True, nullable=False)
+    tenant_id: Mapped[str] = mapped_column(UUID(as_uuid=False), ForeignKey("tenants.id"), nullable=False)
+    test_id: Mapped[str] = mapped_column(UUID(as_uuid=False), ForeignKey("tests.id"), nullable=False, index=True)
+    batch_id: Mapped[str] = mapped_column(UUID(as_uuid=False), nullable=False)
+    class_id: Mapped[str | None] = mapped_column(UUID(as_uuid=False), ForeignKey("classes.id"), nullable=True)
+    student_id: Mapped[str | None] = mapped_column(UUID(as_uuid=False), ForeignKey("students.id"), nullable=True)
+    name: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    version: Mapped[str] = mapped_column(String(2), nullable=False)
+    items_json: Mapped[list] = mapped_column(JSONB, nullable=False)
+    state: Mapped[str] = mapped_column(String(12), nullable=False, default="printed", server_default="printed")
+    reading_json: Mapped[list | None] = mapped_column(JSONB, nullable=True)
+    image_path: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    session_id: Mapped[str | None] = mapped_column(UUID(as_uuid=False), ForeignKey("sessions.id"), nullable=True)
+    scanned_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_by: Mapped[str] = mapped_column(UUID(as_uuid=False), ForeignKey("users.id"), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
 class Session(Base):
@@ -288,7 +350,13 @@ class Session(Base):
     access_code_id: Mapped[str | None] = mapped_column(
         UUID(as_uuid=False), ForeignKey("access_codes.id"), nullable=True
     )
-    # status: active | submitted | expired
+    # Set when we know who it is: a class-list code or a printed sheet
+    student_id: Mapped[str | None] = mapped_column(
+        UUID(as_uuid=False), ForeignKey("students.id"), nullable=True, index=True
+    )
+    # source: online | paper
+    source: Mapped[str] = mapped_column(String(10), nullable=False, default="online", server_default="online")
+    # status: active | submitted | expired | void (set aside by the teacher: doesn't count)
     status: Mapped[str] = mapped_column(String(20), nullable=False, default="active")
     started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     submitted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
@@ -351,6 +419,8 @@ class Answer(Base):
     reviewer_comment: Mapped[str | None] = mapped_column(Text, nullable=True)
     needs_review: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # The student has seen the right answer (feedback after each question): it can't change any more
+    checked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     saved_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
     )

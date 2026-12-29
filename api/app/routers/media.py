@@ -1,6 +1,7 @@
 import os
 import uuid
 from pathlib import Path
+from urllib.parse import quote
 
 from fastapi import APIRouter, Depends, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse, StreamingResponse
@@ -14,6 +15,15 @@ from app.db import get_db
 from app.models.core import MediaFile, User
 
 router = APIRouter()
+
+
+def _file_headers(m: MediaFile) -> dict[str, str]:
+    """The name in any language, and no scripts: an SVG picture can carry them."""
+    return {
+        "Content-Disposition": f"inline; filename*=UTF-8''{quote(m.filename)}",
+        "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; img-src data:; sandbox",
+        "X-Content-Type-Options": "nosniff",
+    }
 
 ALLOWED_MIME_TYPES = {
     "image/jpeg", "image/png", "image/gif", "image/webp", "image/svg+xml",
@@ -105,7 +115,7 @@ async def serve_media(
         return FileResponse(
             str(full_path),
             media_type=m.mime_type,
-            headers={"Content-Disposition": f'attachment; filename="{m.filename}"'},
+            headers=_file_headers(m),
         )
 
     # Audio / video: handle Range requests for browser player compatibility
@@ -121,7 +131,8 @@ async def serve_media(
         except ValueError:
             raise HTTPException(status_code=416, detail="Invalid Range header")
 
-        if start >= file_size or end >= file_size or start > end:
+        end = min(end, file_size - 1)       # asking for more than there is, is allowed
+        if start >= file_size or start > end:
             raise HTTPException(
                 status_code=416,
                 detail="Range Not Satisfiable",
@@ -149,7 +160,7 @@ async def serve_media(
                 "Content-Range": f"bytes {start}-{end}/{file_size}",
                 "Accept-Ranges": "bytes",
                 "Content-Length": str(chunk_length),
-                "Content-Disposition": f'inline; filename="{m.filename}"',
+                **_file_headers(m),
             },
         )
 
@@ -166,7 +177,7 @@ async def serve_media(
         headers={
             "Accept-Ranges": "bytes",
             "Content-Length": str(file_size),
-            "Content-Disposition": f'inline; filename="{m.filename}"',
+            **_file_headers(m),
         },
     )
 

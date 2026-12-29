@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n";
 // One consistent, hand-drawn stroke icon set (24×24, 1.8 stroke) used across QuizBuilder.
 
 const P: Record<string, string> = {
@@ -50,8 +51,7 @@ export default function Icon({ name, className = "w-4 h-4", strokeWidth = 1.8 }:
 
 export function Wordmark({ dark = false, className = "text-lg" }: { dark?: boolean; className?: string }) {
   return (
-    <span className={`font-display font-bold tracking-tight ${className} ${dark ? "text-white" : "text-gray-900"}`}>
-      Quiz<span className="text-honey">Builder</span>
+    <span className={`font-display font-bold tracking-tight ${className} ${dark ? "text-white" : "text-gray-900"}`}>Quiz<span className="text-honey">Builder</span>
     </span>
   );
 }

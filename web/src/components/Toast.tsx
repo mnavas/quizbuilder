@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useState, type ReactNode } from "react";
+import { tr } from "@/lib/i18n";
 
 type ToastType = "success" | "error" | "info";
 export type ToastAction = { label: string; run: () => void };
@@ -62,7 +63,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                 {t.action.label}
               </button>
             ) : (
-              <button className="px-1.5 py-1 opacity-50 hover:opacity-100" aria-label="Dismiss" onClick={() => dismiss(t.id)}>×</button>
+              <button className="px-1.5 py-1 opacity-50 hover:opacity-100" aria-label={tr("Dismiss")} onClick={() => dismiss(t.id)}>×</button>
             )}
           </div>
         ))}

@@ -3,6 +3,8 @@
 import { useState, useRef } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
+import { LanguageSwitch } from "@/components/Language";
+import { tr } from "@/lib/i18n";
 
 export default function JoinPage() {
   const router = useRouter();
@@ -13,7 +15,7 @@ export default function JoinPage() {
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     const clean = code.trim().toUpperCase().replace(/\s+/g, "");
-    if (!clean) { setError("Enter your test code."); return; }
+    if (!clean) { setError(tr("Enter your test code.")); return; }
     router.push(`/take/${clean}`);
   }
 
@@ -27,17 +29,15 @@ export default function JoinPage() {
         </div>
 
         <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-8 text-center">
-          <h1 className="text-xl font-bold text-gray-900 mb-1">Enter your test code</h1>
-          <p className="text-sm text-gray-500 mb-6">
-            Your instructor wrote a code on the board — type it below.
-          </p>
+          <h1 className="text-xl font-bold text-gray-900 mb-1">{tr("Enter your test code")}</h1>
+          <p className="text-sm text-gray-500 mb-6">{tr("Your instructor wrote a code on the board — type it below.")}</p>
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <input
               ref={inputRef}
               value={code}
               onChange={(e) => { setCode(e.target.value.toUpperCase()); setError(""); }}
-              placeholder="e.g. BEE4K2"
+              placeholder={tr("e.g. BEE4K2")}
               maxLength={10}
               autoFocus
               autoComplete="off"
@@ -52,15 +52,12 @@ export default function JoinPage() {
             <button
               type="submit"
               className="w-full btn-primary text-base py-3 rounded-xl font-semibold"
-            >
-              Start test →
-            </button>
+            >{tr("Start test")}{" →"}</button>
           </form>
         </div>
 
-        <p className="text-xs text-center text-gray-400 mt-6">
-          Have a direct link? Use that instead — codes and links both work.
-        </p>
+        <p className="text-xs text-center text-gray-400 mt-6">{tr("Have a direct link? Use that instead — codes and links both work.")}</p>
+        <div className="text-center mt-6"><LanguageSwitch /></div>
       </div>
     </div>
   );

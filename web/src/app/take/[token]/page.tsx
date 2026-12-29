@@ -6,7 +6,9 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { api, API_BASE } from "@/lib/api";
 import RichTextViewer, { tiptapToText } from "@/components/RichTextViewer";
+import { LanguageSwitch } from "@/components/Language";
 import { typeInfo, plural } from "@/lib/questionTypes";
+import { locale, tr } from "@/lib/i18n";
 
 /*
  * The student's side of a test.
@@ -27,7 +29,8 @@ type Question = {
   block_title: string | null; context_json: any;
 };
 type Session = {
-  id: string; test_id: string; status: string; expires_at: string | null;
+  id: string; status: string; expires_at: string | null; seconds_left: number | null; checked: string[];
+  resumed?: boolean; answers?: Record<string, any>;
   show_correct_answers: string; questions: Question[];
 };
 type TestInfo = {
@@ -35,10 +38,11 @@ type TestInfo = {
   access: string; allow_multiple_attempts: boolean; max_attempts: number | null; show_score: string;
   available: boolean; available_from: string | null; available_until: string | null;
 };
-type Feedback = { is_correct: boolean | null; needs_review: boolean; auto_score: number | null; correct_answer: any; options_json: any };
+type Feedback = { is_correct: boolean | null; needs_review: boolean; auto_score: number | null; correct_answer: any; options_json: any; explanation_json: any };
 type AnswerResult = {
   question_id: string; type: string; prompt_json: any; options_json: any; correct_answer: any;
   value: any; auto_score: number | null; needs_review: boolean; is_correct: boolean | null;
+  points: number; explanation_json: any; comment: string | null;
 };
 type Result = {
   session_id: string; status: string; score_pct: number | null; passed: boolean | null;
@@ -94,7 +98,8 @@ function SpeakButton({ text }: { text: string }) {
     if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
     window.speechSynthesis.cancel();
     const utt = new SpeechSynthesisUtterance(text);
-    utt.lang = "en-US"; utt.rate = 0.85;
+    // The word's own language, as far as its letters tell
+    utt.lang = /[\u3040-\u30ff\u4e00-\u9faf]/.test(text) ? "ja-JP" : /[áéíóúñü¿¡]/i.test(text) ? "es-ES" : "en-US"; utt.rate = 0.85;
     utt.onstart = () => setSpeaking(true);
     utt.onend = () => setSpeaking(false);
     utt.onerror = () => setSpeaking(false);
@@ -103,7 +108,7 @@ function SpeakButton({ text }: { text: string }) {
   return (
     <button onClick={speak}
       className={`mt-4 px-8 py-4 rounded-2xl border-2 text-base font-semibold transition ${speaking ? "border-amber-500 bg-amber-50 text-amber-700" : "border-gray-200 bg-white text-gray-800 hover:border-amber-400"}`}>
-      {speaking ? "🔊 Speaking…" : "🔊 Play the word"}
+      {speaking ? tr("🔊 Speaking…") : tr("🔊 Play the word")}
     </button>
   );
 }
@@ -120,7 +125,7 @@ function BlockContext({ context_json }: { context_json: any }) {
     const a = nodes[0].attrs ?? {};
     return (
       <div className="flex flex-col items-center py-4 mb-5 bg-gray-50 rounded-xl border border-gray-200">
-        <p className="text-sm text-gray-600 mb-1">Listen carefully</p>
+        <p className="text-sm text-gray-600 mb-1">{tr("Listen carefully")}</p>
         <AudioPromptPlayer mediaRef={a.media_file_id ? { media_file_id: a.media_file_id, mime_type: a.mime_type ?? "audio/mpeg" } : null} promptText={a.text ?? ""} />
       </div>
     );
@@ -138,11 +143,12 @@ function BlockContext({ context_json }: { context_json: any }) {
   );
 }
 
-function Timer({ expiresAt, onExpire }: { expiresAt: string; onExpire: () => void }) {
+/** Counts down from what the server said was left: a phone's own clock can be wrong. */
+function Timer({ endsAt, onExpire }: { endsAt: number; onExpire: () => void }) {
   const [secs, setSecs] = useState<number | null>(null);
   const fired = useRef(false);
   useEffect(() => {
-    const calc = () => Math.max(0, Math.round((new Date(expiresAt).getTime() - Date.now()) / 1000));
+    const calc = () => Math.max(0, Math.round((endsAt - performance.now()) / 1000));
     const tick = () => {
       const s = calc(); setSecs(s);
       if (s === 0 && !fired.current) { fired.current = true; onExpire(); }
@@ -150,13 +156,13 @@ function Timer({ expiresAt, onExpire }: { expiresAt: string; onExpire: () => voi
     tick();
     const iv = setInterval(tick, 1000);
     return () => clearInterval(iv);
-  }, [expiresAt]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [endsAt]); // eslint-disable-line react-hooks/exhaustive-deps
   if (secs === null) return null;
   const m = Math.floor(secs / 60), s = secs % 60;
   const low = secs < 60, warn = secs < 300;
   return (
     <span className={`inline-flex items-center gap-1 tabular-nums text-sm px-2.5 py-1 rounded-full ring-1 ring-inset ${low ? "bg-red-100 text-red-700 ring-red-200 font-bold animate-pulse" : warn ? "bg-amber-100 text-amber-800 ring-amber-200 font-semibold" : "bg-white text-gray-700 ring-gray-200"}`}
-      title="Time left" aria-live={low ? "polite" : "off"}>
+      title={tr("Time left")} aria-live={low ? "polite" : "off"}>
       <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round"><circle cx="12" cy="13" r="8" /><path d="M12 9v4l2.5 1.5M10 2h4" /></svg>
       {m}:{String(s).padStart(2, "0")}
     </span>
@@ -180,6 +186,7 @@ function Shell({ children }: { children: React.ReactNode }) {
         <div className="absolute inset-x-0 top-0 h-1.5" style={{ backgroundImage: "var(--honey)" }} />
         {children}
       </div>
+      <LanguageSwitch className="mt-6" />
     </div>
   );
 }
@@ -199,6 +206,7 @@ export default function TakePage() {
   const [loginPassword, setLoginPassword] = useState("");
   const [session, setSession] = useState<Session | null>(null);
   const [current, setCurrent] = useState(0);
+  const [endsAt, setEndsAt] = useState<number | null>(null);
   const [reviewing, setReviewing] = useState(false);
   const [answers, setAnswers] = useState<Record<string, any>>({});
   const [result, setResult] = useState<Result | null>(null);
@@ -216,18 +224,30 @@ export default function TakePage() {
   const sessionRef = useRef<Session | null>(null);
   sessionRef.current = session;
 
+  /** Show an attempt, new or picked back up, with its saved answers. */
+  function open(sess: Session) {
+    const saved = sess.answers ?? {};
+    setEndsAt(sess.seconds_left === null ? null : performance.now() + sess.seconds_left * 1000);
+    setSession(sess); setAnswers(saved); latest.current = { ...saved };
+    const firstOpen = sess.questions.findIndex((q) => needsAnswer(q) && !isAnswered(q, saved[q.id]));
+    setCurrent(firstOpen >= 0 ? firstOpen : 0);
+    // Answers already checked stay locked: ask again for what was shown
+    for (const id of sess.checked ?? [])
+      api.post(`/sessions/${sess.id}/check/${id}`, { value: saved[id] ?? {} }).then((r) => setFeedback((f) => ({ ...f, [id]: r.data }))).catch(() => {});
+    if (sess.resumed) setNotice(tr("Welcome back — your answers were saved. Carry on where you left off."));
+  }
+
   // ── Boot: resume an attempt in this browser, else show the test info ──
   useEffect(() => {
     (async () => {
-      const saved = typeof window !== "undefined" ? localStorage.getItem(storeKey(code)) : null;
+      // A teacher can hand over an unfinished attempt with ?resume=…
+      const asked = new URLSearchParams(window.location.search).get("resume");
+      if (asked) { localStorage.setItem(storeKey(code), asked); window.history.replaceState(null, "", window.location.pathname); }
+      const saved = localStorage.getItem(storeKey(code));
       if (saved) {
         try {
           const r = await api.get(`/sessions/${saved}/resume`);
-          const { answers: savedAnswers, ...sess } = r.data;
-          setSession(sess); setAnswers(savedAnswers ?? {}); latest.current = { ...(savedAnswers ?? {}) };
-          const firstOpen = sess.questions.findIndex((q: Question) => needsAnswer(q) && !isAnswered(q, savedAnswers?.[q.id]));
-          setCurrent(firstOpen >= 0 ? firstOpen : 0);
-          setNotice("Welcome back — your answers were saved. Carry on where you left off.");
+          open(r.data);
           setBooting(false);
           return;
         } catch (e: any) {
@@ -240,8 +260,8 @@ export default function TakePage() {
       try { setInfo((await api.get(`/sessions/take/${code}/info`)).data); }
       catch (e: any) {
         setInfoError(e?.response?.status === 404
-          ? `There's no test with the code ${code}. Check the code with your teacher.`
-          : "Can't reach the test right now. Check your internet connection and reload the page.");
+          ? tr("There's no test with the code {0}. Check the code with your teacher.", code)
+          : tr("Can't reach the test right now. Check your internet connection and reload the page."));
       }
       setBooting(false);
     })();
@@ -274,7 +294,7 @@ export default function TakePage() {
       if (dirty.current.has(qId)) return flushOne(qId);   // a newer value came in meanwhile
       setSaveStatus(Object.values(inFlight.current).some(Boolean) ? "saving" : "saved");
     } catch (e: any) {
-      setError(e?.response?.data?.detail ?? "Your answer could not be saved.");
+      setError(e?.response?.data?.detail ?? tr("Your answer could not be saved."));
     } finally {
       inFlight.current[qId] = undefined;
       if (!Object.values(inFlight.current).some(Boolean) && !dirty.current.size) setSaveStatus("saved");
@@ -314,23 +334,23 @@ export default function TakePage() {
       const cfg = authToken ? { headers: { Authorization: `Bearer ${authToken}` } } : undefined;
       const res = await api.post(`/sessions/take/${code}`, { taker_email: name.trim() || null, access_code: accessCode.trim() || null }, cfg);
       localStorage.setItem(storeKey(code), res.data.id);
-      setSession(res.data); setCurrent(0);
+      open(res.data);
     } catch (e: any) {
-      if (!e?.response) setError("Connection problem — check your internet and try again.");
-      else if (e.response.status === 401) { setInfo((i) => i ? { ...i, access: "registered" } : i); setError("Sign in to take this test."); }
-      else { const d = e.response.data?.detail; setError(typeof d === "string" ? d : "Could not start the test."); }
+      if (!e?.response) setError(tr("Connection problem — check your internet and try again."));
+      else if (e.response.status === 401) { setInfo((i) => i ? { ...i, access: "registered" } : i); setError(tr("Sign in to take this test.")); }
+      else { const d = e.response.data?.detail; setError(typeof d === "string" ? d : tr("Could not start the test.")); }
     } finally { setBusy(false); }
   }
 
   async function login() {
-    if (!loginEmail || !loginPassword) { setError("Enter your email and password."); return; }
+    if (!loginEmail || !loginPassword) { setError(tr("Enter your email and password.")); return; }
     setBusy(true); setError("");
     try {
       const res = await api.post("/auth/login", { email: loginEmail, password: loginPassword });
       await start(res.data.access_token);  // token used once, not stored: this may be a shared device
     } catch (e: any) {
       const d = e?.response?.data?.detail;
-      setError(typeof d === "string" ? d : "Sign-in failed. Check your email and password.");
+      setError(typeof d === "string" ? d : tr("Sign-in failed. Check your email and password."));
       setBusy(false);
     }
   }
@@ -344,14 +364,14 @@ export default function TakePage() {
       else await Promise.race([flushAll(), new Promise((r) => setTimeout(r, 3000))]);
       const res = await api.post(`/sessions/${s.id}/submit`);
       setResult(res.data);
-      setNotice(auto ? "Time's up — your answers were submitted." : "");
+      setNotice(auto ? tr("Time's up — your answers were submitted.") : "");
       window.scrollTo(0, 0);
     } catch (e: any) {
       const d = e?.response?.data?.detail;
-      if (typeof d === "string" && /already submitted/i.test(d)) {
+      if (typeof d === "string" && /already submitted/i.test(e.response.data.detail_en ?? d)) {
         try { setResult((await api.get(`/sessions/${s.id}/result`)).data); return; } catch { /* show error */ }
       }
-      setError(typeof d === "string" ? d : "Could not submit — check your connection and try again. Your answers are saved.");
+      setError(typeof d === "string" ? d : tr("Could not submit — check your connection and try again. Your answers are saved."));
     } finally { setBusy(false); }
   }, [flushAll]);
 
@@ -359,7 +379,7 @@ export default function TakePage() {
     const s = sessionRef.current;
     if (!s) return;
     try { setFeedback((f) => ({ ...f, [q.id]: undefined as any })); const r = await api.post(`/sessions/${s.id}/check/${q.id}`, { value: answers[q.id] }); setFeedback((f) => ({ ...f, [q.id]: r.data })); }
-    catch { setError("Could not check the answer."); }
+    catch { setError(tr("Could not check the answer.")); }
   }
 
   // ── Keyboard ──
@@ -402,20 +422,20 @@ export default function TakePage() {
 
   // ── Screens ──
 
-  if (booting) return <Shell><p className="text-center text-gray-400 py-6">Loading…</p></Shell>;
+  if (booting) return <Shell><p className="text-center text-gray-400 py-6">{tr("Loading…")}</p></Shell>;
 
   if (result) return <ResultScreen result={result} notice={notice} />;
 
   if (!session) {
     if (infoError) return (
       <Shell>
-        <p className="text-gray-800 font-semibold mb-2">Test not found</p>
+        <p className="text-gray-800 font-semibold mb-2">{tr("Test not found")}</p>
         <p className="text-sm text-gray-600 mb-5">{infoError}</p>
-        <Link href="/join" className="btn-primary w-full block text-center py-2.5">Enter a different code</Link>
+        <Link href="/join" className="btn-primary w-full block text-center py-2.5">{tr("Enter a different code")}</Link>
       </Shell>
     );
     if (!info) return null;
-    const fmt = (iso: string) => new Date(iso).toLocaleString(undefined, { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+    const fmt = (iso: string) => new Date(iso).toLocaleString(locale, { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
     const notYet = !info.available && info.available_from && new Date(info.available_from) > new Date();
     return (
       <Shell>
@@ -424,48 +444,45 @@ export default function TakePage() {
         <ul className="mt-4 grid grid-cols-2 gap-2 text-sm">
           <li className="flex items-center gap-3 bg-amber-50/70 ring-1 ring-inset ring-amber-200/60 rounded-2xl px-3 py-2.5">
             <span className="tile tile-honey w-9 h-9"><svg className="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><path d="M9 9a3 3 0 1 1 4 2.8c-.6.3-1 .9-1 1.6V14M12 17.5h.01" /><circle cx="12" cy="12" r="9.5" /></svg></span>
-            <span><span className="block text-xs text-gray-500">Questions</span><span className="font-display font-bold text-lg leading-none text-gray-900">{info.question_count}</span></span>
+            <span><span className="block text-xs text-gray-500">{tr("Questions")}</span><span className="font-display font-bold text-lg leading-none text-gray-900">{info.question_count}</span></span>
           </li>
           <li className="flex items-center gap-3 bg-violet-50/70 ring-1 ring-inset ring-violet-200/60 rounded-2xl px-3 py-2.5">
             <span className="tile tile-iris w-9 h-9"><svg className="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round"><circle cx="12" cy="13" r="8" /><path d="M12 9v4l2.5 1.5M10 2h4" /></svg></span>
-            <span><span className="block text-xs text-gray-500">Time</span><span className="font-display font-bold text-lg leading-none text-gray-900">{info.time_limit_minutes ? `${info.time_limit_minutes} min` : "No limit"}</span></span>
+            <span><span className="block text-xs text-gray-500">{tr("Time")}</span><span className="font-display font-bold text-lg leading-none text-gray-900">{info.time_limit_minutes ? tr("{0} min", info.time_limit_minutes) : tr("No limit")}</span></span>
           </li>
         </ul>
-        <p className="text-xs text-gray-500 mt-3">
-          Your answers save as you go — if you lose connection, open this link again to continue.
-          {info.time_limit_minutes ? " The timer starts when you press Start." : ""}
-          {info.allow_multiple_attempts ? (info.max_attempts ? ` You can take it up to ${info.max_attempts} times.` : " You can take it more than once.") : " You can take it once."}
+        <p className="text-xs text-gray-500 mt-3">{tr("Your answers save as you go — if you lose connection, open this link again to continue.{0}{1}", info.time_limit_minutes ? tr(" The timer starts when you press Start.") : "", info.allow_multiple_attempts ? (info.max_attempts ? tr(" You can take it up to {0} times.", info.max_attempts) : tr(" You can take it more than once.")) : tr(" You can take it once."))}
         </p>
 
         {!info.available ? (
           <p className="mt-5 text-sm text-amber-900 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2.5">
-            {notYet ? <>This test opens on <strong>{fmt(info.available_from!)}</strong>.</> : "This test has closed."}
+            {notYet ? <>{tr("This test opens on")}{" "}<strong>{fmt(info.available_from!)}</strong>.</> : tr("This test has closed.")}
           </p>
         ) : info.access === "registered" ? (
           <form className="mt-5 space-y-2.5" onSubmit={(e) => { e.preventDefault(); login(); }}>
-            <p className="text-sm font-medium text-gray-700">Sign in with the account your teacher gave you</p>
-            <input type="email" value={loginEmail} onChange={(e) => setLoginEmail(e.target.value)} placeholder="Email" autoComplete="username" className="input w-full" />
-            <input type="password" value={loginPassword} onChange={(e) => setLoginPassword(e.target.value)} placeholder="Password" autoComplete="current-password" className="input w-full" />
+            <p className="text-sm font-medium text-gray-700">{tr("Sign in with the account your teacher gave you")}</p>
+            <input type="email" value={loginEmail} onChange={(e) => setLoginEmail(e.target.value)} placeholder={tr("Email")} autoComplete="username" className="input w-full" />
+            <input type="password" value={loginPassword} onChange={(e) => setLoginPassword(e.target.value)} placeholder={tr("Password")} autoComplete="current-password" className="input w-full" />
             {error && <p className="text-sm text-red-700 bg-red-50 rounded-lg px-3 py-2">{error}</p>}
-            <button type="submit" disabled={busy} className="btn-primary w-full py-2.5">{busy ? "Signing in…" : "Sign in and start"}</button>
+            <button type="submit" disabled={busy} className="btn-primary w-full py-2.5">{busy ? tr("Signing in…") : tr("Sign in and start")}</button>
           </form>
         ) : (
           <form className="mt-5 space-y-3" onSubmit={(e) => { e.preventDefault(); start(); }}>
             <div>
-              <label className="label" htmlFor="name">Your name or email</label>
-              <input id="name" value={name} onChange={(e) => setName(e.target.value)} placeholder="So your teacher knows it's you" autoComplete="name" className="input w-full" autoFocus={info.access !== "code"} />
+              <label className="label" htmlFor="name">{tr("Your name or email")}</label>
+              <input id="name" value={name} onChange={(e) => setName(e.target.value)} placeholder={tr("So your teacher knows it's you")} autoComplete="name" className="input w-full" autoFocus={info.access !== "code"} />
             </div>
             {info.access === "code" && (
               <div>
-                <label className="label" htmlFor="code">Access code</label>
-                <input id="code" value={accessCode} onChange={(e) => setAccessCode(e.target.value.toUpperCase())} placeholder="From your teacher"
+                <label className="label" htmlFor="code">{tr("Access code")}</label>
+                <input id="code" value={accessCode} onChange={(e) => setAccessCode(e.target.value.toUpperCase())} placeholder={tr("From your teacher")}
                   autoCapitalize="characters" autoComplete="off" spellCheck={false} autoFocus
                   className="input w-full font-mono tracking-widest uppercase" />
               </div>
             )}
             {error && <p className="text-sm text-red-700 bg-red-50 rounded-lg px-3 py-2">{error}</p>}
             <button type="submit" disabled={busy || (info.access === "code" && !accessCode.trim())} className="btn-primary w-full !py-3 !text-base">
-              {busy ? "Starting…" : <>Start the test <span aria-hidden>→</span></>}
+              {busy ? tr("Starting…") : <>{tr("Start the test")}{" "}<span aria-hidden>→</span></>}
             </button>
           </form>
         )}
@@ -483,10 +500,10 @@ export default function TakePage() {
         <Brand small />
         <div className="flex items-center gap-3 text-xs">
           <span className={saveStatus === "retrying" ? "text-red-600 font-semibold" : "text-gray-400"}>
-            {saveStatus === "saving" ? "Saving…" : saveStatus === "saved" ? "✓ Saved" : saveStatus === "retrying" ? "Offline — will retry" : ""}
+            {saveStatus === "saving" ? tr("Saving…") : saveStatus === "saved" ? tr("✓ Saved") : saveStatus === "retrying" ? tr("Offline — will retry") : ""}
           </span>
-          <span className="text-gray-500"><strong className="text-gray-800">{answeredCount}</strong>/{answerable.length} answered</span>
-          {session.expires_at && <Timer expiresAt={session.expires_at} onExpire={() => submit(true)} />}
+          <span className="text-gray-500"><strong className="text-gray-800">{answeredCount}</strong>{tr("/{0} answered", answerable.length)}</span>
+          {endsAt !== null && <Timer endsAt={endsAt} onExpire={() => submit(true)} />}
         </div>
       </div>
       <div className="h-1.5 bg-gray-100">
@@ -500,11 +517,11 @@ export default function TakePage() {
     <div className="min-h-screen" style={{ backgroundImage: "var(--hex)" }}>
       {header}
       <main className="max-w-2xl mx-auto px-4 py-10 rise">
-        <h1 className="font-display text-3xl font-bold text-gray-900">Ready to hand in?</h1>
+        <h1 className="font-display text-3xl font-bold text-gray-900">{tr("Ready to hand in?")}</h1>
         <p className="text-sm text-gray-600 mt-1">
           {unanswered.length
-            ? <>You haven&apos;t answered <strong>{plural(unanswered.length, "question")}</strong>. Click one to go back to it.</>
-            : "You've answered every question. You can still go back and change anything."}
+            ? <>{tr("You haven't answered")}{" "}<strong>{plural(unanswered.length, "question")}</strong>{tr(". Click one to go back to it.")}</>
+            : tr("You've answered every question. You can still go back and change anything.")}
         </p>
         <div className="grid grid-cols-8 sm:grid-cols-10 gap-2 mt-5">
           {questions.map((x, i) => !needsAnswer(x) ? null : (
@@ -517,12 +534,12 @@ export default function TakePage() {
         </div>
         {error && <p className="mt-5 text-sm text-red-700 bg-red-50 rounded-lg px-3 py-2">{error}</p>}
         <div className="mt-8 flex items-center justify-between">
-          <button onClick={() => setReviewing(false)} className="btn-outline">← Back to the questions</button>
+          <button onClick={() => setReviewing(false)} className="btn-outline">{"← "}{tr("Back to the questions")}</button>
           <button onClick={() => submit()} disabled={busy} className="btn-primary px-6 py-2.5 text-base">
-            {busy ? "Submitting…" : unanswered.length ? "Submit anyway" : "Submit my answers"}
+            {busy ? tr("Submitting…") : unanswered.length ? tr("Submit anyway") : tr("Submit my answers")}
           </button>
         </div>
-        <p className="text-xs text-gray-400 mt-3 text-right">You can&apos;t change your answers after submitting.</p>
+        <p className="text-xs text-gray-400 mt-3 text-right">{tr("You can't change your answers after submitting.")}</p>
       </main>
     </div>
   );
@@ -542,7 +559,7 @@ export default function TakePage() {
         {notice && (
           <div className="mb-4 text-sm text-gray-700 bg-white border border-amber-200 rounded-xl px-4 py-2.5 flex items-center justify-between gap-3">
             <span>{notice}</span>
-            <button onClick={() => setNotice("")} className="text-gray-400 hover:text-gray-700" aria-label="Dismiss">✕</button>
+            <button onClick={() => setNotice("")} className="text-gray-400 hover:text-gray-700" aria-label={tr("Dismiss")}>✕</button>
           </div>
         )}
         <div key={q.id} className="rise bg-white rounded-3xl shadow-lift border border-gray-200/80 p-6 sm:p-9">
@@ -550,13 +567,13 @@ export default function TakePage() {
           <BlockContext context_json={q.context_json} />
 
           <p className="text-xs font-semibold text-amber-700 mb-3 flex items-center gap-2">
-            {qNumber ? <><span className="inline-flex items-center rounded-full bg-amber-100 px-2.5 py-0.5">Question {qNumber} of {answerable.length}</span><span className="text-gray-400 font-medium">{plural(q.points, "point")}</span></> : info2.label}
-            {q.type === "multiple_select" && <span className="ml-2 text-gray-600 font-medium">Choose all that apply</span>}
+            {qNumber ? <><span className="inline-flex items-center rounded-full bg-amber-100 px-2.5 py-0.5">{tr("Question {0} of {1}", qNumber, answerable.length)}</span><span className="text-gray-400 font-medium">{plural(q.points, "point")}</span></> : info2.label}
+            {q.type === "multiple_select" && <span className="ml-2 text-gray-600 font-medium">{tr("Choose all that apply")}</span>}
           </p>
 
           {q.type === "audio_prompt" ? (
             <div className="flex flex-col items-center py-4">
-              <p className="text-sm text-gray-500 mb-2">Listen carefully, then answer the next question.</p>
+              <p className="text-sm text-gray-500 mb-2">{tr("Listen carefully, then answer the next question.")}</p>
               <AudioPromptPlayer mediaRef={q.options_json} promptText={tiptapToText(q.prompt_json)} />
             </div>
           ) : (
@@ -602,7 +619,7 @@ export default function TakePage() {
                     className={`py-6 rounded-2xl border-2 font-display text-xl font-bold transition ${
                       right ? "border-green-500 bg-green-50 text-green-800" : fb && chosen ? "border-red-400 bg-red-50 text-red-700" :
                       chosen ? "border-transparent text-white shadow-glow [background-image:var(--honey)]" : "border-gray-200 bg-white hover:border-amber-300 hover:-translate-y-px text-gray-700"}`}>
-                    {v === "true" ? "True" : "False"}
+                    {v === "true" ? tr("True") : tr("False")}
                   </button>
                 );
               })}
@@ -610,28 +627,29 @@ export default function TakePage() {
           )}
 
           {q.type === "short_text" && (
-            <input className="input w-full mt-5 text-base py-2.5" value={answers[q.id]?.text ?? ""} placeholder="Type your answer"
+            <input className="input w-full mt-5 text-base py-2.5" value={answers[q.id]?.text ?? ""} placeholder={tr("Type your answer")}
               disabled={!!fb} onChange={(e) => answer(q.id, { text: e.target.value }, true)}
               onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); next(); } }} />
           )}
           {q.type === "long_text" && (
             <div className="mt-5">
-              <textarea rows={8} className="input w-full text-base leading-relaxed" value={answers[q.id]?.text ?? ""} placeholder="Write your answer"
+              <textarea rows={8} className="input w-full text-base leading-relaxed" value={answers[q.id]?.text ?? ""} placeholder={tr("Write your answer")}
                 disabled={!!fb} onChange={(e) => answer(q.id, { text: e.target.value }, true)} />
-              <p className="text-xs text-gray-400 mt-1 text-right">{(answers[q.id]?.text ?? "").trim().split(/\s+/).filter(Boolean).length} words</p>
+              <p className="text-xs text-gray-400 mt-1 text-right">{tr("{0} words", (answers[q.id]?.text ?? "").trim().split(/\s+/).filter(Boolean).length)}</p>
             </div>
           )}
 
           {/* Feedback after each question */}
           {perQuestion && needsAnswer(q) && (fb ? (
             <div className={`mt-4 rounded-xl px-4 py-3 text-sm font-semibold ${fb.needs_review ? "bg-gray-50 text-gray-700" : fb.is_correct ? "bg-green-50 text-green-800" : "bg-red-50 text-red-700"}`}>
-              {fb.needs_review ? "Saved — your teacher will grade this one." : fb.is_correct ? "✓ Correct!" : "✗ Not quite."}
+              {fb.needs_review ? tr("Saved — your teacher will grade this one.") : fb.is_correct ? tr("✓ Correct!") : tr("✗ Not quite.")}
+              {!fb.needs_review && fb.explanation_json && <RichTextViewer content={fb.explanation_json} className="font-normal mt-1.5 text-gray-800" />}
               {!fb.needs_review && !fb.is_correct && q.type === "short_text" && fb.correct_answer?.text && (
-                <span className="font-normal"> The answer is <strong>{fb.correct_answer.text}</strong>.</span>
+                <span className="font-normal">{" "}{tr("The answer is")}{" "}<strong>{fb.correct_answer.text}</strong>.</span>
               )}
             </div>
           ) : isAnswered(q, answers[q.id]) && (
-            <button onClick={() => check(q)} className="mt-4 btn-outline">Check my answer</button>
+            <button onClick={() => check(q)} className="mt-4 btn-outline">{tr("Check my answer")}</button>
           ))}
         </div>
 
@@ -641,23 +659,21 @@ export default function TakePage() {
       {/* Navigation */}
       <nav className="bg-white/80 backdrop-blur-xl border-t border-gray-200/80 sticky bottom-0">
         <div className="max-w-3xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
-          <button onClick={() => setCurrent(Math.max(0, current - 1))} disabled={current === 0} className="btn-outline">← Back</button>
+          <button onClick={() => setCurrent(Math.max(0, current - 1))} disabled={current === 0} className="btn-outline">{"← "}{tr("Back")}</button>
           {questions.length <= 40 ? (
             <div className="hidden sm:flex flex-wrap justify-center gap-1 max-w-md">
               {questions.map((x, i) => (
-                <button key={x.id} onClick={() => setCurrent(i)} aria-label={`Go to question ${i + 1}`}
+                <button key={x.id} onClick={() => setCurrent(i)} aria-label={tr("Go to question {0}", i + 1)}
                   className={`h-2.5 rounded-full transition-all ${i === current ? "w-6" : "w-2.5"} ${
                     !needsAnswer(x) ? "bg-gray-200" : isAnswered(x, answers[x.id]) ? "[background-image:var(--honey)]" : i === current ? "bg-gray-400" : "bg-gray-300"}`} />
               ))}
             </div>
           ) : <span className="text-xs text-gray-400">{current + 1} / {questions.length}</span>}
           <button onClick={next} className="btn-primary px-5">
-            {current < questions.length - 1 ? "Next →" : "Review & submit"}
+            {current < questions.length - 1 ? tr("Next →") : tr("Review & submit")}
           </button>
         </div>
-        <p className="hidden sm:block text-center text-[11px] text-gray-400 pb-2 -mt-1">
-          Keys: {CHOICE.includes(q.type) ? "A–D or 1–4 to choose · " : q.type === "true_false" ? "T / F to choose · " : ""}Enter or → next · ← back
-        </p>
+        <p className="hidden sm:block text-center text-[11px] text-gray-400 pb-2 -mt-1">{tr("Keys: {0}Enter or → next · ← back", CHOICE.includes(q.type) ? tr("A–D or 1–4 to choose · ") : q.type === "true_false" ? tr("T / F to choose · ") : "")}</p>
       </nav>
     </div>
   );
@@ -681,7 +697,7 @@ function ResultScreen({ result, notice }: { result: Result; notice: string }) {
 
         <div className="rise relative overflow-hidden bg-white rounded-3xl shadow-lift border border-gray-200/80 p-9 text-center">
           <div className="absolute inset-x-0 top-0 h-1.5" style={{ backgroundImage: "var(--honey)" }} />
-          <p className="inline-flex items-center gap-1.5 text-sm font-semibold text-green-700 bg-green-50 ring-1 ring-green-200 rounded-full px-3 py-1">✓ Submitted</p>
+          <p className="inline-flex items-center gap-1.5 text-sm font-semibold text-green-700 bg-green-50 ring-1 ring-green-200 rounded-full px-3 py-1">{"✓ "}{tr("Submitted")}</p>
           {result.show_score && pct !== null ? (
             <>
               <div className="relative w-40 h-40 mx-auto my-4">
@@ -694,27 +710,27 @@ function ResultScreen({ result, notice }: { result: Result; notice: string }) {
                   <circle cx="18" cy="18" r="15.9" fill="none" stroke={result.passed === false ? "#f25f5c" : pct >= 80 ? "url(#ring-leaf)" : "url(#ring-honey)"} strokeWidth="3"
                     strokeDasharray={`${pct} 100`} strokeLinecap="round" className="[animation:ring-fill_1.1s_cubic-bezier(.2,.8,.2,1)_both]" style={{ ["--pct" as any]: pct }} />
                 </svg>
-                <span className="absolute inset-0 flex flex-col items-center justify-center"><span className="font-display text-5xl font-extrabold text-gray-900">{pct}<span className="text-2xl text-gray-400">%</span></span>{pct >= 80 && <span className="text-xs font-semibold text-green-700 mt-1">Brilliant!</span>}</span>
+                <span className="absolute inset-0 flex flex-col items-center justify-center"><span className="font-display text-5xl font-extrabold text-gray-900">{pct}<span className="text-2xl text-gray-400">%</span></span>{pct >= 80 && <span className="text-xs font-semibold text-green-700 mt-1">{tr("Brilliant!")}</span>}</span>
               </div>
-              {review && graded.length > 0 && <p className="text-gray-600">{correct} of {graded.length} right</p>}
+              {review && graded.length > 0 && <p className="text-gray-600">{tr("{0} of {1} right", correct, graded.length)}</p>}
               {result.passed !== null && (
                 <p className={`mt-2 inline-block px-3 py-1 rounded-full text-sm font-bold ${result.passed ? "bg-green-100 text-green-800" : "bg-red-100 text-red-700"}`}>
-                  {result.passed ? "Passed" : "Not passed this time"}
+                  {result.passed ? tr("Passed") : tr("Not passed this time")}
                 </p>
               )}
             </>
           ) : (
-            <p className="text-xl font-bold text-gray-900 mt-2">Thanks — your answers are in.</p>
+            <p className="text-xl font-bold text-gray-900 mt-2">{tr("Thanks — your answers are in.")}</p>
           )}
           {waiting > 0 && (
-            <p className="text-sm text-gray-500 mt-3">Your teacher still has to grade {plural(waiting, "answer")}.{result.show_score ? " Your final score will be ready after that." : ""}</p>
+            <p className="text-sm text-gray-500 mt-3">{tr("Your teacher still has to grade {0}.{1}", plural(waiting, "answer"), result.show_score ? tr(" Your final score will be ready after that.") : "")}</p>
           )}
-          {!result.show_score && !waiting && <p className="text-sm text-gray-500 mt-2">Your teacher will share the results.</p>}
+          {!result.show_score && !waiting && <p className="text-sm text-gray-500 mt-2">{tr("Your teacher will share the results.")}</p>}
         </div>
 
         {review && (
           <div className="space-y-3">
-            <h2 className="text-sm font-bold text-gray-500 uppercase tracking-wide px-1">Your answers</h2>
+            <h2 className="text-sm font-bold text-gray-500 uppercase tracking-wide px-1">{tr("Your answers")}</h2>
             {result.answers.filter((a) => typeInfo(a.type).answerable).map((a, i) => {
               const sel = a.value?.selected;
               const picked = (id: string) => Array.isArray(sel) ? sel.map(String).includes(String(id)) : String(sel) === String(id);
@@ -722,10 +738,10 @@ function ResultScreen({ result, notice }: { result: Result; notice: string }) {
               return (
                 <div key={a.question_id} className={`bg-white rounded-xl border p-5 space-y-3 ${a.is_correct === true ? "border-green-200" : a.is_correct === false ? "border-red-200" : "border-gray-200"}`}>
                   <div className="flex items-start justify-between gap-3">
-                    <span className="text-xs font-semibold text-gray-400">Question {i + 1}</span>
-                    {a.is_correct === true && <span className="text-xs font-bold text-green-700">✓ Right</span>}
-                    {a.is_correct === false && <span className="text-xs font-bold text-red-600">✗ Wrong</span>}
-                    {a.needs_review && <span className="text-xs font-bold text-gray-500">Waiting for your teacher</span>}
+                    <span className="text-xs font-semibold text-gray-400">{tr("Question {0}", i + 1)}</span>
+                    {a.is_correct === true && <span className="text-xs font-bold text-green-700">{"✓ "}{tr("Right")}</span>}
+                    {a.is_correct === false && <span className="text-xs font-bold text-red-600">{tr("✗ Wrong")}</span>}
+                    {a.needs_review && <span className="text-xs font-bold text-gray-500">{tr("Waiting for your teacher")}</span>}
                   </div>
                   <RichTextViewer content={a.prompt_json} className="text-[15px] text-gray-900" />
                   {Array.isArray(a.options_json) && a.type !== "true_false" && (
@@ -737,30 +753,31 @@ function ResultScreen({ result, notice }: { result: Result; notice: string }) {
                           <div key={o.id} className={`flex items-center gap-2 px-3 py-2 rounded-lg border text-sm ${right ? "border-green-300 bg-green-50" : mine ? "border-red-300 bg-red-50" : "border-gray-100 text-gray-500"}`}>
                             <span className="w-5 text-xs font-bold text-gray-400">{LETTERS[j]}</span>
                             <RichTextViewer content={o.content_json} className="flex-1" />
-                            {mine && <span className={`text-xs font-semibold ${right ? "text-green-700" : "text-red-600"}`}>your answer</span>}
+                            {mine && <span className={`text-xs font-semibold ${right ? "text-green-700" : "text-red-600"}`}>{tr("your answer")}</span>}
                           </div>
                         );
                       })}
                     </div>
                   )}
                   {a.type === "true_false" && (
-                    <p className="text-sm text-gray-700">You said <strong>{sel === "true" ? "True" : sel === "false" ? "False" : "nothing"}</strong>
-                      {a.correct_answer != null && a.is_correct === false && <> — the answer is <strong className="text-green-700">{tfWord(a.correct_answer) === "false" ? "False" : "True"}</strong></>}.</p>
+                    <p className="text-sm text-gray-700">{tr("You said")}{" "}<strong>{sel === "true" ? tr("True") : sel === "false" ? tr("False") : tr("nothing")}</strong>
+                      {a.correct_answer != null && a.is_correct === false && <>{" "}{tr("— the answer is")}{" "}<strong className="text-green-700">{tfWord(a.correct_answer) === "false" ? tr("False") : tr("True")}</strong></>}.</p>
                   )}
                   {(a.type === "short_text" || a.type === "long_text") && (
                     <div className="text-sm space-y-1">
-                      <p className="bg-gray-50 rounded-lg px-3 py-2 text-gray-800 whitespace-pre-wrap">{a.value?.text || <em className="text-gray-400">No answer</em>}</p>
-                      {a.correct_answer?.text && a.is_correct === false && <p className="text-green-700">Answer: <strong>{a.correct_answer.text}</strong></p>}
+                      <p className="bg-gray-50 rounded-lg px-3 py-2 text-gray-800 whitespace-pre-wrap">{a.value?.text || <em className="text-gray-400">{tr("No answer")}</em>}</p>
+                      {a.correct_answer?.text && a.is_correct === false && <p className="text-green-700">{tr("Answer:")}{" "}<strong>{a.correct_answer.text}</strong></p>}
                     </div>
                   )}
+                  {a.explanation_json && <div className="text-sm bg-amber-50/70 rounded-lg px-3 py-2 text-gray-800"><RichTextViewer content={a.explanation_json} /></div>}
+                  {a.comment && <p className="text-sm text-gray-700"><strong>{tr("Your teacher:")}</strong> {a.comment}</p>}
                 </div>
               );
             })}
           </div>
         )}
 
-        <p className="text-center text-xs text-gray-400">
-          You can close this page. <Link href="/join" className="underline hover:text-gray-600">Take another test</Link>
+        <p className="text-center text-xs text-gray-400">{tr("You can close this page.")}{" "}<Link href="/join" className="underline hover:text-gray-600">{tr("Take another test")}</Link>
         </p>
       </div>
     </div>

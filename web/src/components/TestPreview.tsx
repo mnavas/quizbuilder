@@ -4,7 +4,8 @@ import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import RichTextViewer, { tiptapToText } from "@/components/RichTextViewer";
 import { XIcon } from "@/components/ui";
-import { typeInfo } from "@/lib/questionTypes";
+import { typeInfo, plural } from "@/lib/questionTypes";
+import { tr } from "@/lib/i18n";
 
 type PreviewQuestion = {
   id: string; type: string; prompt_json: any;
@@ -23,7 +24,7 @@ export default function TestPreview({ testId, onClose }: { testId: string; onClo
   const [current, setCurrent] = useState(0);
 
   useEffect(() => {
-    api.get(`/tests/${testId}/preview`).then((r) => setData(r.data)).catch(() => setError("Could not load the preview."));
+    api.get(`/tests/${testId}/preview`).then((r) => setData(r.data)).catch(() => setError(tr("Could not load the preview.")));
   }, [testId]);
 
   const all: { block: PreviewBlock; q: PreviewQuestion }[] = [];
@@ -43,9 +44,9 @@ export default function TestPreview({ testId, onClose }: { testId: string; onClo
     <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50" onClick={onClose}>
       <div className="bg-white rounded-2xl p-8 space-y-4 text-center" onClick={(e) => e.stopPropagation()}>
         <p className="text-gray-500 text-sm">
-          {error || (!data ? "Loading preview…" : "This test has no questions yet — add some, then preview it.")}
+          {error || (!data ? tr("Loading preview…") : tr("This test has no questions yet — add some, then preview it."))}
         </p>
-        {(error || data) && <button onClick={onClose} className="btn-primary">Close</button>}
+        {(error || data) && <button onClick={onClose} className="btn-primary">{tr("Close")}</button>}
       </div>
     </div>
   );
@@ -58,11 +59,11 @@ export default function TestPreview({ testId, onClose }: { testId: string; onClo
     <div className="fixed inset-0 bg-black/50 flex flex-col z-50">
       <div className="bg-white border-b border-gray-200 px-6 py-3 flex items-center justify-between shrink-0">
         <div className="min-w-0">
-          <span className="text-xs bg-amber-100 text-amber-700 px-2 py-0.5 rounded font-semibold mr-2">Preview</span>
+          <span className="text-xs bg-amber-100 text-amber-700 px-2 py-0.5 rounded font-semibold mr-2">{tr("Preview")}</span>
           <span className="font-semibold text-gray-800">{data.title}</span>
-          <span className="ml-3 text-xs text-gray-400">Answers are highlighted — students won&apos;t see them.</span>
+          <span className="ml-3 text-xs text-gray-400">{tr("Answers are highlighted — students won't see them.")}</span>
         </div>
-        <button onClick={onClose} className="text-gray-400 hover:text-gray-700 p-1 rounded-lg hover:bg-gray-100" aria-label="Close preview">
+        <button onClick={onClose} className="text-gray-400 hover:text-gray-700 p-1 rounded-lg hover:bg-gray-100" aria-label={tr("Close preview")}>
           <XIcon className="w-5 h-5" />
         </button>
       </div>
@@ -80,16 +81,14 @@ export default function TestPreview({ testId, onClose }: { testId: string; onClo
             </div>
           )}
           <p className="text-xs text-gray-400 mb-3 flex items-center gap-2">
-            <span>Question {current + 1} of {all.length}</span>
-            {info.answerable && <span>· {q.points} pt{q.points !== 1 ? "s" : ""}</span>}
+            <span>{tr("Question {0} of {1}", current + 1, all.length)}</span>
+            {info.answerable && <span>{"· "}{plural(q.points, "pt")}</span>}
             <span className="bg-gray-100 text-gray-500 px-1.5 py-0.5 rounded">{info.icon} {info.label}</span>
           </p>
           <RichTextViewer content={q.prompt_json} className="text-base text-gray-900 leading-relaxed" />
 
           {q.type === "audio_prompt" && (
-            <div className="mt-4 p-3 bg-gray-50 rounded-xl text-sm text-gray-600 border border-gray-200">
-              🔊 Students hear this word read aloud{q.options_json?.media_file_id ? " (recording attached)" : ""}:
-              <span className="ml-1 font-semibold text-gray-900">{tiptapToText(q.prompt_json)}</span>
+            <div className="mt-4 p-3 bg-gray-50 rounded-xl text-sm text-gray-600 border border-gray-200">{tr("🔊 Students hear this word read aloud{0}:", q.options_json?.media_file_id ? tr(" (recording attached)") : "")}<span className="ml-1 font-semibold text-gray-900">{tiptapToText(q.prompt_json)}</span>
             </div>
           )}
 
@@ -103,7 +102,7 @@ export default function TestPreview({ testId, onClose }: { testId: string; onClo
                       {String.fromCharCode(65 + i)}
                     </span>
                     <RichTextViewer content={opt.content_json} className="flex-1 pt-0.5" />
-                    {ok && <span className="text-green-600 text-xs font-semibold pt-1">✓ correct</span>}
+                    {ok && <span className="text-green-600 text-xs font-semibold pt-1">{"✓ "}{tr("correct")}</span>}
                   </div>
                 );
               })}
@@ -117,7 +116,7 @@ export default function TestPreview({ testId, onClose }: { testId: string; onClo
                 const ok = correctIds.some((c) => c.toLowerCase() === v || (v === "true" && c === "A") || (v === "false" && c === "B"));
                 return (
                   <div key={v} className={`flex-1 py-3 rounded-xl border-2 text-sm font-semibold text-center ${ok ? "border-green-400 bg-green-50 text-green-700" : "border-gray-200 text-gray-500"}`}>
-                    {v === "true" ? "True" : "False"}{ok && " ✓"}
+                    {v === "true" ? tr("True") : tr("False")}{ok && " ✓"}
                   </div>
                 );
               })}
@@ -126,22 +125,22 @@ export default function TestPreview({ testId, onClose }: { testId: string; onClo
 
           {q.type === "short_text" && (
             <div className="mt-4">
-              <div className="input w-full text-gray-400 bg-gray-50 border-dashed">Student types the answer here…</div>
+              <div className="input w-full text-gray-400 bg-gray-50 border-dashed">{tr("Student types the answer here…")}</div>
               {q.correct_answer?.text
-                ? <p className="text-xs text-green-700 mt-1.5">✓ Auto-graded — accepted answer: <strong>{q.correct_answer.text}</strong></p>
-                : <p className="text-xs text-gray-400 mt-1.5">No accepted answer set — you&apos;ll grade it by hand.</p>}
+                ? <p className="text-xs text-green-700 mt-1.5">{"✓ "}{tr("Auto-graded — accepted answer:")}{" "}<strong>{q.correct_answer.text}</strong></p>
+                : <p className="text-xs text-gray-400 mt-1.5">{tr("No accepted answer set — you'll grade it by hand.")}</p>}
             </div>
           )}
           {q.type === "long_text" && (
             <div className="mt-4">
-              <div className="input w-full h-24 text-gray-400 bg-gray-50 border-dashed">Student writes the answer here…</div>
-              <p className="text-xs text-gray-400 mt-1.5">You&apos;ll grade this on the Results page.</p>
+              <div className="input w-full h-24 text-gray-400 bg-gray-50 border-dashed">{tr("Student writes the answer here…")}</div>
+              <p className="text-xs text-gray-400 mt-1.5">{tr("You'll grade this on the Results page.")}</p>
             </div>
           )}
 
           {q.explanation_json && (
             <div className="mt-5 p-3 bg-amber-50 rounded-xl border border-amber-200">
-              <p className="text-xs font-semibold text-amber-700 mb-1">Explanation</p>
+              <p className="text-xs font-semibold text-amber-700 mb-1">{tr("Explanation")}</p>
               <RichTextViewer content={q.explanation_json} className="text-sm text-amber-900" />
             </div>
           )}
@@ -149,11 +148,11 @@ export default function TestPreview({ testId, onClose }: { testId: string; onClo
       </div>
 
       <div className="bg-white border-t border-gray-200 px-6 py-3 flex items-center justify-between shrink-0">
-        <button onClick={() => setCurrent(Math.max(0, current - 1))} disabled={current === 0} className="btn-outline">← Previous</button>
-        <span className="text-xs text-gray-400">Use ← → to move · Esc to close</span>
+        <button onClick={() => setCurrent(Math.max(0, current - 1))} disabled={current === 0} className="btn-outline">{"← "}{tr("Previous")}</button>
+        <span className="text-xs text-gray-400">{tr("Use ← → to move · Esc to close")}</span>
         {current < all.length - 1
-          ? <button onClick={() => setCurrent(current + 1)} className="btn-primary">Next →</button>
-          : <button onClick={onClose} className="btn-primary">Done</button>}
+          ? <button onClick={() => setCurrent(current + 1)} className="btn-primary">{tr("Next")}{" →"}</button>
+          : <button onClick={onClose} className="btn-primary">{tr("Done")}</button>}
       </div>
     </div>
   );

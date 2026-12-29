@@ -5,13 +5,16 @@ import Image from "next/image";
 import { useEffect } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { clearAuthCookies } from "@/lib/api";
+import { LanguageSwitch } from "@/components/Language";
 import Icon, { Wordmark } from "@/components/Icon";
+import { tr } from "@/lib/i18n";
 
 const NAV = [
-  { href: "/tests",    label: "Tests",    icon: "tests"    },
-  { href: "/results",  label: "Results",  icon: "results"  },
-  { href: "/users",    label: "Users",    icon: "users"    },
-  { href: "/settings", label: "Settings", icon: "settings" },
+  { href: "/tests",    label: tr("Tests"),    icon: "tests"    },
+  { href: "/classes",  label: tr("Classes"),  icon: "people"   },
+  { href: "/results",  label: tr("Results"),  icon: "results"  },
+  { href: "/users",    label: tr("Users"),    icon: "users"    },
+  { href: "/settings", label: tr("Settings"), icon: "settings" },
 ];
 
 function hasAccessToken() {
@@ -33,7 +36,20 @@ export default function NavSidebar() {
   }
 
   return (
-    <aside className="stage w-60 h-screen sticky top-0 shrink-0 flex flex-col border-r border-white/5">
+    <>
+    {/* On a phone: a bar at the bottom, where the thumb is */}
+    <nav aria-label={tr("Main menu")} className="md:hidden print:hidden fixed inset-x-0 bottom-0 z-40 bg-ink flex pb-[env(safe-area-inset-bottom)]">
+      {NAV.map(({ href, label, icon }) => {
+        const active = pathname === href || pathname.startsWith(href + "/");
+        return (
+          <Link key={href} href={href} aria-current={active ? "page" : undefined}
+            className={`flex-1 min-w-0 flex flex-col items-center gap-1 pt-2.5 pb-2 text-[11px] font-medium ${active ? "text-amber-300" : "text-ink-300"}`}>
+            <Icon name={icon} className="w-5 h-5" /><span className="truncate max-w-full px-0.5">{label}</span>
+          </Link>
+        );
+      })}
+    </nav>
+    <aside className="stage w-60 h-screen sticky top-0 shrink-0 hidden md:flex flex-col border-r border-white/5">
       <div className="stage-glow w-56 h-56 -top-24 -left-20 bg-amber-500/25" />
       <div className="px-5 pt-5 pb-6">
         <Link href="/tests" className="flex items-center gap-2.5 group">
@@ -70,14 +86,14 @@ export default function NavSidebar() {
       </nav>
 
       <div className="px-3 py-4">
+        <LanguageSwitch dark className="ml-3 mb-2" />
         <button
           onClick={handleLogout}
           className="w-full flex items-center gap-3 px-3 py-2.5 text-sm text-ink-400 hover:text-white rounded-xl hover:bg-white/[0.05] transition"
         >
-          <span className="grid place-items-center w-7 h-7"><Icon name="logout" className="w-[17px] h-[17px]" /></span>
-          Sign out
-        </button>
+          <span className="grid place-items-center w-7 h-7"><Icon name="logout" className="w-[17px] h-[17px]" /></span>{tr("Sign out")}</button>
       </div>
     </aside>
+    </>
   );
 }

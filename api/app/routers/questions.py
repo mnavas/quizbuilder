@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth import require_role
 from app.db import get_db
+from app.grading import regrade_question
 from app.models.core import Question, User
 from app.normalize import normalize_correct_answer
 
@@ -52,13 +53,14 @@ class QuestionOut(BaseModel):
     id: str
     type: str
     prompt_json: dict
-    options_json: list | None
+    options_json: list | dict | None   # a dict for audio / video prompts
     correct_answer: dict | str | list | None
     explanation_json: dict | None
     points: int
     tags: list
     created_at: str
     updated_at: str
+    regraded: int | None = None   # after an edit: finished attempts whose grade changed
 
 
 def _to_out(q: Question) -> QuestionOut:
@@ -191,6 +193,7 @@ async def update_question(
     elif body.media_ref:
         options_json = body.media_ref
 
+    before = (q.type, q.points, q.correct_answer)
     q.type = body.type
     q.prompt_json = _resolve_prompt(body)
     q.options_json = cast(Any, options_json)
@@ -199,10 +202,14 @@ async def update_question(
     q.points = body.points
     q.tags = body.tags
     q.updated_at = datetime.now(timezone.utc)
+    await db.flush()
+    regraded = await regrade_question(q, db) if before != (q.type, q.points, q.correct_answer) else 0
 
     await db.commit()
     await db.refresh(q)
-    return _to_out(q)
+    out = _to_out(q)
+    out.regraded = regraded
+    return out
 
 
 @router.delete("/{question_id}", status_code=status.HTTP_204_NO_CONTENT)
@@ -255,7 +262,7 @@ async def bulk_import_questions(
             type=q_data.get("type", "short_text"),
             prompt_json=prompt_json,
             options_json=options_json,
-            correct_answer=q_data.get("correct_answer"),
+            correct_answer=normalize_correct_answer(q_data.get("type", "short_text"), q_data.get("correct_answer")),
             explanation_json=q_data.get("explanation_json"),
             points=int(q_data.get("points", 1)),
             tags=q_data.get("tags", []),

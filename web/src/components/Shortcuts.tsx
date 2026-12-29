@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { XIcon } from "@/components/ui";
+import { tr } from "@/lib/i18n";
 
 export type Shortcut = { keys: string[]; label: string };
 
@@ -33,18 +34,18 @@ export function ShortcutSheet({ title, items }: { title: string; items: Shortcut
       <button
         onClick={() => setOpen(true)}
         className="fixed bottom-4 right-4 z-30 w-8 h-8 rounded-full bg-white border border-gray-200 text-gray-400 hover:text-gray-700 hover:border-gray-300 text-sm font-semibold shadow-sm"
-        aria-label="Keyboard shortcuts"
-        title="Keyboard shortcuts (?)"
+        aria-label={tr("Keyboard shortcuts")}
+        title={tr("Keyboard shortcuts (?)")}
       >?</button>
       {open && (
         <div className="fixed inset-0 z-[120] bg-black/40 flex items-center justify-center p-4" onClick={() => setOpen(false)}>
           <div className="bg-white rounded-2xl shadow-xl w-full max-w-sm p-6" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-4">
-              <h2 className="text-base font-bold text-gray-900">{title} shortcuts</h2>
-              <button onClick={() => setOpen(false)} className="text-gray-400 hover:text-gray-700 p-1 rounded-lg hover:bg-gray-100" aria-label="Close"><XIcon /></button>
+              <h2 className="text-base font-bold text-gray-900">{tr("{0} shortcuts", title)}</h2>
+              <button onClick={() => setOpen(false)} className="text-gray-400 hover:text-gray-700 p-1 rounded-lg hover:bg-gray-100" aria-label={tr("Close")}><XIcon /></button>
             </div>
             <ul className="space-y-2">
-              {[...items, { keys: ["?"], label: "Show or hide this list" }].map((s) => (
+              {[...items, { keys: ["?"], label: tr("Show or hide this list") }].map((s) => (
                 <li key={s.label} className="flex items-center justify-between gap-4 text-sm">
                   <span className="text-gray-600">{s.label}</span>
                   <span className="flex gap-1 shrink-0">

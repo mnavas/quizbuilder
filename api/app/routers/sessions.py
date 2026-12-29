@@ -14,19 +14,21 @@ their UUID. Admins access session results through the /results router.
 """
 
 import random
+import uuid
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.auth import get_optional_user
 from app.db import get_db
+from app.grading import finish_overdue, hand_in
 from app.models.core import (
-    AccessCode, Answer, Question, Session, SessionQuestion, Test, TestBlock, User,
+    AccessCode, Answer, Question, Session, SessionQuestion, Student, Test, TestBlock, User,
 )
 from app.scoring import score_answer
 
@@ -57,11 +59,12 @@ class QuestionOut(BaseModel):
 
 
 class SessionOut(BaseModel):
-    """Returned by POST /take/{link_token}. Contains all questions for the session."""
+    """One attempt with its questions. The test's own id is left out: with it, a
+    student could download the practice version, answers included, during the test."""
     id: str
-    test_id: str
     status: str
     expires_at: str | None
+    seconds_left: int | None = None    # by the server's clock: a phone's may be wrong
     show_correct_answers: str
     questions: list[QuestionOut]
 
@@ -82,9 +85,12 @@ class TestInfoOut(BaseModel):
 
 
 class ResumeOut(SessionOut):
-    """An in-progress session plus the answers saved so far (GET /{session_id}/resume)."""
+    """An attempt plus the answers saved so far (starting, or picking it back up)."""
     answers: dict[str, dict]       # question_id → saved value
+    checked: list[str] = []        # questions whose right answer was shown: locked
     test_title: str
+    resumed: bool = False
+    taker: str | None = None
 
 
 class AnswerOut(BaseModel):
@@ -103,6 +109,9 @@ class AnswerOut(BaseModel):
     auto_score: int | None
     needs_review: bool
     is_correct: bool | None
+    points: int = 1
+    explanation_json: dict | None = None   # with the right answer, never before
+    comment: str | None = None             # what the teacher wrote when grading
 
 
 class ResultOut(BaseModel):
@@ -126,6 +135,7 @@ class CheckAnswerOut(BaseModel):
     auto_score: int | None
     correct_answer: Any | None
     options_json: list | dict | None
+    explanation_json: dict | None = None
 
 
 # ── Helpers ───────────────────────────────────────────────────────────────────
@@ -144,10 +154,17 @@ async def _load_published_test(link_token: str, db: AsyncSession) -> Test:
     return test
 
 
-async def _load_session(session_id: str, db: AsyncSession) -> Session:
+async def _load_session(session_id: str, db: AsyncSession, lock: bool = False) -> Session:
+    try:
+        uuid.UUID(session_id)
+    except ValueError:
+        raise HTTPException(status_code=404, detail="Session not found")
+    if lock:
+        await db.execute(select(Session.id).where(Session.id == session_id).with_for_update())
     result = await db.execute(
         select(Session)
         .where(Session.id == session_id)
+        .execution_options(populate_existing=True)
         .options(selectinload(Session.session_questions), selectinload(Session.answers))
     )
     s = result.scalar_one_or_none()
@@ -201,65 +218,51 @@ def _resolve_questions(test: Test, randomize: bool, session_id: str | None = Non
     return question_ids
 
 
-def _is_blank(value) -> bool:
-    if value is None:
-        return True
-    if isinstance(value, dict):
-        text = value.get("text")
-        return text is None or not str(text).strip()
-    return False
+async def _one_at_a_time(key: str, db: AsyncSession) -> None:
+    """Hold a lock until this request commits, so two taps can't both pass a check."""
+    await db.execute(select(func.pg_advisory_xact_lock(func.hashtextextended(key, 0))))
 
 
-async def _run_scoring(session: Session, test: Test, db: AsyncSession):
-    """Score all answers and compute session totals."""
-    q_ids = [sq.question_id for sq in session.session_questions]
-    if not q_ids:
-        return
+def _seconds_left(session: Session) -> int | None:
+    if not session.expires_at:
+        return None
+    return max(0, round((session.expires_at - datetime.now(timezone.utc)).total_seconds()))
 
-    q_result = await db.execute(select(Question).where(Question.id.in_(q_ids)))
-    questions = {q.id: q for q in q_result.scalars().all()}
 
-    total_points = sum(q.points for q in questions.values())
-    earned_points = 0
-    needs_any_review = False
-
-    answer_map = {a.question_id: a for a in session.answers}
-
-    for q_id, q in questions.items():
-        answer = answer_map.get(q_id)
-        value = answer.value_json if answer else None
-        auto_score, needs_review = score_answer(q, value, test.multiple_select_scoring)
-        if needs_review and _is_blank(value):
-            # A blank open answer can only earn 0 — don't make the teacher grade it.
-            auto_score, needs_review = 0, False
-
-        if answer:
-            answer.auto_score = auto_score
-            answer.needs_review = needs_review
-        else:
-            # No answer saved — create a blank one
-            blank = Answer(
-                session_id=session.id,
-                question_id=q_id,
-                value_json=None,
-                auto_score=0,
-                needs_review=needs_review,
-            )
-            db.add(blank)
-            auto_score = 0
-
-        if needs_review:
-            needs_any_review = True
-        elif auto_score:
-            earned_points += auto_score
-
-    if not needs_any_review and total_points > 0:
-        session.score_pct = round(earned_points / total_points * 100)
-        if test.passing_score_pct is not None:
-            session.passed = session.score_pct >= test.passing_score_pct
-        session.review_status = "auto_scored"
-    else:
-        session.review_status = "awaiting_review" if needs_any_review else "auto_scored"
+async def _session_out(session: Session, db: AsyncSession, resumed: bool = False) -> "ResumeOut":
+    """The attempt as its student sees it: their questions, in their order, no answers key."""
+    test = (await db.execute(
+        select(Test).where(Test.id == session.test_id)
+        .options(selectinload(Test.blocks).selectinload(TestBlock.block_questions))
+    )).scalar_one()
+    sqs = sorted(session.session_questions, key=lambda x: x.order)
+    questions = {q.id: q for q in (await db.execute(
+        select(Question).where(Question.id.in_([sq.question_id for sq in sqs]))
+    )).scalars()}
+    q_block = {bq.question_id: b for b in test.blocks for bq in b.block_questions}
+    out = []
+    for sq in sqs:
+        q = questions.get(sq.question_id)
+        if not q:
+            continue
+        b = q_block.get(q.id)
+        out.append(QuestionOut(
+            id=q.id, type=q.type, prompt_json=q.prompt_json,
+            options_json=_shuffled_options(q, test, session.id),
+            points=q.points, order=sq.order,
+            block_title=b.title if b else None,
+            context_json=b.context_json if b else None,
+        ))
+    return ResumeOut(
+        id=session.id, status=session.status,
+        expires_at=session.expires_at.isoformat() if session.expires_at else None,
+        seconds_left=_seconds_left(session),
+        show_correct_answers=test.show_correct_answers,
+        questions=out,
+        answers={a.question_id: a.value_json for a in session.answers if a.value_json is not None},
+        checked=[a.question_id for a in session.answers if a.checked_at],
+        test_title=test.title, resumed=resumed, taker=session.taker_email,
+    )
 
 
 # ── Endpoints ─────────────────────────────────────────────────────────────────
@@ -294,47 +297,17 @@ async def resume_session(session_id: str, db: AsyncSession = Depends(get_db)):
     """Pick an attempt back up after a reload or a dropped connection: same questions,
     same order, saved answers. Only active (not submitted, not expired) sessions resume."""
     session = await _load_session(session_id, db)
+    if session.status == "void":
+        raise HTTPException(status_code=404, detail="Your teacher set this attempt aside")
     if session.status != "active":
         raise HTTPException(status_code=409, detail="This attempt has already been submitted")
     if session.expires_at and datetime.now(timezone.utc) > session.expires_at:
         raise HTTPException(status_code=409, detail="Time is up for this attempt")
 
-    test_res = await db.execute(
-        select(Test).where(Test.id == session.test_id)
-        .options(selectinload(Test.blocks).selectinload(TestBlock.block_questions))
-    )
-    test = test_res.scalar_one()
-
-    sqs = sorted(session.session_questions, key=lambda x: x.order)
-    q_ids = [sq.question_id for sq in sqs]
-    q_res = await db.execute(select(Question).where(Question.id.in_(q_ids)))
-    questions = {q.id: q for q in q_res.scalars().all()}
-    q_block = {bq.question_id: b for b in test.blocks for bq in b.block_questions}
-
-    out = []
-    for sq in sqs:
-        q = questions.get(sq.question_id)
-        if not q:
-            continue
-        b = q_block.get(q.id)
-        out.append(QuestionOut(
-            id=q.id, type=q.type, prompt_json=q.prompt_json,
-            options_json=_shuffled_options(q, test, session.id),
-            points=q.points, order=sq.order,
-            block_title=b.title if b else None,
-            context_json=b.context_json if b else None,
-        ))
-    return ResumeOut(
-        id=session.id, test_id=test.id, status=session.status,
-        expires_at=session.expires_at.isoformat() if session.expires_at else None,
-        show_correct_answers=test.show_correct_answers,
-        questions=out,
-        answers={a.question_id: a.value_json for a in session.answers if a.value_json is not None},
-        test_title=test.title,
-    )
+    return await _session_out(session, db, resumed=True)
 
 
-@router.post("/take/{link_token}", response_model=SessionOut, status_code=status.HTTP_201_CREATED)
+@router.post("/take/{link_token}", response_model=ResumeOut, status_code=status.HTTP_201_CREATED)
 async def start_session(
     link_token: str,
     body: StartSessionRequest,
@@ -360,6 +333,7 @@ async def start_session(
     # ── Access control ──────────────────────────────────────────────────────
     taker_id: str | None = None
     access_code_obj: AccessCode | None = None
+    access_code = ""
 
     if test.access == "registered":
         if user is None:
@@ -368,123 +342,100 @@ async def start_session(
             raise HTTPException(status_code=403, detail="This test belongs to a different organization")
         taker_id = user.id
     elif test.access == "code":
-        code = (body.access_code or "").strip()
+        code = access_code = (body.access_code or "").strip().upper()
         if not code:
             raise HTTPException(status_code=403, detail="An access code is required for this test")
         res = await db.execute(
             select(AccessCode).where(
                 AccessCode.test_id == test.id,
-                func.upper(AccessCode.code) == code.upper(),
+                func.upper(AccessCode.code) == code,
             )
         )
         access_code_obj = res.scalar_one_or_none()
         if access_code_obj is None or access_code_obj.revoked:
             raise HTTPException(status_code=403, detail="Invalid or revoked access code")
-        if access_code_obj.max_uses is not None and access_code_obj.use_count >= access_code_obj.max_uses:
-            raise HTTPException(status_code=403, detail="This access code has no remaining uses")
     # test.access == "open": no gate; an optional taker_email identifies the attempt.
 
-    # ── Attempt limits ──────────────────────────────────────────────────────
-    # Count attempts against whatever identity we have. Fully anonymous open
-    # takers (no email) cannot be limited.
-    attempt_clause = None
+    # ── Attempts ────────────────────────────────────────────────────────────
+    # `personal`: we know this is the same student, so an unfinished attempt is
+    # given back (another phone, a cleared browser) instead of "no attempts left".
+    # A typed name proves nothing, so it only counts towards the limit.
+    name = " ".join((body.taker_email or "").split())[:255] or None
+    student: Student | None = None
+    mine: list = []
+    personal = False
     if taker_id is not None:
-        attempt_clause = Session.taker_id == taker_id
+        assert user is not None
+        mine, personal, name = [Session.taker_id == taker_id], True, user.email
     elif access_code_obj is not None:
-        attempt_clause = Session.access_code_id == access_code_obj.id
-    elif body.taker_email:
-        attempt_clause = Session.taker_email == body.taker_email
+        personal = access_code_obj.student_id is not None or access_code_obj.max_uses == 1
+        mine = [Session.access_code_id == access_code_obj.id]
+        if access_code_obj.student_id:
+            student = await db.get(Student, access_code_obj.student_id)
+            name = student.name if student else name
+        elif not personal:   # one code for the whole class: tell students apart by name
+            mine = [*mine, func.lower(Session.taker_email) == name.lower()] if name else []
+    elif name:
+        mine = [func.lower(Session.taker_email) == name.lower()]
 
-    if attempt_clause is not None:
-        limit: int | None = None
-        if not test.allow_multiple_attempts:
-            limit = 1
-        elif test.max_attempts is not None:
-            limit = test.max_attempts
-        if limit is not None:
-            prior_res = await db.execute(
-                select(func.count()).select_from(Session).where(
-                    Session.test_id == test.id,
-                    attempt_clause,
-                    Session.status.in_(("active", "submitted")),
-                )
+    if mine:
+        await _one_at_a_time(f"{test.id}:{taker_id or access_code}:{(name or '').lower()}", db)
+        prior = (await db.execute(
+            select(Session).where(Session.test_id == test.id, *mine, Session.status.in_(("active", "submitted")))
+            .options(selectinload(Session.session_questions), selectinload(Session.answers))
+            .order_by(Session.started_at.desc())
+        )).scalars().all()
+        if personal:
+            for s in prior:
+                if s.status == "active" and (not s.expires_at or now < s.expires_at):
+                    return await _session_out(s, db, resumed=True)
+        limit = 1 if not test.allow_multiple_attempts else test.max_attempts
+        if limit is not None and len(prior) >= limit:
+            raise HTTPException(
+                status_code=403,
+                detail="You have reached the maximum number of attempts for this test",
             )
-            if prior_res.scalar_one() >= limit:
-                raise HTTPException(
-                    status_code=403,
-                    detail="You have reached the maximum number of attempts for this test",
-                )
 
-    # Build session
-    expires_at = None
-    if test.time_limit_minutes:
-        expires_at = datetime.now(timezone.utc) + timedelta(minutes=test.time_limit_minutes)
+    if access_code_obj is not None:
+        # Counted at start (a started attempt burns a use), in one step so that two
+        # students can't take the last use together.
+        used = await db.execute(
+            update(AccessCode).where(
+                AccessCode.id == access_code_obj.id,
+                (AccessCode.max_uses.is_(None)) | (AccessCode.use_count < AccessCode.max_uses),
+            ).values(use_count=AccessCode.use_count + 1).returning(AccessCode.id)
+        )
+        if used.scalar_one_or_none() is None:
+            raise HTTPException(status_code=403, detail="This access code has no remaining uses")
 
     session = Session(
         test_id=test.id,
         taker_id=taker_id,
-        taker_email=body.taker_email,
+        taker_email=name,
+        student_id=student.id if student else None,
         access_code_id=access_code_obj.id if access_code_obj else None,
         status="active",
-        expires_at=expires_at,
+        expires_at=now + timedelta(minutes=test.time_limit_minutes) if test.time_limit_minutes else None,
     )
     db.add(session)
     await db.flush()
 
-    # Consume one use of the access code (counted at start — a started attempt burns a use)
-    if access_code_obj is not None:
-        access_code_obj.use_count += 1
-
-    # Re-resolve with session_id seed (for draw_count reproducibility on resume)
+    # The session id seeds the draw, so it can be repeated
     q_ids = _resolve_questions(test, test.randomize_questions, session.id)
     if not q_ids:
         raise HTTPException(status_code=400, detail="This test has no questions")
-
-    sq_list = []
-    for i, q_id in enumerate(q_ids):
-        sq = SessionQuestion(session_id=session.id, question_id=q_id, order=i)
-        db.add(sq)
-        sq_list.append(sq)
-    await db.flush()
-
-    # Fetch question details for response
-    q_result = await db.execute(select(Question).where(Question.id.in_(q_ids)))
-    questions = {q.id: q for q in q_result.scalars().all()}
-
-    # Build question → block map for context_json
-    q_block_map: dict[str, TestBlock] = {}
-    for block in test.blocks:
-        for bq in block.block_questions:
-            if bq.question_id in set(q_ids):
-                q_block_map[bq.question_id] = block
-
+    db.add_all([SessionQuestion(session_id=session.id, question_id=q, order=i) for i, q in enumerate(q_ids)])
+    session_id = session.id
     await db.commit()
+    db.expire(session)
+    return await _session_out(await _load_session(session_id, db), db)
 
-    question_out = []
-    for sq in sorted(sq_list, key=lambda x: x.order):
-        q = questions[sq.question_id]
-        sq_block = q_block_map.get(sq.question_id)
-        # Hide correct_answer from taker response
-        options = _shuffled_options(q, test, session.id)
-        question_out.append(QuestionOut(
-            id=q.id,
-            type=q.type,
-            prompt_json=q.prompt_json,
-            options_json=options,
-            points=q.points,
-            order=sq.order,
-            block_title=sq_block.title if sq_block else None,
-            context_json=sq_block.context_json if sq_block else None,
-        ))
 
-    return SessionOut(
-        id=session.id,
-        test_id=test.id,
-        status="active",
-        expires_at=expires_at.isoformat() if expires_at else None,
-        show_correct_answers=test.show_correct_answers,
-        questions=question_out,
-    )
+def _still_open(session: Session) -> None:
+    if session.status != "active":
+        raise HTTPException(status_code=400, detail="Session is not active")
+    if session.expires_at and datetime.now(timezone.utc) > session.expires_at:
+        raise HTTPException(status_code=400, detail="Session has expired")
 
 
 @router.put("/{session_id}/answers/{question_id}", status_code=status.HTTP_204_NO_CONTENT)
@@ -498,15 +449,8 @@ async def save_answer(
     Upsert a taker's answer for one question (auto-save on every change).
     Rejects saves to expired or already-submitted sessions.
     """
-    session = await _load_session(session_id, db)
-    if session.status != "active":
-        raise HTTPException(status_code=400, detail="Session is not active")
-
-    # Enforce time limit
-    if session.expires_at and datetime.now(timezone.utc) > session.expires_at:
-        session.status = "expired"
-        await db.commit()
-        raise HTTPException(status_code=400, detail="Session has expired")
+    session = await _load_session(session_id, db, lock=True)
+    _still_open(session)
 
     # Check question belongs to session
     sq_ids = {sq.question_id for sq in session.session_questions}
@@ -515,6 +459,8 @@ async def save_answer(
 
     # Upsert answer
     existing = next((a for a in session.answers if a.question_id == question_id), None)
+    if existing and existing.checked_at:
+        raise HTTPException(status_code=409, detail="You have seen the answer to this question, so it can't be changed")
     if existing:
         existing.value_json = body.value
         existing.saved_at = datetime.now(timezone.utc)
@@ -533,17 +479,14 @@ async def submit_session(
     computes score_pct and passed, and returns the full result.
     Idempotent guard: raises 400 if already submitted.
     """
-    session = await _load_session(session_id, db)
-    if session.status == "submitted":
+    session = await _load_session(session_id, db, lock=True)
+    if session.status in ("submitted", "void"):
         raise HTTPException(status_code=400, detail="Session already submitted")
 
     test_result = await db.execute(select(Test).where(Test.id == session.test_id))
     test = test_result.scalar_one()
 
-    session.status = "submitted"
-    session.submitted_at = datetime.now(timezone.utc)
-
-    await _run_scoring(session, test, db)
+    await hand_in(session, test, db)
     await db.commit()
 
     # Reload with answers
@@ -558,10 +501,12 @@ async def check_answer(
     body: SaveAnswerRequest,
     db: AsyncSession = Depends(get_db),
 ):
-    """Return immediate scoring feedback for one question (only when show_correct_answers=per_question)."""
-    session = await _load_session(session_id, db)
-    if session.status != "active":
-        raise HTTPException(status_code=400, detail="Session is not active")
+    """Right or wrong, straight after answering (only when show_correct_answers=per_question).
+
+    The answer sent here is saved and locked: once the right one has been shown it
+    can't be changed. Asking again returns the feedback for the locked answer."""
+    session = await _load_session(session_id, db, lock=True)
+    _still_open(session)
 
     test_result = await db.execute(select(Test).where(Test.id == session.test_id))
     test = test_result.scalar_one()
@@ -578,13 +523,22 @@ async def check_answer(
     if not q:
         raise HTTPException(status_code=404, detail="Question not found")
 
-    auto_score, needs_review = score_answer(q, body.value)
+    answer = next((a for a in session.answers if a.question_id == question_id), None)
+    if answer is None:
+        answer = Answer(session_id=session_id, question_id=question_id)
+        db.add(answer)
+    if not answer.checked_at:
+        answer.value_json = body.value
+        answer.checked_at = datetime.now(timezone.utc)
+    auto_score, needs_review = score_answer(q, answer.value_json, test.multiple_select_scoring)
+    await db.commit()
     return CheckAnswerOut(
         is_correct=None if needs_review else (auto_score or 0) > 0,
         needs_review=needs_review,
         auto_score=auto_score,
         correct_answer=q.correct_answer,
         options_json=q.options_json,
+        explanation_json=q.explanation_json,
     )
 
 
@@ -594,7 +548,9 @@ async def get_result(
     db: AsyncSession = Depends(get_db),
 ):
     session = await _load_session(session_id, db)
-    if session.status == "active":
+    if session.status in ("active", "expired") and await finish_overdue([session.test_id], db):
+        session = await _load_session(session_id, db)
+    if session.status in ("active", "expired"):
         raise HTTPException(status_code=400, detail="Session not yet submitted")
 
     test_result = await db.execute(select(Test).where(Test.id == session.test_id))
@@ -639,6 +595,9 @@ async def _build_result(session: Session, test: Test, db: AsyncSession | None = 
             auto_score=answer.auto_score if show_score else None,
             needs_review=answer.needs_review,
             is_correct=is_correct,
+            points=q.points if q else 1,
+            explanation_json=q.explanation_json if (q and show_correct) else None,
+            comment=answer.reviewer_comment if show_score else None,
         ))
 
     return ResultOut(

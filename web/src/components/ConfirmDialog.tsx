@@ -1,3 +1,4 @@
+import { tr } from "@/lib/i18n";
 "use client";
 
 type Props = {
@@ -11,7 +12,7 @@ type Props = {
 };
 
 export function ConfirmDialog({
-  open, title, message, confirmLabel = "Confirm", danger = false,
+  open, title, message, confirmLabel = tr("Confirm"), danger = false,
   onConfirm, onCancel,
 }: Props) {
   if (!open) return null;
@@ -21,7 +22,7 @@ export function ConfirmDialog({
         <h2 className="text-base font-bold text-gray-900">{title}</h2>
         <p className="text-sm text-gray-500 leading-relaxed">{message}</p>
         <div className="flex justify-end gap-3 pt-1">
-          <button onClick={onCancel} className="btn-ghost">Cancel</button>
+          <button onClick={onCancel} className="btn-ghost">{tr("Cancel")}</button>
           <button
             onClick={onConfirm}
             className={`text-sm font-semibold px-4 py-2 rounded-lg transition ${

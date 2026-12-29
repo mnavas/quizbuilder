@@ -5,8 +5,10 @@ import { api } from "@/lib/api";
 import RichTextViewer, { tiptapToText } from "@/components/RichTextViewer";
 import { useToast } from "@/components/Toast";
 import { SkeletonRow, XIcon } from "@/components/ui";
+import { DotsButton, Menu, MenuItem } from "@/components/Menu";
 import { isTyping } from "@/components/Shortcuts";
 import { plural, timeAgo, typeInfo } from "@/lib/questionTypes";
+import { tr } from "@/lib/i18n";
 
 /*
  * One test's results: summary cards, students (with grading in a side panel)
@@ -16,6 +18,7 @@ import { plural, timeAgo, typeInfo } from "@/lib/questionTypes";
 type Attempt = {
   id: string; test_id: string; taker_email: string | null; status: string; review_status: string;
   score_pct: number | null; passed: boolean | null; started_at: string; submitted_at: string | null;
+  source: string; can_continue?: boolean;
 };
 type AnswerDetail = {
   question_id: string; question_type: string; prompt_json: any; options_json: any; correct_answer: any;
@@ -29,14 +32,15 @@ type QStat = {
 };
 
 const LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
-const who = (a: { taker_email: string | null }) => a.taker_email || "Anonymous";
+const who = (a: { taker_email: string | null }) => a.taker_email || tr("Anonymous");
 
 function StatusBadge({ a }: { a: Attempt }) {
-  if (a.status === "active") return <span className="text-[11px] font-semibold text-sky-700 bg-sky-50 px-2 py-0.5 rounded-full">Taking it now</span>;
-  if (a.status === "expired") return <span className="text-[11px] font-semibold text-gray-500 bg-gray-100 px-2 py-0.5 rounded-full">Ran out of time</span>;
-  if (a.review_status === "awaiting_review") return <span className="text-[11px] font-semibold text-amber-800 bg-amber-100 px-2 py-0.5 rounded-full">✎ To grade</span>;
-  if (a.review_status === "reviewed") return <span className="text-[11px] font-semibold text-green-700 bg-green-50 px-2 py-0.5 rounded-full">Graded</span>;
-  return <span className="text-[11px] font-semibold text-gray-500 bg-gray-100 px-2 py-0.5 rounded-full">Submitted</span>;
+  if (a.status === "void") return <span className="text-[11px] font-semibold text-gray-400 bg-gray-100 px-2 py-0.5 rounded-full">{tr("Set aside")}</span>;
+  if (a.status === "active") return <span className="text-[11px] font-semibold text-sky-700 bg-sky-50 px-2 py-0.5 rounded-full">{tr("Taking it now")}</span>;
+  if (a.status === "expired") return <span className="text-[11px] font-semibold text-gray-500 bg-gray-100 px-2 py-0.5 rounded-full">{tr("Ran out of time")}</span>;
+  if (a.review_status === "awaiting_review") return <span className="text-[11px] font-semibold text-amber-800 bg-amber-100 px-2 py-0.5 rounded-full">{tr("✎ To grade")}</span>;
+  if (a.review_status === "reviewed") return <span className="text-[11px] font-semibold text-green-700 bg-green-50 px-2 py-0.5 rounded-full">{tr("Graded")}</span>;
+  return <span className="text-[11px] font-semibold text-gray-500 bg-gray-100 px-2 py-0.5 rounded-full">{tr("Submitted")}</span>;
 }
 
 function Score({ a }: { a: Attempt }) {
@@ -47,7 +51,7 @@ function Score({ a }: { a: Attempt }) {
         <span className={`block h-full ${a.passed === false ? "bg-red-400" : "bg-amber-500"}`} style={{ width: `${a.score_pct}%` }} />
       </span>
       <span className="font-semibold text-gray-900 tabular-nums w-10">{a.score_pct}%</span>
-      {a.passed !== null && <span className={`text-[11px] font-semibold ${a.passed ? "text-green-700" : "text-red-600"}`}>{a.passed ? "pass" : "fail"}</span>}
+      {a.passed !== null && <span className={`text-[11px] font-semibold ${a.passed ? "text-green-700" : "text-red-600"}`}>{a.passed ? tr("pass") : tr("fail")}</span>}
     </span>
   );
 }
@@ -57,7 +61,7 @@ function answerText(a: AnswerDetail) {
   if (!v) return null;
   if (typeof v.text === "string") return v.text;
   const sel = Array.isArray(v.selected) ? v.selected : v.selected != null ? [v.selected] : [];
-  if (a.question_type === "true_false") return sel[0] === "true" ? "True" : sel[0] === "false" ? "False" : String(sel[0] ?? "");
+  if (a.question_type === "true_false") return sel[0] === "true" ? tr("True") : sel[0] === "false" ? tr("False") : String(sel[0] ?? "");
   if (Array.isArray(a.options_json)) {
     return sel.map((id: string) => {
       const i = a.options_json.findIndex((o: any) => String(o.id) === String(id));
@@ -83,8 +87,8 @@ function GradeRow({ a, n, sessionId, onSaved }: { a: AnswerDetail; n: number; se
     try {
       const r = await api.put(`/results/${sessionId}/answers/${a.question_id}/grade`, { score: points, comment: comment || null });
       onSaved(r.data); setEditing(false);
-      toast(`Question ${n}: ${points} of ${a.points}`);
-    } catch (e: any) { toast(e?.response?.data?.detail ?? "Could not save the grade", "error"); }
+      toast(tr("Question {0}: {1} of {2}", n, points, a.points));
+    } catch (e: any) { toast(e?.response?.data?.detail ?? tr("Could not save the grade"), "error"); }
     finally { setSaving(false); }
   }
 
@@ -95,42 +99,40 @@ function GradeRow({ a, n, sessionId, onSaved }: { a: AnswerDetail; n: number; se
   return (
     <div className={`rounded-xl border p-4 space-y-2 ${a.needs_review ? "border-amber-300 bg-amber-50/40" : "border-gray-200 bg-white"}`}>
       <div className="flex items-start justify-between gap-3">
-        <span className="text-xs font-semibold text-gray-400">Question {n} · {typeInfo(a.question_type).label}</span>
-        {a.needs_review ? <span className="text-xs font-bold text-amber-700">✎ To grade</span>
-          : <span className={`text-xs font-bold ${ok ? "text-green-700" : part ? "text-amber-700" : "text-red-600"}`}>{earned}/{a.points} {a.reviewed_at && <span className="font-normal text-gray-400">· graded</span>}</span>}
+        <span className="text-xs font-semibold text-gray-400">{tr("Question {0} · {1}", n, typeInfo(a.question_type).label)}</span>
+        {a.needs_review ? <span className="text-xs font-bold text-amber-700">{tr("✎ To grade")}</span>
+          : <span className={`text-xs font-bold ${ok ? "text-green-700" : part ? "text-amber-700" : "text-red-600"}`}>{earned}/{a.points} {a.reviewed_at && <span className="font-normal text-gray-400">{"· "}{tr("graded")}</span>}</span>}
       </div>
       <RichTextViewer content={a.prompt_json} className="text-sm text-gray-900" />
       <div className="text-sm">
-        <span className="text-xs text-gray-400">Answer</span>
-        <p className="bg-gray-50 rounded-lg px-3 py-2 text-gray-800 whitespace-pre-wrap mt-0.5">{text || <em className="text-gray-400">No answer</em>}</p>
+        <span className="text-xs text-gray-400">{tr("Answer")}</span>
+        <p className="bg-gray-50 rounded-lg px-3 py-2 text-gray-800 whitespace-pre-wrap mt-0.5">{text || <em className="text-gray-400">{tr("No answer")}</em>}</p>
         {a.correct_answer != null && !["long_text"].includes(a.question_type) && (
-          <p className="text-xs text-green-700 mt-1">Expected: {
-            a.question_type === "short_text" ? a.correct_answer?.text
-              : answerText({ ...a, value: { selected: a.question_type === "true_false" ? String(a.correct_answer).toLowerCase().replace(/^a$/, "true").replace(/^b$/, "false") : a.correct_answer } })
-          }</p>
+          <p className="text-xs text-green-700 mt-1">{tr("Expected: {0}", a.question_type === "short_text" ? a.correct_answer?.text
+              : answerText({ ...a, value: { selected: a.question_type === "true_false" ? String(a.correct_answer).toLowerCase().replace(/^a$/, "true").replace(/^b$/, "false") : a.correct_answer } }))}</p>
         )}
       </div>
       {editing ? (
         <div className="pt-1 space-y-2">
           <div className="flex items-center gap-2 flex-wrap">
-            <span className="text-xs text-gray-500 mr-1">Points</span>
+            <span className="text-xs text-gray-500 mr-1">{tr("Points")}</span>
             {Array.from({ length: Math.min(a.points, 10) + 1 }, (_, i) => i).map((i) => (
               <button key={i} onClick={() => setScore(i)}
                 className={`w-8 h-8 rounded-lg text-sm font-semibold border-2 transition ${score === i ? "border-amber-500 bg-amber-500 text-white" : "border-gray-200 text-gray-700 hover:border-gray-400"}`}>{i}</button>
             ))}
             {a.points > 10 && <input type="number" min={0} max={a.points} value={score} onChange={(e) => setScore(Math.max(0, Math.min(a.points, Number(e.target.value) || 0)))} className="input w-20" />}
-            <span className="text-xs text-gray-400">of {a.points}</span>
+            <span className="text-xs text-gray-400">{tr("of {0}", a.points)}</span>
           </div>
-          <input value={comment} onChange={(e) => setComment(e.target.value)} placeholder="Comment for your records (optional)" className="input w-full" />
+          <input value={comment} onChange={(e) => setComment(e.target.value)} placeholder={tr("Comment for the student (optional)")} className="input w-full" />
           <div className="flex justify-end gap-2">
-            {!a.needs_review && <button onClick={() => setEditing(false)} className="btn-ghost">Cancel</button>}
-            <button onClick={() => save()} disabled={saving} className="btn-primary">{saving ? "Saving…" : "Save grade"}</button>
+            {!a.needs_review && <button onClick={() => setEditing(false)} className="btn-ghost">{tr("Cancel")}</button>}
+            <button onClick={() => save()} disabled={saving} className="btn-primary">{saving ? tr("Saving…") : tr("Save grade")}</button>
           </div>
         </div>
       ) : (
         <div className="flex items-center justify-between">
           {a.reviewer_comment ? <p className="text-xs text-gray-500 italic">“{a.reviewer_comment}”</p> : <span />}
-          <button onClick={() => setEditing(true)} className="text-xs text-gray-400 hover:text-amber-700">Change points</button>
+          <button onClick={() => setEditing(true)} className="text-xs text-gray-400 hover:text-amber-700">{tr("Change points")}</button>
         </div>
       )}
     </div>
@@ -144,7 +146,7 @@ function AttemptDrawer({ id, onClose, onChanged, onStep, position }: {
   const [err, setErr] = useState("");
   useEffect(() => {
     setD(null); setErr("");
-    api.get(`/results/${id}`).then((r) => setD(r.data)).catch(() => setErr("Could not load this attempt."));
+    api.get(`/results/${id}`).then((r) => setD(r.data)).catch(() => setErr(tr("Could not load this attempt.")));
   }, [id]);
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
@@ -164,33 +166,33 @@ function AttemptDrawer({ id, onClose, onChanged, onStep, position }: {
         <div className="bg-white border-b border-gray-200 px-5 py-4 flex items-start justify-between gap-3">
           <div className="min-w-0">
             <p className="font-bold text-gray-900 truncate">{d ? who(d) : "…"}</p>
-            {d && <p className="text-xs text-gray-500 mt-0.5 flex items-center gap-2"><StatusBadge a={d} />{d.submitted_at && <span>handed in {timeAgo(d.submitted_at)}</span>}</p>}
+            {d && <p className="text-xs text-gray-500 mt-0.5 flex items-center gap-2"><StatusBadge a={d} />{d.submitted_at && <span>{tr("handed in {0}", timeAgo(d.submitted_at))}</span>}</p>}
           </div>
           <div className="flex items-center gap-1 shrink-0">
             {d && <span className="mr-2"><Score a={d} /></span>}
-            <button onClick={() => onStep(-1)} className="p-1.5 rounded-lg text-gray-400 hover:bg-gray-100 hover:text-gray-700" title="Previous student (K)">↑</button>
-            <button onClick={() => onStep(1)} className="p-1.5 rounded-lg text-gray-400 hover:bg-gray-100 hover:text-gray-700" title="Next student (J)">↓</button>
-            <button onClick={onClose} className="p-1.5 rounded-lg text-gray-400 hover:bg-gray-100 hover:text-gray-700" aria-label="Close"><XIcon /></button>
+            <button onClick={() => onStep(-1)} className="p-1.5 rounded-lg text-gray-400 hover:bg-gray-100 hover:text-gray-700" title={tr("Previous student (K)")}>↑</button>
+            <button onClick={() => onStep(1)} className="p-1.5 rounded-lg text-gray-400 hover:bg-gray-100 hover:text-gray-700" title={tr("Next student (J)")}>↓</button>
+            <button onClick={onClose} className="p-1.5 rounded-lg text-gray-400 hover:bg-gray-100 hover:text-gray-700" aria-label={tr("Close")}><XIcon /></button>
           </div>
         </div>
         <div className="flex-1 overflow-y-auto p-5 space-y-3">
           {err && <p className="text-sm text-red-700">{err}</p>}
           {!d && !err && <><SkeletonRow /><SkeletonRow /></>}
-          {d && toGrade > 0 && <p className="text-sm text-amber-900 bg-amber-100 rounded-lg px-3 py-2">{plural(toGrade, "answer")} to grade. The score appears once all are graded.</p>}
+          {d && toGrade > 0 && <p className="text-sm text-amber-900 bg-amber-100 rounded-lg px-3 py-2">{tr("{0} to grade. The score appears once all are graded.", plural(toGrade, "answer"))}</p>}
           {d?.answers.filter((a) => typeInfo(a.question_type).answerable).map((a, i) => (
             <GradeRow key={a.question_id} a={a} n={i + 1} sessionId={d.id} onSaved={(nd) => { setD(nd); onChanged(); }} />
           ))}
         </div>
         <div className="bg-white border-t border-gray-200 px-5 py-2 text-xs text-gray-400 flex justify-between">
-          <span>{position}</span><span>J / K next / previous · Esc close</span>
+          <span>{position}</span><span>{tr("J / K next / previous · Esc close")}</span>
         </div>
       </aside>
     </div>
   );
 }
 
-export default function TestResults({ testId, title, gradeFirst = false, onShare }: {
-  testId: string; title: string; gradeFirst?: boolean;
+export default function TestResults({ testId, title, token, gradeFirst = false, onShare }: {
+  testId: string; title: string; token?: string | null; gradeFirst?: boolean;
   /** Shown in the empty state: takes the teacher to where the test is handed out. */
   onShare?: () => void;
 }) {
@@ -203,11 +205,25 @@ export default function TestResults({ testId, title, gradeFirst = false, onShare
   const [open, setOpen] = useState<string | null>(null);
   const [err, setErr] = useState("");
 
+  const act = async (a: Attempt, what: "hand-in" | "set-aside" | "bring-back", done: string) => {
+    try {
+      await api.post(`/results/${a.id}/${what}`); await load();
+      toast(done, "success", what === "set-aside" ? { action: { label: tr(tr("Undo")), run: () => act(a, "bring-back", tr("Back in the results")) } } : undefined);
+    } catch (e: any) { toast(e?.response?.data?.detail ?? tr("That didn't work"), "error"); }
+  };
+  const copyLink = async (a: Attempt) => {
+    const base = (localStorage.getItem("qb_base_url") || window.location.origin).replace(/\/$/, "");
+    const link = `${base}/take/${token}?resume=${a.id}`;
+    // Copying needs https or localhost; on the school network show it instead
+    try { await navigator.clipboard.writeText(link); toast(tr("Link copied: open it on the student's other device")); }
+    catch { window.prompt(tr("Open this address on the student's other device:"), link); }
+  };
+
   const load = useCallback(async () => {
     try {
       const [a, s] = await Promise.all([api.get(`/results?test_id=${testId}`), api.get(`/results/questions?test_id=${testId}`)]);
       setAttempts(a.data); setStats(s.data); setErr("");
-    } catch { setErr("Could not load the results. Check your connection and try again."); }
+    } catch { setErr(tr("Could not load the results. Check your connection and try again.")); }
   }, [testId]);
   useEffect(() => { setAttempts(null); setStats(null); load(); }, [load]);
 
@@ -225,8 +241,8 @@ export default function TestResults({ testId, title, gradeFirst = false, onShare
       const a = document.createElement("a");
       a.href = url; a.download = `results-${title.toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 40)}.csv`; a.click();
       URL.revokeObjectURL(url);
-      toast("Spreadsheet downloaded");
-    } catch { toast("Could not download the results", "error"); }
+      toast(tr("Spreadsheet downloaded"));
+    } catch { toast(tr("Could not download the results"), "error"); }
   }
 
   const list = useMemo(() => (attempts ?? [])
@@ -249,28 +265,25 @@ export default function TestResults({ testId, title, gradeFirst = false, onShare
     });
   }, [list]);
 
-  if (err) return <div className="card text-center py-8"><p className="text-gray-700 mb-3">{err}</p><button onClick={load} className="btn-primary">Try again</button></div>;
+  if (err) return <div className="card text-center py-8"><p className="text-gray-700 mb-3">{err}</p><button onClick={load} className="btn-primary">{tr("Try again")}</button></div>;
   if (!attempts || !stats) return <div className="space-y-2">{[1, 2, 3].map((i) => <SkeletonRow key={i} />)}</div>;
 
   if (!attempts.length) return (
     <div className="text-center py-16 border-2 border-dashed border-gray-200 rounded-2xl bg-white">
-      <p className="text-gray-800 font-semibold mb-1">Nobody has taken this test yet</p>
-      <p className="text-sm text-gray-500 mb-4 max-w-md mx-auto">
-        Scores show up here when students take it on their own, from its code or link.
-        Live games show their scores on the big screen instead.
-      </p>
-      {onShare && <button onClick={onShare} className="btn-primary">Share it with students</button>}
+      <p className="text-gray-800 font-semibold mb-1">{tr("Nobody has taken this test yet")}</p>
+      <p className="text-sm text-gray-500 mb-4 max-w-md mx-auto">{tr("Scores show up here when students take it on their own, from its code or link. Live games show their scores on the big screen instead.")}</p>
+      {onShare && <button onClick={onShare} className="btn-primary">{tr("Share it with students")}</button>}
     </div>
   );
 
   return (
     <div>
-      <div className="grid grid-cols-4 gap-3 mb-5">
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-5">
         {[
-          ["Handed in", String(submitted.length), active ? `${active} taking it now` : ""],
-          ["Average", avg !== null ? `${avg}%` : "—", scored.length < submitted.length ? `${submitted.length - scored.length} not scored yet` : ""],
-          ["Passed", passRate !== null ? `${passRate}%` : "—", passRate === null ? "no pass mark set" : `${judged.filter((a) => a.passed).length} of ${judged.length}`],
-          ["To grade", String(toGrade), toGrade ? "open answers waiting" : "all graded"],
+          [tr("Handed in"), String(submitted.length), active ? tr("{0} taking it now", active) : ""],
+          [tr("Average"), avg !== null ? `${avg}%` : "—", scored.length < submitted.length ? tr("{0} not scored yet", submitted.length - scored.length) : ""],
+          [tr("Passed"), passRate !== null ? `${passRate}%` : "—", passRate === null ? tr("no pass mark set") : tr("{0} of {1}", judged.filter((a) => a.passed).length, judged.length)],
+          [tr("To grade"), String(toGrade), toGrade ? tr("open answers waiting") : tr("all graded")],
         ].map(([label, value, sub], i) => (
           <div key={label} style={{ ["--i" as any]: i }} className={`rise card relative overflow-hidden py-3.5 ${label === "To grade" && toGrade ? "!border-amber-300 bg-amber-50" : ""}`}>
             <span className={`absolute left-0 top-3 bottom-3 w-1 rounded-r-full ${["tile-honey", "tile-iris", "tile-leaf", "tile-coral"][i]}`} />
@@ -285,29 +298,29 @@ export default function TestResults({ testId, title, gradeFirst = false, onShare
         <div className="flex gap-1">
           {(["students", "questions"] as const).map((t) => (
             <button key={t} onClick={() => setTab(t)} className={`px-3 py-2 text-sm font-medium border-b-2 -mb-px ${tab === t ? "border-amber-500 text-gray-900" : "border-transparent text-gray-500 hover:text-gray-800"}`}>
-              {t === "students" ? <>Students <span className="text-gray-400 font-normal">{attempts.length}</span></> : "Questions"}
+              {t === "students" ? <>{tr("Students")}{" "}<span className="text-gray-400 font-normal">{attempts.length}</span></> : tr("Questions")}
             </button>
           ))}
         </div>
-        <button onClick={exportCsv} className="btn-outline mb-2">↓ Download spreadsheet (.csv)</button>
+        <button onClick={exportCsv} className="btn-outline mb-2">{tr("↓ Download spreadsheet (.csv)")}</button>
       </div>
 
       {tab === "students" && (
         <>
-          <div className="flex items-center gap-3 mb-3">
+          <div className="flex flex-wrap items-center gap-3 mb-3">
             <div className="flex bg-white border border-gray-200 rounded-lg p-0.5">
-              {([["all", "All", attempts.length], ["grade", "To grade", toGrade], ["active", "In progress", active]] as const).map(([k, label, n]) => (
+              {([["all", tr("All"), attempts.length], ["grade", tr("To grade"), toGrade], ["active", tr("In progress"), active]] as const).map(([k, label, n]) => (
                 <button key={k} onClick={() => setFilter(k)} className={`px-3 py-1 rounded-md text-sm font-medium ${filter === k ? "bg-gray-900 text-white" : "text-gray-500 hover:text-gray-800"}`}>
                   {label} <span className={`text-xs ${filter === k ? "text-gray-300" : "text-gray-400"}`}>{n}</span>
                 </button>
               ))}
             </div>
-            <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Find a student" className="input max-w-xs flex-1" />
+            <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={tr("Find a student")} className="input max-w-xs flex-1 min-w-[10rem]" />
           </div>
-          <div className="card p-0 overflow-hidden">
+          <div className="card !p-0">
             <table className="w-full text-sm">
               <thead className="bg-gray-50 text-xs text-gray-500 text-left">
-                <tr><th className="px-4 py-2 font-medium">Student</th><th className="px-4 py-2 font-medium">Status</th><th className="px-4 py-2 font-medium">Score</th><th className="px-4 py-2 font-medium text-right">Handed in</th></tr>
+                <tr><th className="px-4 py-2 font-medium rounded-tl-2xl">{tr("Student")}</th><th className="px-4 py-2 font-medium">{tr("Status")}</th><th className="px-4 py-2 font-medium">{tr("Score")}</th><th className="px-4 py-2 font-medium text-right">{tr("When")}</th><th /></tr>
               </thead>
               <tbody>
                 {list.map((a) => (
@@ -315,10 +328,18 @@ export default function TestResults({ testId, title, gradeFirst = false, onShare
                     <td className="px-4 py-2.5 font-medium text-gray-900">{who(a)}</td>
                     <td className="px-4 py-2.5"><StatusBadge a={a} /></td>
                     <td className="px-4 py-2.5"><Score a={a} /></td>
-                    <td className="px-4 py-2.5 text-right text-gray-500 text-xs">{a.submitted_at ? timeAgo(a.submitted_at) : `started ${timeAgo(a.started_at)}`}</td>
+                    <td className="px-4 py-2.5 text-right text-gray-500 text-xs">{a.source === "paper" && <span className="mr-2 text-gray-400">{tr("on paper")}</span>}{a.submitted_at ? timeAgo(a.submitted_at) : tr("started {0}", timeAgo(a.started_at))}</td>
+                    <td className="w-10 pr-2" onClick={(e) => e.stopPropagation()}>
+                      <Menu width="w-72" button={() => <DotsButton />}>
+                        {a.can_continue && token && <MenuItem onClick={() => copyLink(a)} label={tr("Continue on another device")} />}
+                        {a.status === "active" && <MenuItem onClick={() => act(a, "hand-in", tr("Handed in with the answers saved so far"))} label={tr(tr("Hand it in for them"))} />}
+                        {a.status !== "void" ? <MenuItem onClick={() => act(a, "set-aside", tr("Set aside: it doesn't count, and they can start again"))} label={tr(tr("Set aside, so they can try again"))} />
+                          : <MenuItem onClick={() => act(a, "bring-back", tr("Back in the results"))} label={tr(tr("Bring it back"))} />}
+                      </Menu>
+                    </td>
                   </tr>
                 ))}
-                {!list.length && <tr><td colSpan={4} className="px-4 py-8 text-center text-gray-500">{filter === "grade" ? "Nothing left to grade. 🎉" : "No students match."}</td></tr>}
+                {!list.length && <tr><td colSpan={5} className="px-4 py-8 text-center text-gray-500">{filter === "grade" ? tr("Nothing left to grade. 🎉") : tr("No students match.")}</td></tr>}
               </tbody>
             </table>
           </div>
@@ -326,9 +347,9 @@ export default function TestResults({ testId, title, gradeFirst = false, onShare
       )}
 
       {tab === "questions" && (
-        stats.length === 0 ? <p className="text-sm text-gray-500 py-8 text-center">Question statistics appear once someone hands in.</p> : (
+        stats.length === 0 ? <p className="text-sm text-gray-500 py-8 text-center">{tr("Question statistics appear once someone hands in.")}</p> : (
           <div className="space-y-2">
-            <p className="text-xs text-gray-500">How each question went. The ones most students got wrong are worth a second look — the question may be unclear.</p>
+            <p className="text-xs text-gray-500">{tr("How each question went. The ones most students got wrong are worth a second look — the question may be unclear.")}</p>
             {stats.map((s, i) => {
               const pct = s.correct_pct;
               const tone = pct === null ? "bg-gray-300" : pct >= 75 ? "bg-green-500" : pct >= 40 ? "bg-amber-500" : "bg-red-500";
@@ -337,7 +358,7 @@ export default function TestResults({ testId, title, gradeFirst = false, onShare
                   <span className="w-6 text-right text-xs font-semibold text-gray-400">{i + 1}</span>
                   <div className="flex-1 min-w-0">
                     <p className="text-sm text-gray-900 truncate">{tiptapToText(s.prompt_json) || typeInfo(s.question_type).label}</p>
-                    <p className="text-[11px] text-gray-400">{typeInfo(s.question_type).label} · {plural(s.answered, "answer")}{s.needs_review ? ` · ${s.needs_review} to grade` : ""}</p>
+                    <p className="text-[11px] text-gray-400">{typeInfo(s.question_type).label} · {plural(s.answered, "answer")}{s.needs_review ? tr(" · {0} to grade", s.needs_review) : ""}</p>
                   </div>
                   <div className="w-48 flex items-center gap-2">
                     <span className="flex-1 h-2 rounded-full bg-gray-100 overflow-hidden"><span className={`block h-full ${tone}`} style={{ width: `${pct ?? 0}%` }} /></span>

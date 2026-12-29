@@ -33,9 +33,11 @@ def normalize_correct_answer(qtype: str, correct_answer: Any) -> Any:
         ca = correct_answer
         if isinstance(ca, dict):
             ca = ca.get("value")
+        if isinstance(ca, list):        # files written by hand or by an AI: ["b"]
+            ca = ca[0] if ca else None
         if ca is None:
             return None
-        return str(ca)
+        return str(ca).lower() if qtype == "true_false" else str(ca)
 
     if qtype == "multiple_select":
         ca = correct_answer

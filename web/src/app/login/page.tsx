@@ -2,9 +2,11 @@
 
 import { useState } from "react";
 import Image from "next/image";
+import { LanguageSwitch } from "@/components/Language";
 import { Wordmark } from "@/components/Icon";
 import { useRouter } from "next/navigation";
 import { api, setAuthCookies } from "@/lib/api";
+import { tr } from "@/lib/i18n";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -29,10 +31,10 @@ export default function LoginPage() {
       const status = err?.response?.status;
       setError(
         status === 401
-          ? "That email and password don't match. Check them and try again."
+          ? tr("That email and password don't match. Check them and try again.")
           : status
-            ? "Something went wrong on the server. Try again in a moment."
-            : "Can't reach QuizBuilder. Check that the server is running."
+            ? tr("Something went wrong on the server. Try again in a moment.")
+            : tr("Can't reach QuizBuilder. Check that the server is running.")
       );
     } finally {
       setLoading(false);
@@ -53,16 +55,16 @@ export default function LoginPage() {
         {/* Floating sample cards */}
         <div className="relative h-[340px] my-8">
           <FloatCard className="left-[4%] top-[6%]" r="-6deg" delay="0s">
-            <p className="text-[11px] uppercase tracking-wider text-amber-300/90 font-semibold mb-2">Question 3 of 10</p>
-            <p className="font-display text-lg font-semibold mb-3">Which gas do plants take in?</p>
-            {["Oxygen", "Carbon dioxide", "Nitrogen"].map((o, i) => (
+            <p className="text-[11px] uppercase tracking-wider text-amber-300/90 font-semibold mb-2">{tr("Question 3 of 10")}</p>
+            <p className="font-display text-lg font-semibold mb-3">{tr("Which gas do plants take in?")}</p>
+            {[tr("Oxygen"), tr("Carbon dioxide"), tr("Nitrogen")].map((o, i) => (
               <div key={o} className={`flex items-center gap-2 rounded-lg px-2.5 py-1.5 mb-1.5 text-sm ${i === 1 ? "bg-amber-400 text-ink font-semibold" : "bg-white/[0.06] text-white/80"}`}>
                 <span className={`grid place-items-center w-5 h-5 rounded-md text-[11px] font-bold ${i === 1 ? "bg-ink/15" : "bg-white/10"}`}>{"ABC"[i]}</span>{o}
               </div>
             ))}
           </FloatCard>
           <FloatCard className="right-[6%] top-0 w-52" r="5deg" delay="-2.5s">
-            <p className="text-[11px] uppercase tracking-wider text-violet-300 font-semibold mb-1">Live game · PIN</p>
+            <p className="text-[11px] uppercase tracking-wider text-violet-300 font-semibold mb-1">{tr("Live game · PIN")}</p>
             <p className="font-display text-4xl font-extrabold tracking-[0.12em]">482 913</p>
             <div className="flex -space-x-2 mt-3">
               {["#f59400", "#0ea5a4", "#7c5cff", "#f25f5c", "#10b981"].map((c, i) => (
@@ -77,16 +79,14 @@ export default function LoginPage() {
                 <svg viewBox="0 0 36 36" className="w-14 h-14 -rotate-90"><circle cx="18" cy="18" r="15" fill="none" stroke="rgb(255 255 255 / .1)" strokeWidth="4" /><circle cx="18" cy="18" r="15" fill="none" stroke="#34d399" strokeWidth="4" strokeDasharray="94.2" strokeDashoffset="14" strokeLinecap="round" /></svg>
                 <span className="absolute inset-0 grid place-items-center font-display font-bold text-sm">86%</span>
               </div>
-              <div><p className="font-semibold text-sm">Chloe handed in</p><p className="text-xs text-white/60">Photosynthesis · just now</p></div>
+              <div><p className="font-semibold text-sm">{tr("Chloe handed in")}</p><p className="text-xs text-white/60">{tr("Photosynthesis · just now")}</p></div>
             </div>
           </FloatCard>
         </div>
 
         <div>
-          <p className="font-display text-4xl font-bold leading-[1.1] tracking-tight max-w-md">
-            Write it once.<br /><span className="text-honey">Share it, play it live,</span><br />or practise anywhere.
-          </p>
-          <p className="text-white/60 mt-4 max-w-sm text-sm">Tests, live classroom games and an offline practice app — on your own server.</p>
+          <p className="font-display text-4xl font-bold leading-[1.1] tracking-tight max-w-md">{tr("Write it once.")}<br /><span className="text-honey">{tr("On screens, live")}</span><br />{tr("or on paper.")}</p>
+          <p className="text-white/60 mt-4 max-w-sm text-sm">{tr("From a list of questions to finished grades, without internet, on your own computer.")}</p>
         </div>
       </aside>
 
@@ -98,8 +98,8 @@ export default function LoginPage() {
             <Image src="/icon-64.png" alt="QuizBuilder" width={36} height={36} className="rounded-lg" />
             <Wordmark className="text-2xl" />
           </div>
-          <h1 className="font-display text-3xl font-bold text-gray-900">Welcome back</h1>
-          <p className="text-sm text-gray-500 mt-1">Sign in to your QuizBuilder.</p>
+          <h1 className="font-display text-3xl font-bold text-gray-900">{tr("Welcome back")}</h1>
+          <p className="text-sm text-gray-500 mt-1">{tr("Sign in to your QuizBuilder.")}</p>
         </div>
         <form onSubmit={handleSubmit} className="bg-white rounded-3xl shadow-lift border border-gray-200/80 p-8 space-y-5">
           {error && (
@@ -108,7 +108,7 @@ export default function LoginPage() {
             </p>
           )}
           <div>
-            <label className="label">Email</label>
+            <label className="label">{tr("Email")}</label>
             <input
               type="email"
               required
@@ -120,7 +120,7 @@ export default function LoginPage() {
             />
           </div>
           <div>
-            <label className="label">Password</label>
+            <label className="label">{tr("Password")}</label>
             <input
               type="password"
               required
@@ -135,10 +135,11 @@ export default function LoginPage() {
             disabled={loading}
             className="btn-primary w-full justify-center !py-3 !text-base"
           >
-            {loading ? "Signing in…" : "Sign in"}
+            {loading ? tr("Signing in…") : tr("Sign in")}
           </button>
         </form>
-        <p className="text-xs text-gray-400 text-center mt-6">Students don&apos;t need an account — they join with a code.</p>
+        <p className="text-xs text-gray-400 text-center mt-6">{tr("Students don't need an account — they join with a code.")}</p>
+        <div className="text-center mt-4"><LanguageSwitch /></div>
       </div>
       </main>
     </div>

@@ -5,6 +5,7 @@ import Image from "next/image";
 import { useParams, useSearchParams } from "next/navigation";
 import { api } from "@/lib/api";
 import RichTextViewer from "@/components/RichTextViewer";
+import { locale, tr } from "@/lib/i18n";
 
 type LiveQuestion = { id: string; type: string; prompt_json: any; options_json: any[] | null };
 type LeaderboardEntry = {
@@ -80,7 +81,7 @@ export default function PlayPage() {
       prevStateRef.current = gs.state;
       prevQIdxRef.current = gs.question_index;
     } catch (e: any) {
-      setError(e?.response?.data?.detail ?? "Connection error");
+      setError(e?.response?.data?.detail ?? tr("Connection error"));
     }
   }
 
@@ -127,7 +128,7 @@ export default function PlayPage() {
     try {
       await api.post(`/live/games/${gameId}/answer`, { player_id: playerId, value });
     } catch (e: any) {
-      setError(e?.response?.data?.detail ?? "Answer not saved");
+      setError(e?.response?.data?.detail ?? tr("Answer not saved"));
       setAnswered(null);
     }
   }
@@ -136,15 +137,15 @@ export default function PlayPage() {
   if (!playerId) return (
     <div className="min-h-screen flex items-center justify-center stage">
       <div className="text-center space-y-4 p-8">
-        <p className="text-white text-sm">Player session not found.</p>
-        <a href="/live-join" className="text-amber-400 underline text-sm">Go back to join page</a>
+        <p className="text-white text-sm">{tr("Player session not found.")}</p>
+        <a href="/live-join" className="text-amber-400 underline text-sm">{tr("Go back to join page")}</a>
       </div>
     </div>
   );
 
   if (!gameState) return (
     <div className="min-h-screen flex items-center justify-center stage">
-      <p className="text-white text-sm">Connecting…</p>
+      <p className="text-white text-sm">{tr("Connecting…")}</p>
     </div>
   );
 
@@ -161,11 +162,11 @@ export default function PlayPage() {
           {(nickname || "?")[0]?.toUpperCase()}
         </div>
         <p className="font-display text-white text-3xl font-bold">{nickname}</p>
-        <p className="text-gray-400 text-sm mt-1">You&apos;re in! Waiting for the host to start…</p>
+        <p className="text-gray-400 text-sm mt-1">{tr("You're in! Waiting for the host to start…")}</p>
       </div>
       <div className="text-center">
-        <p className="text-gray-500 text-sm">PIN: <span className="text-amber-300 font-display font-bold tracking-widest">{pin}</span></p>
-        <p className="text-gray-500 text-sm mt-1">{gameState.player_count ?? "..."} players joined</p>
+        <p className="text-gray-500 text-sm">{tr("PIN:")}{" "}<span className="text-amber-300 font-display font-bold tracking-widest">{pin}</span></p>
+        <p className="text-gray-500 text-sm mt-1">{tr("{0} players joined", gameState.player_count ?? "...")}</p>
       </div>
       <div className="flex gap-2">
         <span className="w-2 h-2 rounded-full bg-amber-400 animate-bounce" style={{ animationDelay: "0ms" }} />
@@ -187,7 +188,7 @@ export default function PlayPage() {
         {/* Top bar */}
         <div className="px-4 pt-4 pb-2">
           <div className="flex items-center justify-between mb-2">
-            <span className="text-xs text-gray-400">Q{question_index + 1}/{question_count}</span>
+            <span className="text-xs text-gray-400">{tr("Question {0} / {1}", question_index + 1, question_count)}</span>
             <span className={`text-2xl font-display font-extrabold tabular-nums ${secs <= 5 ? "text-red-400" : secs <= 10 ? "text-orange-400" : "text-green-400"}`}>
               {secs}
             </span>
@@ -217,9 +218,9 @@ export default function PlayPage() {
                     <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
                   </svg>
                 </div>
-                <p className="text-white font-semibold">Answer locked in</p>
+                <p className="text-white font-semibold">{tr("Answer locked in")}</p>
                 {choice?.qId === q.id && choice.label && <p className="text-amber-300 font-bold text-lg">{choice.label}</p>}
-                <p className="text-gray-400 text-sm">Look at the big screen…</p>
+                <p className="text-gray-400 text-sm">{tr("Look at the big screen…")}</p>
               </div>
             ) : (
               <>
@@ -245,7 +246,7 @@ export default function PlayPage() {
                 {/* True/False */}
                 {q.type === "true_false" && (
                   <div className="grid grid-cols-2 gap-3">
-                    {[{ label: "True", val: "true" }, { label: "False", val: "false" }].map((o, i) => (
+                    {[{ label: tr("True"), val: "true" }, { label: tr("False"), val: "false" }].map((o, i) => (
                       <button
                         key={o.val}
                         onClick={() => submitAnswer({ selected: o.val }, o.label)}
@@ -280,20 +281,19 @@ export default function PlayPage() {
             playerResult.is_correct ? "bg-green-500/20 border border-green-500/40" : "bg-red-500/20 border border-red-500/40"
           }`}>
             <p className="text-4xl">{playerResult.is_correct ? "✓" : "✗"}</p>
-            <p className="text-xl font-bold">{playerResult.is_correct ? "Correct!" : "Incorrect"}</p>
+            <p className="text-xl font-bold">{playerResult.is_correct ? tr("Correct!") : tr("Incorrect")}</p>
             {playerResult.is_correct && (
-              <p className="text-3xl font-display font-extrabold text-amber-400">+{playerResult.points_earned.toLocaleString()}</p>
+              <p className="text-3xl font-display font-extrabold text-amber-400">+{playerResult.points_earned.toLocaleString(locale)}</p>
             )}
-            <p className="text-gray-300 text-sm">
-              Total: <span className="font-bold text-white">{playerResult.total_score.toLocaleString()} pts</span>
-              {" · "}Rank: <span className="font-bold text-white">#{playerResult.rank}</span>
+            <p className="text-gray-300 text-sm">{tr("Total:")}{" "}<span className="font-bold text-white">{tr("{0} pts", playerResult.total_score.toLocaleString(locale))}</span>
+              {tr("{0}Rank:", " · ")}{" "}<span className="font-bold text-white">#{playerResult.rank}</span>
             </p>
           </div>
         )}
 
         {!playerResult && (
           <div className="w-full max-w-sm rounded-2xl p-6 text-center bg-white/10">
-            <p className="text-gray-400 text-sm">Loading result…</p>
+            <p className="text-gray-400 text-sm">{tr("Loading result…")}</p>
           </div>
         )}
 
@@ -310,7 +310,7 @@ export default function PlayPage() {
                     {OPTION_LABELS[i]}
                   </span>
                   <RichTextViewer content={opt.content_json} className="text-white text-sm font-medium" />
-                  {choice?.value === String(opt.id) && <span className="ml-auto text-[11px] font-bold bg-black/25 px-2 py-0.5 rounded-full">you</span>}
+                  {choice?.value === String(opt.id) && <span className="ml-auto text-[11px] font-bold bg-black/25 px-2 py-0.5 rounded-full">{tr("you")}</span>}
                   {isCorrect && <span className={`${choice?.value === String(opt.id) ? "" : "ml-auto"} text-white font-bold`}>✓</span>}
                 </div>
               );
@@ -321,7 +321,7 @@ export default function PlayPage() {
         {/* True/False answer */}
         {opts.length === 0 && (correct === "true" || correct === "false" || correct?.value) && (
           <div className="w-full max-w-sm space-y-2">
-            {[{ label: "True", val: "true" }, { label: "False", val: "false" }].map((o, i) => {
+            {[{ label: tr("True"), val: "true" }, { label: tr("False"), val: "false" }].map((o, i) => {
               const isCorrect = correct === o.val || correct?.value === o.val;
               return (
                 <div key={o.val}
@@ -334,7 +334,7 @@ export default function PlayPage() {
           </div>
         )}
 
-        <p className="text-gray-500 text-sm">Waiting for host to continue…</p>
+        <p className="text-gray-500 text-sm">{tr("Waiting for host to continue…")}</p>
       </div>
     );
   }
@@ -346,7 +346,7 @@ export default function PlayPage() {
 
     return (
       <div className="min-h-screen stage text-white flex flex-col items-center justify-start p-6 gap-6">
-        <h1 className="font-display text-4xl font-extrabold mt-4">Game <span className="text-honey">over!</span></h1>
+        <h1 className="font-display text-4xl font-extrabold mt-4">{tr("Game")}{" "}<span className="text-honey">{tr("over!")}</span></h1>
 
         {myEntry && (
           <div className={`w-full max-w-sm rounded-2xl p-6 text-center space-y-2 ${
@@ -356,8 +356,8 @@ export default function PlayPage() {
               {myEntry.rank === 1 ? "🥇" : myEntry.rank === 2 ? "🥈" : myEntry.rank === 3 ? "🥉" : "🎉"}
             </p>
             <p className="text-xl font-bold">{nickname}</p>
-            <p className="text-3xl font-display font-extrabold text-amber-400">{myEntry.total_score.toLocaleString()} pts</p>
-            <p className="text-gray-400">Rank #{myEntry.rank} of {top.length}</p>
+            <p className="text-3xl font-display font-extrabold text-amber-400">{tr("{0} pts", myEntry.total_score.toLocaleString(locale))}</p>
+            <p className="text-gray-400">{tr("Rank #{0} of {1}", myEntry.rank, top.length)}</p>
           </div>
         )}
 
@@ -376,7 +376,7 @@ export default function PlayPage() {
                 {entry.nickname[0]?.toUpperCase()}
               </span>
               <span className="text-sm font-medium truncate">{entry.nickname}</span>
-              <span className="ml-auto font-bold text-amber-400">{entry.total_score.toLocaleString()}</span>
+              <span className="ml-auto font-bold text-amber-400">{entry.total_score.toLocaleString(locale)}</span>
             </div>
           ))}
         </div>

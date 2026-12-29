@@ -2,6 +2,7 @@
 """QuizBuilder CLI — install, start, stop, update, and manage your server."""
 
 import getpass
+import io
 import os
 import platform
 import re
@@ -10,6 +11,7 @@ import shutil
 import socket
 import subprocess
 import sys
+import tarfile
 import time
 from pathlib import Path
 
@@ -326,11 +328,141 @@ def cmd_status():
     run("docker compose ps")
 
 
+BACKUPS = HERE / "backups"
+
+
+def _compose(*args, **kw):
+    """docker compose without a shell, so data can go in and out untouched."""
+    return subprocess.run(["docker", "compose", *args], cwd=HERE, **kw)
+
+
+def _need_running():
+    if _compose("exec", "-T", "db", "pg_isready", "-U", "quizbee", "-d", "quizbee",
+                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode:
+        err("The server isn't running.")
+        print("  Run " + bold(f"{_cmd()} start") + " first.")
+        sys.exit(1)
+
+
+def make_backup(label="") -> Path:
+    """Everything in one file: tests, students, grades, pictures, sounds and scanned sheets."""
+    BACKUPS.mkdir(exist_ok=True)
+    out = BACKUPS / f"quizbuilder-{time.strftime('%Y-%m-%d-%H%M%S')}{label}.tar.gz"
+    part = out.with_suffix(".part")
+    sql, media = BACKUPS / "db.sql.part", BACKUPS / "media.tar.part"
+    try:
+        with open(sql, "wb") as f:
+            _compose("exec", "-T", "db", "pg_dump", "-U", "quizbee", "--no-owner", "quizbee", stdout=f, check=True)
+        with open(media, "wb") as f:
+            _compose("exec", "-T", "api", "tar", "-C", "/data/media", "-cf", "-", ".", stdout=f, check=True)
+        if b"PostgreSQL database dump complete" not in sql.read_bytes()[-2000:]:
+            raise RuntimeError("the database copy is incomplete")
+        with tarfile.open(part, "w:gz") as t:
+            t.add(sql, "db.sql")
+            t.add(media, "media.tar")
+        part.replace(out)
+    except (subprocess.CalledProcessError, RuntimeError) as e:
+        err(f"The backup failed: {e}")
+        sys.exit(1)
+    finally:
+        for p in (sql, media, part):
+            p.unlink(missing_ok=True)
+    if os.name != "nt":
+        out.chmod(0o600)
+    return out
+
+
+def _counts() -> str:
+    q = ("select (select count(*) from tests where deleted_at is null) || ' tests, ' || "
+         "(select count(*) from sessions where status = 'submitted') || ' results'")
+    r = _compose("exec", "-T", "db", "psql", "-U", "quizbee", "-d", "quizbee", "-Atc", q, capture_output=True, text=True)
+    return r.stdout.strip() or "?"
+
+
+def cmd_backup():
+    _check_installed()
+    _need_running()
+    info("Saving a copy of everything…")
+    out = make_backup()
+    ok(f"Backup saved ({_counts()}, {out.stat().st_size / 1e6:.1f} MB):")
+    print(f"  {bold(str(out))}")
+    print("  " + dim("It holds your students' names and grades. Keep a copy on another disk, somewhere private."))
+
+
+def cmd_restore():
+    _check_installed()
+    files = sorted(BACKUPS.glob("quizbuilder-*.tar.gz")) if BACKUPS.exists() else []
+    if len(sys.argv) < 3:
+        print(f"  Which one?  {bold(_cmd() + ' restore <file>')}\n")
+        for f in files:
+            print(f"    {f.relative_to(HERE)}")
+        sys.exit(1)
+    file = Path(sys.argv[2])
+    if not file.exists():
+        file = BACKUPS / Path(sys.argv[2]).name
+    try:
+        with tarfile.open(file) as t:
+            sql = t.extractfile("db.sql").read()
+            media = t.extractfile("media.tar").read()
+        tarfile.open(fileobj=io.BytesIO(media)).getmembers()
+        if b"PostgreSQL database dump complete" not in sql[-2000:]:
+            raise ValueError
+    except (OSError, KeyError, ValueError, EOFError, AttributeError, tarfile.TarError):
+        err("That isn't a complete QuizBuilder backup. Nothing was changed.")
+        sys.exit(1)
+    _need_running()
+
+    print(f"  Now here: {bold(_counts())}. It will be replaced with {bold(file.name)}.")
+    if not ask_yes("Continue?", default=False):
+        print("  Nothing was changed.")
+        return
+    safety = make_backup("-before-restore")
+    ok(f"What you had is saved in {safety.relative_to(HERE)}")
+    _compose("stop", "web", "api", check=True)
+    # One transaction: it all goes in, or the database stays as it was.
+    r = _compose("exec", "-T", "db", "psql", "-U", "quizbee", "-d", "quizbee", "-q", "-1", "-v", "ON_ERROR_STOP=1",
+                 input=b"SET client_min_messages = warning; DROP SCHEMA public CASCADE; CREATE SCHEMA public;\n" + sql,
+                 stdout=subprocess.DEVNULL)
+    if r.returncode:
+        err("The backup could not be put back. The database is as it was.")
+        compose_up()
+        sys.exit(1)
+    m = _compose("run", "--rm", "-T", "--no-deps", "api", "sh", "-c",
+                 "find /data/media -mindepth 1 -delete && tar -C /data/media -xf -", input=media)
+    compose_up()
+    if m.returncode:
+        err(f"The tests and grades are back, but not the pictures and sounds. Try again, or go back with {safety.name}.")
+        sys.exit(1)
+    ok(bold(f"Restored: {_counts()}."))
+    print("  Sign in with the email and password that were in use when the backup was made.")
+    _print_urls()
+
+
+def cmd_password():
+    _check_installed()
+    _need_running()
+    email = ask("Email of the account")
+    password = ask_password("New password (min 8 chars)")
+    r = _compose("exec", "-T", "api", "python", "-m", "app.reset_password", input=f"{email}\n{password}\n".encode())
+    sys.exit(r.returncode)
+
+
 def cmd_update():
     print(f"\n{bold('QuizBuilder — Update')}\n")
 
     step(1, "Pulling latest version…")
     _get_latest()
+
+    # From here on, the version just downloaded does the work.
+    sys.exit(subprocess.run([sys.executable, str(HERE / "quizbuilder.py"), "_finish-update"], cwd=HERE).returncode)
+
+
+def cmd_finish_update():
+    if not _compose("exec", "-T", "db", "pg_isready", "-U", "quizbee", stdout=subprocess.DEVNULL,
+                    stderr=subprocess.DEVNULL).returncode:
+        ok(f"Backup saved first: {make_backup('-before-update').relative_to(HERE)}")
+    else:
+        warn("The server is stopped, so no backup was made before updating.")
 
     step(2, "Rebuilding images…")
     run("docker compose build")
@@ -369,6 +501,9 @@ def cmd_help():
   {green('logs')}       View live logs  (Ctrl+C to exit)
   {green('status')}     Show container status
   {green('update')}     Pull the latest version and restart
+  {green('backup')}     Save everything (tests, students, grades, files) in one file
+  {green('restore')}    Put a backup back
+  {green('password')}   Set a new password for an account that is locked out
   {green('hostname')}   List all URLs where QuizBuilder is reachable on the network
   {green('help')}       Show this message
 """)
@@ -396,6 +531,10 @@ COMMANDS = {
     "logs":     cmd_logs,
     "status":   cmd_status,
     "update":   cmd_update,
+    "backup":   cmd_backup,
+    "restore":  cmd_restore,
+    "password": cmd_password,
+    "_finish-update": cmd_finish_update,
     "hostname": cmd_hostname,
     "help":     cmd_help,
     "-h":       cmd_help,

@@ -2,8 +2,10 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
+import { LanguageSwitch } from "@/components/Language";
 import { useRouter } from "next/navigation";
 import { clearAuthCookies } from "@/lib/api";
+import { tr } from "@/lib/i18n";
 
 const LS_BASE_URL_KEY = "qb_base_url";
 
@@ -46,18 +48,15 @@ export default function SettingsPage() {
 
   return (
     <div className="max-w-xl">
-      <h1 className="page-title mb-1">Settings</h1>
-      <p className="text-sm text-gray-500 mb-8">Instance configuration saved in your browser.</p>
+      <h1 className="page-title mb-1">{tr("Settings")}</h1>
+      <p className="text-sm text-gray-500 mb-8">{tr("These are kept in this browser.")}</p>
 
       <div className="bg-white rounded-2xl border border-gray-200 p-6 space-y-6">
 
         {/* Base URL */}
         <div>
-          <h2 className="text-sm font-semibold text-gray-800 mb-1">Public base URL</h2>
-          <p className="text-xs text-gray-500 mb-3">
-            The URL where takers reach your QuizBuilder instance. Used to build shareable links and QR codes
-            on the Tests page. Defaults to the current browser origin.
-          </p>
+          <h2 className="text-sm font-semibold text-gray-800 mb-1">{tr("Address students use")}</h2>
+          <p className="text-xs text-gray-500 mb-3">{tr("Links and QR codes start with this address. Students' phones must be able to open it, so it can't be “localhost”.")}</p>
           <form onSubmit={handleSave} className="flex gap-2">
             <input
               type="url"
@@ -68,61 +67,55 @@ export default function SettingsPage() {
                          focus:outline-none focus:ring-2 focus:ring-amber-300"
             />
             <button type="submit" className="btn-primary text-sm shrink-0">
-              {saved ? "✓ Saved" : "Save"}
+              {saved ? tr("✓ Saved") : tr("Save")}
             </button>
           </form>
           <button
             onClick={handleReset}
             className="mt-2 text-xs text-gray-400 hover:text-gray-600"
-          >
-            Reset to this browser&apos;s address ({origin})
-          </button>
+          >{tr("Reset to this browser's address ({0})", origin)}</button>
         </div>
 
         {/* Join URL info */}
         <div className="border-t border-gray-100 pt-4">
-          <h2 className="text-sm font-semibold text-gray-800 mb-1">Taker join page</h2>
-          <p className="text-xs text-gray-500 mb-2">
-            Write this URL on the board. Takers visit it and enter their test code.
-          </p>
+          <h2 className="text-sm font-semibold text-gray-800 mb-1">{tr("Where students type their code")}</h2>
+          <p className="text-xs text-gray-500 mb-2">{tr("Write this address on the board. Students open it and type the test code.")}</p>
           <p className="text-sm font-mono bg-gray-50 border border-gray-200 rounded-lg px-3 py-2 text-amber-700 select-all">
-            {baseUrl}/join
-          </p>
+            {tr("{0}/join", baseUrl)}</p>
+        </div>
+
+        <div className="border-t border-gray-100 pt-4">
+          <h2 className="text-sm font-semibold text-gray-800 mb-2">{tr("Language")}</h2>
+          <LanguageSwitch />
         </div>
 
         {/* Change password */}
         <div className="border-t border-gray-100 pt-4">
-          <h2 className="text-sm font-semibold text-gray-800 mb-1">Password</h2>
-          <p className="text-xs text-gray-500 mb-3">Update your account password.</p>
-          <Link href="/change-password" className="btn-ghost text-sm">
-            Change password →
-          </Link>
+          <h2 className="text-sm font-semibold text-gray-800 mb-1">{tr("Password")}</h2>
+          <p className="text-xs text-gray-500 mb-3">{tr("Choose a new password for your account.")}</p>
+          <Link href="/change-password" className="btn-ghost text-sm">{tr("Change password")}{" →"}</Link>
         </div>
 
         {/* Sign out */}
         <div className="border-t border-gray-100 pt-4">
-          <h2 className="text-sm font-semibold text-gray-800 mb-1">Session</h2>
-          <p className="text-xs text-gray-500 mb-3">Sign out of this browser.</p>
+          <h2 className="text-sm font-semibold text-gray-800 mb-1">{tr("Sign out")}</h2>
+          <p className="text-xs text-gray-500 mb-3">{tr("On a shared computer, sign out when you finish.")}</p>
           <button
             onClick={handleLogout}
             className="text-sm px-4 py-2 rounded-lg border border-red-200 text-red-600 hover:bg-red-50 transition"
-          >
-            Sign out
-          </button>
+          >{tr("Sign out")}</button>
         </div>
 
         {/* About */}
         <div className="border-t border-gray-100 pt-4">
-          <h2 className="text-sm font-semibold text-gray-800 mb-1">About</h2>
-          <p className="text-xs text-gray-500 mb-1">QuizBuilder — self-hosted quiz platform.</p>
+          <h2 className="text-sm font-semibold text-gray-800 mb-1">{tr("About")}</h2>
+          <p className="text-xs text-gray-500 mb-1">{tr("QuizBuilder 0.5.0. Tests for your class, on your own computer.")}</p>
           <a
             href="https://mnavas.github.io/quizbuilder-page"
             target="_blank"
             rel="noopener noreferrer"
             className="text-xs text-amber-600 hover:underline"
-          >
-            mnavas.github.io/quizbuilder-page →
-          </a>
+          >{tr("mnavas.github.io/quizbuilder-page")}{" →"}</a>
         </div>
 
       </div>
