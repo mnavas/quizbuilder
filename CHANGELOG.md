@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.7.1 — 2026-12-30
+
+### Fixed
+- **Copy buttons work on your network.** Browsers don't let a page opened as `http://192.168…` use their usual way of copying, so nothing was copied although the button said so.
+- **Give each person a random selection** works in tests with a single section: it picks that many questions. It used to be ignored, so a test set to 5 of 1000 asked all 1000.
+- Questions with "All of the above" keep the order of their answers when the answers are shuffled.
+
 ## 0.7.0 — 2026-12-30
 
 ### Several versions of a paper test, ready to photocopy

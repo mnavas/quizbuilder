@@ -170,3 +170,28 @@ async def test_list_counts_live_games_that_started(client: AsyncClient, admin_to
     row = next(t for t in (await client.get("/api/v1/tests", headers=auth(admin_token))).json() if t["id"] == test_id)
     assert row["live_game_count"] == 1 and row["last_live_at"]
     assert row["published_at"] is None
+
+
+@pytest.mark.asyncio
+async def test_draw_questions_from_one_section_and_all_of_the_above(client, admin_token):
+    from tests.test_grading_fixes import make, mc
+    qs = [mc() | {"prompt": f"q{i}"} for i in range(40)]
+    t = await make(client, admin_token, qs, draw_count=5)
+    url = f"/api/v1/sessions/take/{t['link_token']}"
+    assert (await client.get(url + "/info")).json()["question_count"] == 5
+    seen = []
+    for i in range(4):
+        s = (await client.post(url, json={"taker_email": f"p{i}"})).json()
+        assert len({q["id"] for q in s["questions"]}) == 5
+        seen.append(tuple(q["id"] for q in s["questions"]))
+    assert len(set(seen)) > 1                                  # not the same five for everybody
+    r = (await client.post(f"/api/v1/sessions/{s['id']}/submit")).json()
+    assert r["score_pct"] == 0                                 # out of the five asked
+    # A text and its questions stay together: nothing is left out
+    p = await make(client, admin_token, [{"type": "passage", "prompt": "Read"}] + qs[:6], draw_count=2)
+    s = (await client.post(f"/api/v1/sessions/take/{p['link_token']}", json={"taker_email": "x"})).json()
+    assert len(s["questions"]) == 7
+
+    a = await make(client, admin_token, [mc() | {"options": ["x", "y", "z", "All of the above"], "prompt": f"a{i}"} for i in range(12)], randomize_options=True)
+    s = (await client.post(f"/api/v1/sessions/take/{a['link_token']}", json={"taker_email": "x"})).json()
+    assert all([o["id"] for o in q["options_json"]] == ["A", "B", "C", "D"] for q in s["questions"])

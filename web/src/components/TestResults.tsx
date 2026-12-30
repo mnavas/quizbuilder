@@ -1,5 +1,6 @@
 "use client";
 
+import { copyText } from "@/lib/copy";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { api } from "@/lib/api";
 import RichTextViewer, { tiptapToText } from "@/components/RichTextViewer";
@@ -304,9 +305,8 @@ export default function TestResults({ testId, title, token, gradeFirst = false, 
   const copyLink = async (a: Attempt) => {
     const base = (localStorage.getItem("qb_base_url") || window.location.origin).replace(/\/$/, "");
     const link = `${base}/take/${token}?resume=${a.id}`;
-    // Copying needs https or localhost; on the school network show it instead
-    try { await navigator.clipboard.writeText(link); toast(tr("Link copied: open it on their other device")); }
-    catch { window.prompt(tr("Open this address on their other device:"), link); }
+    if (await copyText(link)) toast(tr("Link copied: open it on their other device"));
+    else window.prompt(tr("Open this address on their other device:"), link);
   };
 
   const load = useCallback(async () => {

@@ -6,6 +6,7 @@ import QRCode from "qrcode";
 import { api } from "@/lib/api";
 import { useToast } from "@/components/Toast";
 import { plural } from "@/lib/questionTypes";
+import { copyText } from "@/lib/copy";
 import { tr } from "@/lib/i18n";
 
 /*
@@ -36,7 +37,10 @@ export function CopyButton({ text, label = tr("Copy"), className = "" }: { text:
   const [copied, setCopied] = useState(false);
   return (
     <button
-      onClick={() => { navigator.clipboard.writeText(text); setCopied(true); setTimeout(() => setCopied(false), 1800); }}
+      onClick={async () => {
+        if (!(await copyText(text))) { window.prompt(tr("Copy it from here:"), text); return; }
+        setCopied(true); setTimeout(() => setCopied(false), 1800);
+      }}
       className={`text-xs px-3 py-1.5 rounded-lg font-semibold transition shrink-0 ${copied ? "bg-green-100 text-green-700" : "bg-gray-100 text-gray-700 hover:bg-gray-200"} ${className}`}
     >
       {copied ? tr("✓ Copied") : label}

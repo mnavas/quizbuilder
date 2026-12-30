@@ -30,6 +30,7 @@ from app.grading import finish_overdue, hand_in
 from app.models.core import (
     AccessCode, Answer, Question, Session, SessionQuestion, Student, Test, TestBlock, User,
 )
+from app.options import can_shuffle
 from app.scoring import SCALE, is_graded, score_answer
 
 router = APIRouter()
@@ -177,14 +178,27 @@ def _shuffled_options(q: Question, test: Test, session_id: str):
     """Options as this session sees them: shuffled per session (seeded, so a resume
     shows the same order) when the test randomizes options."""
     options = q.options_json
-    if test.randomize_options and q.type != SCALE and isinstance(options, list) and options:
+    if test.randomize_options and isinstance(options, list) and can_shuffle(q):
         options = list(options)
         random.Random(f"{session_id}:{q.id}").shuffle(options)
     return options
 
 
-def _taker_question_count(test: Test) -> int:
+async def _draws_questions(test: Test, db: AsyncSession) -> bool:
+    """A random selection takes whole sections, which keeps a text with its questions.
+    With a single section of loose questions there is only one sensible meaning:
+    that many questions."""
+    if not test.draw_count or len(test.blocks) != 1:
+        return False
+    ids = [bq.question_id for bq in test.blocks[0].block_questions]
+    return (await db.execute(select(Question.id).where(
+        Question.id.in_(ids), Question.type.in_(("passage", "divider", "audio_prompt", "video_prompt"))).limit(1))).first() is None
+
+
+def _taker_question_count(test: Test, by_question: bool) -> int:
     blocks = sorted(test.blocks, key=lambda b: b.order)
+    if by_question:
+        return min(test.draw_count or 0, len(blocks[0].block_questions))
     if test.draw_count and test.draw_count < len(blocks):
         # Blocks are drawn whole; report the typical count (average block size × draws).
         sizes = [len(b.block_questions) for b in blocks]
@@ -192,14 +206,18 @@ def _taker_question_count(test: Test) -> int:
     return sum(len(b.block_questions) for b in blocks)
 
 
-def _resolve_questions(test: Test, randomize: bool, session_id: str | None = None) -> list[str]:
+def _resolve_questions(test: Test, randomize: bool, session_id: str, by_question: bool) -> list[str]:
     """Return ordered list of question IDs for this session.
 
-    If test.draw_count is set, draw that many BLOCKS randomly (seeded by session_id).
+    With by_question (see _draws_questions), draw_count is a number of questions.
+    Otherwise, if test.draw_count is set, draw that many BLOCKS randomly (seeded by session_id).
     All questions within each drawn block are included, preserving relative block order.
     This keeps contextually linked content (e.g. audio + spelling question) together.
     """
     blocks = sorted(test.blocks, key=lambda b: b.order)
+    if by_question:
+        ids = [bq.question_id for bq in sorted(blocks[0].block_questions, key=lambda x: x.order)]
+        return random.Random(session_id).sample(ids, min(test.draw_count or 0, len(ids)))
 
     if test.draw_count and test.draw_count < len(blocks):
         rng = random.Random(session_id)
@@ -280,7 +298,7 @@ async def test_info(link_token: str, db: AsyncSession = Depends(get_db)):
     return TestInfoOut(
         title=test.title,
         description=test.description,
-        question_count=_taker_question_count(test),
+        question_count=_taker_question_count(test, await _draws_questions(test, db)),
         time_limit_minutes=test.time_limit_minutes,
         access=test.access,
         allow_multiple_attempts=test.allow_multiple_attempts,
@@ -421,7 +439,7 @@ async def start_session(
     await db.flush()
 
     # The session id seeds the draw, so it can be repeated
-    q_ids = _resolve_questions(test, test.randomize_questions, session.id)
+    q_ids = _resolve_questions(test, test.randomize_questions, session.id, await _draws_questions(test, db))
     if not q_ids:
         raise HTTPException(status_code=400, detail="This test has no questions")
     db.add_all([SessionQuestion(session_id=session.id, question_id=q, order=i) for i, q in enumerate(q_ids)])

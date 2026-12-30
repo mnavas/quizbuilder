@@ -96,6 +96,7 @@ function TestRow({ t, i, onOpen, onPreview, onClone, onExport, onDelete }: {
         <p className="font-display font-semibold text-[17px] text-gray-900 truncate group-hover:text-amber-800 transition">{t.title}</p>
         <p className="text-xs text-gray-500 mt-0.5">
           {qCount === 0 ? <span className="text-amber-700">{tr("No questions yet")}</span>
+            : t.draw_count && t.blocks.length === 1 ? (t.draw_count < qCount ? tr("{0} from {1}", plural(t.draw_count, "random question"), plural(qCount, "question")) : plural(qCount, "question"))
             : t.draw_count ? tr("{0} from {1}", plural(t.draw_count, "random section"), plural(t.blocks.length, "section"))
             : plural(qCount, "question")}
         </p>

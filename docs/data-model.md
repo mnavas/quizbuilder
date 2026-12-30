@@ -113,7 +113,7 @@ A published assessment.
 | `show_correct_answers` | string | `never` \| `at_end` \| `per_question` \| `after_review` |
 | `passing_score_pct` | int | Null = no pass/fail threshold |
 | `multiple_select_scoring` | string | `all_or_nothing` \| `partial` |
-| `draw_count` | int | If set, randomly draw this many **blocks** per session |
+| `draw_count` | int | If set, randomly draw this many **blocks** per session. In a test with a single block of loose questions, this many **questions** |
 | `link_token` | string | Generated on publish; included in the shareable taker URL |
 | `published_at` | timestamp | Null = draft (not accessible to takers) |
 | `deleted_at` | timestamp | Soft delete |

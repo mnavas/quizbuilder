@@ -20,7 +20,6 @@ typed on it.
 
 import hashlib
 import random
-import re
 import secrets
 import uuid
 from datetime import datetime, timedelta, timezone
@@ -47,6 +46,7 @@ from app.models.core import (
     Answer, PaperSheet, Question, SchoolClass, Session, SessionQuestion, Student, Test, TestBlock,
     TestBlockQuestion, User,
 )
+from app.options import can_shuffle
 from app.routers.classes import class_students, get_class
 
 router = APIRouter()
@@ -55,10 +55,6 @@ staff = require_role("admin", "manager")
 CODE_CHARS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
 BUBBLE_TYPES = {"multiple_choice", "multiple_select", "true_false", "scale"}
 WRITTEN_TYPES = {"short_text", "long_text"}
-# "All of the above" stops making sense when the answers are shuffled
-FIXED_ORDER = re.compile(
-    r"\b(all|none|both|neither) (of )?(the )?(above|these|them)|\b(todas|todos|ninguna|ninguno|ambas|ambos)\b"
-    r"|\b(las|los) (dos|tres) anteriores\b|\b[a-e] (and|y|e) [a-e]\b", re.I)
 MAX_PHOTO = 20 * 1024 * 1024
 
 
@@ -166,24 +162,12 @@ async def _load_test(test_id: str, tenant_id: str, db: AsyncSession) -> Test:
 
 # ── Printing ──────────────────────────────────────────────────────────────────
 
-def _text(node) -> str:
-    if isinstance(node, dict):
-        return node.get("text", "") + " ".join(_text(c) for c in node.get("content") or [])
-    return ""
-
-
 def _option_ids(q: Question) -> list[str]:
     if q.type == "true_false":
         return ["true", "false"]
     if q.type in BUBBLE_TYPES and isinstance(q.options_json, list) and len(q.options_json) <= omr.MAX_OPTIONS:
         return [str(o["id"]) for o in q.options_json]
     return []
-
-
-def _moves(q: Question, ids: list[str]) -> bool:
-    """Whether the answers of this question can change places."""
-    return (len(ids) > 1 and q.type not in ("true_false", "scale")
-            and not any(FIXED_ORDER.search(_text(o.get("content_json"))) for o in q.options_json or []))
 
 
 def _items(test: Test, version: int, seed: str, shuffle_options: bool) -> list[dict]:
@@ -198,7 +182,7 @@ def _items(test: Test, version: int, seed: str, shuffle_options: bool) -> list[d
             rng.shuffle(qs)
         for q in qs:
             ids = _option_ids(q)
-            if version and shuffle_options and _moves(q, ids):
+            if version and shuffle_options and len(ids) > 1 and can_shuffle(q):
                 rng.shuffle(ids)
             if q.type in BUBBLE_TYPES | WRITTEN_TYPES:
                 n += 1
@@ -220,7 +204,7 @@ def _look_alike(test: Test, count: int) -> list[list[dict]]:
     questions = {bq.question_id: bq.question for b in test.blocks for bq in b.block_questions}
     for row in zip(*versions):
         q, ids = questions[row[0]["q"]], row[0]["o"]
-        if not _moves(q, ids):
+        if len(ids) < 2 or not can_shuffle(q):
             continue
         right = _right(q)
         used: dict[tuple, int] = {}

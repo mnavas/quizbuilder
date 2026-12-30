@@ -1046,6 +1046,9 @@ export default function TestForm({ testId }: { testId?: string }) {
   const playable = blocks.reduce((n, b) => n + b.questions.filter((q) => ["multiple_choice", "true_false"].includes(q.data.type)).length, 0);
   const simple = blocks.length === 1 && !blocks[0].title && !blocks[0].context_json;
   const published = !!meta.published_at;
+  // A random selection takes whole sections; with a single section of loose questions, it takes questions
+  const drawQuestions = blocks.length === 1 && answerable === total && total > 1;
+  const drawMax = drawQuestions ? total : blocks.length;
   const drawCount = settings.draw_count === "" ? 0 : Number(settings.draw_count);
   // Each question's number, sections and passages not counted
   const numbers = new Map<string, number>();
@@ -1413,13 +1416,13 @@ export default function TestForm({ testId }: { testId?: string }) {
             <div>
               <Toggle
                 checked={drawCount > 0}
-                onChange={(v) => setField("draw_count", v ? Math.max(1, Math.min(blocks.length - 1, 1)) : "")}
+                onChange={(v) => setField("draw_count", v ? (drawQuestions ? Math.min(10, total - 1) : 1) : "")}
                 label={tr("Give each person a random selection")}
-                hint={blocks.length > 1 ? tr("Pick some of the {0} sections at random for every person", blocks.length) : tr("Split your questions into two or more sections to use this")}
+                hint={blocks.length > 1 ? tr("Pick some of the {0} sections at random for every person", blocks.length) : drawQuestions ? tr("Pick some of the {0} questions at random for every person", total) : tr("Split your questions into two or more sections to use this")}
               />
               {drawCount > 0 && (
                 <p className="flex items-center gap-2 text-sm text-gray-600 ml-12 mt-1">
-                  <input type="number" min={1} max={blocks.length} value={settings.draw_count} onChange={(e) => setField("draw_count", e.target.value)} className="input w-20 text-center" />{tr("of {0} each", plural(blocks.length, "section"))}{drawCount > blocks.length && <span className="text-red-600 font-medium">{tr("— there are only {0}", blocks.length)}</span>}
+                  <input type="number" min={1} max={drawMax} value={settings.draw_count} onChange={(e) => setField("draw_count", e.target.value)} className="input w-20 text-center" />{tr("of {0} each", plural(drawMax, drawQuestions ? "question" : "section"))}{drawCount > drawMax && <span className="text-red-600 font-medium">{tr("— there are only {0}", drawMax)}</span>}
                 </p>
               )}
             </div>

@@ -7,6 +7,7 @@ import QRCode from "qrcode";
 import { api } from "@/lib/api";
 import RichTextViewer from "@/components/RichTextViewer";
 import { plural } from "@/lib/questionTypes";
+import { copyText } from "@/lib/copy";
 import { locale, tr } from "@/lib/i18n";
 
 function QrModal({ url, onClose }: { url: string; onClose: () => void }) {
@@ -15,7 +16,10 @@ function QrModal({ url, onClose }: { url: string; onClose: () => void }) {
   useEffect(() => {
     QRCode.toDataURL(url, { width: 280, margin: 2, color: { dark: "#111827", light: "#ffffff" } }).then(setDataUrl);
   }, [url]);
-  function copy() { navigator.clipboard.writeText(url); setCopied(true); setTimeout(() => setCopied(false), 2000); }
+  async function copy() {
+    if (!(await copyText(url))) { window.prompt(tr("Copy it from here:"), url); return; }
+    setCopied(true); setTimeout(() => setCopied(false), 2000);
+  }
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4" onClick={onClose}>
       <div className="bg-white rounded-2xl p-6 shadow-xl max-w-xs w-full text-center" onClick={(e) => e.stopPropagation()}>
