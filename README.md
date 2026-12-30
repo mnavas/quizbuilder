@@ -2,16 +2,18 @@
 
 **Questions for anything: practise, play, test, ask.** Write the questions once and use them on phones, on the big screen or on paper. Free, on your own computer, in English and Spanish.
 
+**[▶ Try it now in your browser](https://mnavas.github.io/quizbuilder-page/play/)**: play a trivia night on the TV, practise, ask, print, or paste your own questions. Nothing to install and no account. Install the full version when you want every phone to answer.
+
 | | |
 |---|---|
-| **Study for an exam** | University admission, GRE, SAT, a driving licence, a language. Your own question bank, with each answer explained, on screen or offline on your phone. |
-| **Courses and seminars** | See in a minute whether the room followed you, give the final test, and ask how it went. |
-| **Companies** | Inductions, safety, product knowledge, skills tests for hiring, and live quizzes at team meetings without a subscription. |
-| **360 reviews and surveys** | Questions with no right or wrong answer, added up by area. Names are optional. |
-| **Trivia night** | The TV shows the question, every phone is a buzzer. At home, in a bar or at a wedding. |
-| **Psychologists and interviewers** | Your questionnaire on their phone, on paper read from a photo, or filled in by you as you talk. |
-| **Teachers** | Games, spelling bees with sound, random questions each time, practice at home. And paper tests graded with your phone. |
-| **Clubs, churches, libraries, NGOs, researchers** | Olympiads, youth groups, field questionnaires where there is no signal. |
+| [**Study for an exam**](https://mnavas.github.io/quizbuilder-page/for/exam-practice.html) | University admission, GRE, SAT, a driving licence, a language. Your own question bank, with each answer explained, on screen or offline on your phone. |
+| [**Courses and seminars**](https://mnavas.github.io/quizbuilder-page/for/courses-and-seminars.html) | See in a minute whether the room followed you, give the final test, and ask how it went. |
+| [**Companies**](https://mnavas.github.io/quizbuilder-page/for/staff-training.html) | Inductions, safety, product knowledge, skills tests for hiring, and live quizzes at team meetings without a subscription. |
+| [**360 reviews and surveys**](https://mnavas.github.io/quizbuilder-page/for/360-feedback.html) | Questions with no right or wrong answer, added up by area. Names are optional. |
+| [**Trivia night**](https://mnavas.github.io/quizbuilder-page/for/trivia-night.html) | The TV shows the question, every phone is a buzzer. At home, in a bar or at a wedding. |
+| [**Psychologists and interviewers**](https://mnavas.github.io/quizbuilder-page/for/questionnaires.html) | Your questionnaire on their phone, on paper read from a photo, or filled in by you as you talk. |
+| [**Teachers**](https://mnavas.github.io/quizbuilder-page/for/teachers.html) | Games, spelling bees with sound, random questions each time, practice at home. And paper tests graded with your phone. |
+| [**Clubs, churches, libraries, NGOs, researchers**](https://mnavas.github.io/quizbuilder-page/for/surveys-and-field-work.html) | Olympiads, youth groups, field questionnaires where there is no signal. |
 
 **Start from an example:** trivia night, exam practice, course feedback, safety induction, 360 review, team survey and a party game are inside, under **Tests → Examples**.
 
@@ -19,7 +21,7 @@ It runs on your own computer, for as many people and tests as you like, and work
 
 *En español:* preguntas para todo: practicar para un examen, jugar trivia en casa, tomar pruebas en un curso o en la empresa, hacer encuestas y evaluaciones 360. En teléfonos, en la pantalla grande o en papel.
 
-**[Website](https://mnavas.github.io/quizbuilder-page)** · [Installation guide](https://mnavas.github.io/quizbuilder-page/pages/install.html) · [How to import questions](https://mnavas.github.io/quizbuilder-page/pages/examples.html)
+**[Website](https://mnavas.github.io/quizbuilder-page/)** · [En español](https://mnavas.github.io/quizbuilder-page/es/) · Coming from [Kahoot](https://mnavas.github.io/quizbuilder-page/for/kahoot-alternative.html)? · [Installation guide](https://mnavas.github.io/quizbuilder-page/pages/install.html) · [How to import questions](https://mnavas.github.io/quizbuilder-page/pages/examples.html)
 
 | A live game on the big screen | Answering on a phone or computer |
 |---|---|

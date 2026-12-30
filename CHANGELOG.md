@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.6.1 — 2026-12-30
+
+### Use it without installing
+- The website now has a [version that works in the browser](https://mnavas.github.io/quizbuilder-page/play/): practise, play in teams on the TV, pass a tablet around, print, or send a quiz as a link. What you write stays in that browser. "Save as a file" there opens here with **Tests → Import**.
+- A page for each kind of use, in English and Spanish.
+
+### Fixed
+- Pasting questions: **(T)** at the end of a sentence is now a true or false question, as the example on the screen says. It came in as an essay; only (True), (F), (V) and the like worked.
+
 ## 0.6.0 — 2026-12-30
 
 QuizBuilder is for anything made of questions, not only for grading a class. This version adds what was missing for that.

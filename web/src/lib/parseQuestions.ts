@@ -21,6 +21,7 @@ const OPTION = /^\s*(\*?)\s*\(?([a-hA-H])\s*[.)\]\-]\s*(\*?)\s*(.+?)\s*$/;
 const ANSWER = /^\s*(?:answers?|respuestas?|resp|r|clave|correctas?)\s*[:=]\s*(.+?)\s*$/i;
 const TRUE = /^(v|verdadero|true|t|cierto)$/i, FALSE = /^(f|falso|false)$/i;
 const TF_END = /\s*[([]\s*(v|f|verdadero|falso|true|false)\s*[)\]]\s*$/i;
+const T_END = /\s*[([]\s*(T)\s*[)\]]\s*$/; // capital only: "at time (t)" is not an answer
 
 export function parseQuestions(text: string): Parsed[] {
   const lines = text.replace(/\r/g, "").replace(/\u00a0/g, " ").split("\n");
@@ -68,8 +69,8 @@ export function parseQuestions(text: string): Parsed[] {
       else out.push({ type: right.length > 1 ? "multiple_select" : "multiple_choice", prompt: q, options, correct: right, answer: "", missing: !right.length });
       continue;
     }
-    const end = q.match(TF_END);
-    if (end) { answer = answer || end[1]; q = q.replace(TF_END, ""); }
+    const end = q.match(TF_END) || q.match(T_END);
+    if (end) { answer = answer || end[1]; q = q.slice(0, end.index).trim(); }
     if (TRUE.test(answer) || FALSE.test(answer)) out.push({ type: "true_false", prompt: q, options: [], correct: [], answer: TRUE.test(answer) ? "true" : "false", missing: false });
     else if (answer) out.push({ type: "short_text", prompt: q, options: [], correct: [], answer, missing: false });
     else out.push({ type: "long_text", prompt: q, options: [], correct: [], answer: "", missing: false });
