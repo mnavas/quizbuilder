@@ -434,12 +434,14 @@ async def list_tests(
             )
 
         sheet_rows = await db.execute(
-            select(PaperSheet.test_id, func.count(), func.count().filter(PaperSheet.state == "graded"))
+            select(PaperSheet.test_id, func.count(), func.count().filter(PaperSheet.state == "graded"),
+                   func.count().filter(PaperSheet.master))
             .where(PaperSheet.test_id.in_([t.id for t in tests]))
             .group_by(PaperSheet.test_id)
         )
-        for test_id, n, graded in sheet_rows.all():
-            stats.setdefault(test_id, {}).update(paper_count=n, paper_graded_count=graded)
+        for test_id, n, graded, masters in sheet_rows.all():
+            # Pages to photocopy aren't anybody's sheet, but they do mean the test is in use
+            stats.setdefault(test_id, {}).update(paper_count=n - masters or n, paper_graded_count=graded)
 
     out = []
     for t in tests:

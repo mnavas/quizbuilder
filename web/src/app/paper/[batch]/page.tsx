@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { useParams } from "next/navigation";
 import { api } from "@/lib/api";
 import AnswerSheet, { type Item, type Layout } from "@/components/AnswerSheet";
@@ -10,7 +10,7 @@ import { tr } from "@/lib/i18n";
 
 type Q = { type: string; prompt_json: any; options_json: any; correct_answer: any; points: number };
 type Batch = {
-  title: string; description: string | null; test_id: string; class_name: string | null; layout: Layout;
+  title: string; description: string | null; test_id: string; class_name: string | null; look_alike: boolean; photocopy: boolean; layout: Layout;
   versions: Record<string, Item[]>; questions: Record<string, Q>;
   blocks: Record<string, { id: string; title: string | null; context_json: any }>;
   sheets: { code: string; name: string | null; version: string }[];
@@ -33,16 +33,17 @@ function Options({ item, q }: { item: Item; q: Q }) {
 }
 
 /** One question paper: a version, for one student or to photocopy. */
-function QuestionPaper({ b, version, name }: { b: Batch; version: string; name: string | null }) {
+function QuestionPaper({ b, version, name, alike, code, under }: { b: Batch; version: string; name: string | null; alike?: boolean; code?: string; under?: ReactNode }) {
   let block = "";
   return (
-    <article className="paper-page paper-flow text-black">
-      <header className="flex justify-between items-start border-b-2 border-black pb-2 mb-4">
+    <article className={`paper-page paper-flow text-black ${alike ? "paper-set" : ""}`}>
+      {under && <div className="border-b border-dashed border-gray-400 mb-[5mm] pb-[4mm]">{under}</div>}
+      {under ? b.description && <p className="text-[9.5pt] whitespace-pre-line mb-3">{b.description}</p> : <header className="flex justify-between items-start border-b-2 border-black pb-2 mb-4">
         <div><h1 className="font-display text-[17pt] font-bold leading-tight">{b.title}</h1>
           {b.description && <p className="text-[9.5pt] whitespace-pre-line mt-0.5">{b.description}</p>}
           <p className="text-[10.5pt] mt-2">{tr("Name")}: {name ? <strong>{name}</strong> : "_".repeat(46)}</p></div>
-        <div className="text-right text-[9.5pt] shrink-0 pl-4">{b.class_name}<p className="font-display text-[20pt] font-bold leading-none mt-1">{version}</p></div>
-      </header>
+        <div className="text-right text-[9.5pt] shrink-0 pl-4">{b.class_name}{alike ? code && <p className="font-mono mt-1">{code}</p> : <p className="font-display text-[20pt] font-bold leading-none mt-1">{version}</p>}</div>
+      </header>}
       {b.versions[version].map((it) => {
         const q = b.questions[it.q], bl = b.blocks[it.q];
         if (!q) return null;
@@ -92,6 +93,7 @@ export default function PrintPage() {
   const [sheets, setSheets] = useState(true);
   const [papers, setPapers] = useState<"version" | "student" | "none">("version");
   const [answers, setAnswers] = useState(false);
+  const [blankPage, setBlankPage] = useState(false);
   useEffect(() => { api.get(`/paper/batches/${batch}`).then((r) => { setB(r.data); document.title = r.data.title; }).catch(() => setError(true)); }, [batch]);
   if (error) return <p className="p-10 text-center">{tr("These pages don't exist any more. Prepare them again from the test.")}</p>;
   if (!b) return <p className="p-10 text-center text-gray-500">{tr("Preparing…")}</p>;
@@ -100,35 +102,57 @@ export default function PrintPage() {
   const bubbles = b.layout.items.length > 0;
   const perPage = b.layout.height <= 134 ? 2 : 1;
   const pages = Array.from({ length: Math.ceil(b.sheets.length / perPage) }, (_, i) => b.sheets.slice(i * perPage, i * perPage + perPage));
+  // Everybody's pages look the same: each sheet comes out with its own questions, and nothing says which version it is
+  const alike = b.look_alike;
+  const copy = b.photocopy;       // one exam of each version, to photocopy
+  const still = alike && versions.length > 1 ? b.versions[versions[0]].filter((it) => it.o.length > 1 && it.type !== "scale" && versions.every((v) => b.versions[v].find((x) => x.q === it.q)?.o.join() === it.o.join())).map((it) => it.n) : [];
+  // A question whose answers are in a different order in every version tells them apart, for the answer key
+  const telling = copy ? b.versions[versions[0]].find((it) => new Set(versions.map((v) => b.versions[v].find((x) => x.q === it.q)?.o.join())).size === versions.length && versions.length > 1) : undefined;
+  const sheetOf = (s: Batch["sheets"][number]) => <AnswerSheet layout={b.layout} items={b.versions[s.version]} code={s.code} name={s.name} version={alike ? null : s.version} title={b.title} className={b.class_name} hideCode={copy} />;
   const copies = (v: string) => b.sheets.filter((s) => s.version === v).length;
 
   return (
     <div className="bg-gray-200 min-h-screen print:bg-white">
       <div className="print:hidden sticky top-0 z-10 bg-white border-b border-gray-200 px-6 py-3 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
         <strong className="font-display text-base">{b.title}{b.class_name && ` · ${b.class_name}`}</strong>
+        {alike ? <>
+          <span>{copy ? tr("One exam of each version, to photocopy: {0}", versions.length) : plural(b.sheets.length, "exam")}</span>
+          <label className="flex items-center gap-2"><input type="checkbox" checked={blankPage} onChange={(e) => setBlankPage(e.target.checked)} />{tr("Blank page after each exam")}</label>
+        </> : <>
         {bubbles && <label className="flex items-center gap-2"><input type="checkbox" checked={sheets} onChange={(e) => setSheets(e.target.checked)} />{plural(b.sheets.length, "answer sheet")}</label>}
         <label className="flex items-center gap-2">{tr("Question papers")}
           <select value={papers} onChange={(e) => setPapers(e.target.value as any)} className="input !py-1">
             <option value="version">{tr("One of each version, to photocopy")}</option><option value="student">{tr("One for each person")}</option><option value="none">{tr("Don't print them")}</option>
           </select></label>
+        </>}
         <label className="flex items-center gap-2"><input type="checkbox" checked={answers} onChange={(e) => setAnswers(e.target.checked)} />{tr("Answer key, for you")}</label>
         <button onClick={() => window.print()} className="btn-primary ml-auto">{tr("Print")}</button>
         <p className="w-full text-xs text-gray-500">
-          {papers === "version" && tr("Photocopies you need: {0}.", versions.map((v) => `${v} × ${copies(v)}`).join(", "))} {bubbles && tr("Print the answer sheets themselves; don't photocopy them. Each one belongs to one person.")} {tr("Use A4 or Letter paper.")}
+          {copy ? <>{tr("Photocopy the whole pile at once with the copier on “sorted” or “collated”: the versions come out one after another, so neighbours get different ones. Staple each exam. Keep the answer key away from the copier.")}{" "}
+            {still.length > 0 && <strong className="text-amber-800">{tr("In these questions the answers stay in the same place for everybody: {0}.", still.join(", "))} </strong>}</>
+          : alike ? <>{tr("Each person's answer sheet and questions come out together: staple them, then hand them out from the top or mix them. Don't photocopy them. Every code is different and says nothing about the answers.")} {still.length > 0 && <strong className="text-amber-800">{tr("In these questions the answers stay in the same place for everybody: {0}.", still.join(", "))} </strong>}</> : <>
+          {papers === "version" && tr("Photocopies you need: {0}.", versions.map((v) => `${v} × ${copies(v)}`).join(", "))} {bubbles && tr("Print the answer sheets themselves; don't photocopy them. Each one belongs to one person.")} </>}{alike && tr("Printing on both sides? If each exam has an odd number of pages, add the blank page so the next one starts on its own sheet.")} {tr("Use A4 or Letter paper.")}
         </p>
       </div>
 
-      {sheets && bubbles && pages.map((p, i) => (
+      {alike && b.sheets.map((s) => (
+        <div key={s.code}>
+          {bubbles && perPage === 1 && <div className="paper-page paper-set">{sheetOf(s)}</div>}
+          <QuestionPaper b={b} version={s.version} name={s.name} alike code={copy ? undefined : s.code} under={bubbles && perPage === 2 ? sheetOf(s) : undefined} />
+          {blankPage && <div className="paper-page paper-set !min-h-0" aria-hidden>&nbsp;</div>}
+        </div>
+      ))}
+      {!alike && sheets && bubbles && pages.map((p, i) => (
         <div key={i} className="paper-page">
           {p.map((s, j) => (
             <div key={s.code} className={j ? "border-t border-dashed border-gray-400 mt-[6mm] pt-[6mm]" : ""}>
-              <AnswerSheet layout={b.layout} items={b.versions[s.version]} code={s.code} name={s.name} version={s.version} title={b.title} className={b.class_name} />
+              {sheetOf(s)}
             </div>
           ))}
         </div>
       ))}
-      {papers === "version" && versions.map((v) => <QuestionPaper key={v} b={b} version={v} name={null} />)}
-      {papers === "student" && b.sheets.map((s) => <QuestionPaper key={s.code} b={b} version={s.version} name={s.name} />)}
+      {!alike && papers === "version" && versions.map((v) => <QuestionPaper key={v} b={b} version={v} name={null} />)}
+      {!alike && papers === "student" && b.sheets.map((s) => <QuestionPaper key={s.code} b={b} version={s.version} name={s.name} />)}
       {answers && (
         <div className="paper-page text-black">
           <h1 className="font-display text-[17pt] font-bold mb-4">{b.title}: {tr("answer key")}</h1>
@@ -138,6 +162,20 @@ export default function PrintPage() {
                 <ol className="text-[10.5pt] space-y-0.5">{b.versions[v].filter((i) => i.n && b.questions[i.q]).map((i) => <li key={i.q}><span className="inline-block w-8 text-gray-600">{i.n}.</span><strong>{keyOf(i, b.questions[i.q])}</strong></li>)}</ol></div>
             ))}
           </div>
+          {copy && <>
+            <h2 className="font-display text-[13pt] font-bold mt-6 mb-2">{tr("If the square code can't be read")}</h2>
+            <p className="text-[9.5pt] mb-2">{telling ? tr("Look at the answers of question {0} to know which version it is, and type its letters on the phone.", telling.n) : tr("Type these letters on the phone.")}</p>
+            <ul className="text-[9.5pt] space-y-1">{b.sheets.map((s) => {
+              const it = telling && b.versions[s.version].find((x) => x.q === telling.q);
+              const all: any[] = it ? b.questions[it.q].options_json : [];
+              return <li key={s.code}><strong className="inline-block w-5">{s.version}</strong><span className="font-mono mr-3">{s.code}</span>{it?.o.map((id, i) => `${"ABCDE"[i]} ${tiptapToText(all.find((o) => String(o.id) === id)?.content_json).slice(0, 24)}`).join(" · ")}</li>;
+            })}</ul>
+          </>}
+          {alike && !copy && <>
+            <h2 className="font-display text-[13pt] font-bold mt-6 mb-2">{tr("Which one each person has")}</h2>
+            <p className="text-[9.5pt] mb-2">{tr("Only for you. The phone knows it by itself.")}</p>
+            <ol className="columns-3 text-[9.5pt]">{b.sheets.map((s) => <li key={s.code} className="break-inside-avoid"><strong className="inline-block w-5">{s.version}</strong>{s.name ?? <span className="font-mono">{s.code}</span>}</li>)}</ol>
+          </>}
         </div>
       )}
     </div>

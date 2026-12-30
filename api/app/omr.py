@@ -206,3 +206,25 @@ def read_sheet(photo: Photo, options: list[int], multi: list[bool]) -> tuple[lis
             state = "ok" if filled else "blank"
         out.append({"marks": filled, "state": state, "dark": [round(v, 2) for v in rel]})
     return out, flat
+
+
+def same_page(a: np.ndarray, b: np.ndarray) -> bool:
+    """Whether two straightened photos show the same handwritten name, so probably the
+    same piece of paper. Only a hint for a person: two empty name lines also match."""
+    def ink(flat: np.ndarray, slack: int) -> np.ndarray:
+        g = cv2.cvtColor(flat, cv2.COLOR_BGR2GRAY)[int(9.5 * PX) - slack:int(15 * PX) + slack,
+                                                   int(27.5 * PX) - slack:int(137 * PX) + slack]
+        paper = cv2.GaussianBlur(cv2.morphologyEx(g, cv2.MORPH_CLOSE, np.ones((41, 41), np.uint8)), (31, 31), 0)
+        dark = np.clip(1 - g.astype(np.float32) / np.maximum(paper, 1), 0, 1)
+        return np.where(dark > 0.25, dark, 0).astype(np.float32)
+    x, y = ink(a, PX), ink(b, 0)
+    enough = 0.004
+    if (y > 0).mean() < enough:
+        return bool((ink(a, 0) > 0).mean() < enough)
+    # Only where b has writing: long empty stretches would count as alike
+    cols = np.flatnonzero((y > 0).any(0))
+    x, y = x[:, cols[0]:cols[-1] + 1 + 2 * PX], y[:, cols[0]:cols[-1] + 1]
+    if (x > 0).mean() < enough:
+        return False
+    x, y = cv2.GaussianBlur(x, (0, 0), 1.5), cv2.GaussianBlur(y, (0, 0), 1.5)
+    return float(cv2.matchTemplate(x, y, cv2.TM_CCOEFF_NORMED).max()) > 0.85

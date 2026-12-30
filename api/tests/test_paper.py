@@ -247,3 +247,132 @@ async def test_class_codes_know_the_student(client, admin_token):
     assert (await client.post(take, json={"access_code": ana})).status_code == 403
     book = (await client.get(f"{API}/classes/{c['id']}/grades", headers=h)).json()
     assert [list(v.values())[0]["score_pct"] for v in book["grades"].values()] == [100]
+
+
+# ── Versions nobody can tell apart ───────────────────────────────────────────
+
+@pytest.mark.asyncio
+async def test_look_alike_versions_and_blank_names(client, admin_token, tmp_path, monkeypatch):
+    from app.config import settings
+    monkeypatch.setattr(settings, "media_root", str(tmp_path))
+    h = auth(admin_token)
+    c = (await client.post(f"{API}/classes", headers=h, json={"name": "10mo"})).json()
+    c = (await client.post(f"{API}/classes/{c['id']}/students", headers=h, json={"names": "Ana\nLuis\nEva"})).json()
+    ana, luis, eva = c["students"]
+    qs = [mc("B") | {"prompt": f"p{i}", "options": ["uno", "dos", "tres", "cuatro"]} for i in range(8)] + [
+        {"type": "true_false", "prompt": "tf", "correct_answer": "true"},
+        {"type": "multiple_select", "prompt": "ms", "options": ["a", "b", "c", "d"], "correct_answer": ["a", "c"]},
+        {"type": "multiple_choice", "prompt": "fija", "options": ["x", "y", "Todas las anteriores"], "correct_answer": "x"}]
+    t = await make(client, admin_token, qs)
+    p = (await client.post(f"{API}/paper/tests/{t['id']}/print", headers=h, json={
+        "class_id": c["id"], "blank_names": True, "copies": 42, "versions": 4, "look_alike": True})).json()
+    b = (await client.get(f"{API}/paper/batches/{p['batch_id']}", headers=h)).json()
+    assert b["look_alike"] and len(b["sheets"]) == 42 and not any(s["name"] for s in b["sheets"])
+    pile = [s["version"] for s in b["sheets"]]
+    assert all(x != y for x, y in zip(pile, pile[1:]))
+    assert sorted(pile.count(v) for v in "ABCD") == [10, 10, 11, 11]
+
+    vs = [b["versions"][v] for v in "ABCD"]
+    assert len({tuple(i["q"] for i in v) for v in vs}) == 1             # the same questions in the same places
+    assert len({tuple(len(i["o"]) for i in v) for v in vs}) == 1        # and answer sheets with the same shape
+
+    def right(items):
+        out = {}
+        for i, it in enumerate(items):
+            ca = b["questions"][it["q"]]["correct_answer"]
+            out[i] = sorted(it["o"].index(x) for x in (ca if isinstance(ca, list) else [ca]))
+        return out
+    keys = [right(v) for v in vs]
+    for i, it in enumerate(vs[0]):
+        q = b["questions"][it["q"]]
+        distinct = len({tuple(k[i]) for k in keys})
+        still = q["type"] == "true_false" or "Todas" in str(q["options_json"])
+        assert distinct == (1 if still else 4), q                       # a copied letter is a wrong letter
+
+    phone = {"Authorization": "Bearer " + (await client.post(f"{API}/paper/tests/{t['id']}/pass", headers=h)).json()["token"]}
+    n = [len(i["o"]) for i in vs[0]]
+
+    async def scan(s, marks):
+        return (await client.post(f"{API}/paper/scan", headers=phone, files={"file": ("a.jpg", photograph(draw(s["code"], n, marks), seed=2))})).json()
+
+    first, second = b["sheets"][:2]
+    key = {v: keys["ABCD".index(v)] for v in "ABCD"}
+    r = await scan(first, key[first["version"]])
+    assert (r["score_pct"], r["name"], r["blank_name"]) == (100, None, True)
+    assert [x["name"] for x in r["people"]] == ["Ana", "Luis", "Eva"]
+    r = (await client.put(f"{API}/paper/sheets/{first['code']}", headers=phone, json={"marks": {}, "student_id": luis["id"]})).json()
+    assert (r["name"], r["score_pct"]) == ("Luis", 100)
+    # The neighbour copies every letter: only the questions that can't move are right (2 of 11)
+    r = await scan(second, key[first["version"]])
+    assert r["score_pct"] == 18 and [x["name"] for x in r["people"]] == ["Ana", "Eva"]
+    url = f"{API}/paper/sheets/{second['code']}"
+    assert (await client.put(url, headers=phone, json={"marks": {}, "student_id": luis["id"]})).status_code == 409
+    await client.put(url, headers=phone, json={"marks": {}, "student_id": ana["id"]})
+    r = (await client.put(url, headers=phone, json={"marks": {}, "student_id": eva["id"]})).json()     # chosen by mistake: corrected
+    grades = (await client.get(f"{API}/classes/{c['id']}/grades", headers=h)).json()["grades"]
+    assert {k: v[t["id"]]["score_pct"] for k, v in grades.items()} == {luis["id"]: 100, eva["id"]: 18}
+    # Without a login the code opens nothing
+    for path in ("", "/photo"):
+        assert (await client.get(f"{API}/paper/sheets/{first['code']}{path}")).status_code == 401
+    assert (await client.get(f"{API}/paper/batches/{p['batch_id']}")).status_code == 401
+
+
+@pytest.mark.asyncio
+async def test_photocopied_versions(client, admin_token, tmp_path, monkeypatch):
+    """One page of each version, photocopied for people nobody has a list of."""
+    from app.config import settings
+    monkeypatch.setattr(settings, "media_root", str(tmp_path))
+    h = auth(admin_token)
+    t = await make(client, admin_token, [mc("B") | {"prompt": f"p{i}", "options": ["1", "2", "3", "4", "5"]} for i in range(9)])
+    p = (await client.post(f"{API}/paper/tests/{t['id']}/print", headers=h, json={"versions": 5, "photocopy": True})).json()
+    assert p["sheets"] == 5
+    b = (await client.get(f"{API}/paper/batches/{p['batch_id']}", headers=h)).json()
+    assert b["photocopy"] and [s["version"] for s in b["sheets"]] == list("ABCDE")
+    keys = {v: {i: [it["o"].index("B")] for i, it in enumerate(items)} for v, items in b["versions"].items()}
+    assert all(len({k[i][0] for k in keys.values()}) == 5 for i in range(9))
+    phone = {"Authorization": "Bearer " + (await client.post(f"{API}/paper/tests/{t['id']}/pass", headers=h)).json()["token"]}
+
+    def page(v, marks, name):
+        img = draw(b["sheets"]["ABCDE".index(v)]["code"], [5] * 9, marks)
+        cv2.putText(img, name, ((32 + 8) * S, (15 + 8) * S), cv2.FONT_HERSHEY_SCRIPT_SIMPLEX, 2, (90, 40, 20), 4, cv2.LINE_AA)
+        return img
+
+    async def scan(photo):
+        r = await client.post(f"{API}/paper/scan", headers=phone, files={"file": ("a.jpg", photo)})
+        assert r.status_code == 200, r.text
+        return r.json()
+    first = photograph(page("A", keys["A"], "Ana Mora"), seed=1)
+    a = await scan(first)
+    assert (a["score_pct"], a["number"], a["already"], a["twin"]) == (100, 1, False, None)
+    x = await scan(photograph(page("A", keys["A"], "Pedro Vega"), seed=2))       # same version, another person, also perfect
+    assert (x["score_pct"], x["number"], x["twin"]) == (100, 2, None) and x["code"] != a["code"]
+    c = await scan(photograph(page("C", keys["A"], "Copiona"), seed=3))          # copied from a neighbour with version A
+    assert (c["score_pct"], c["number"]) == (0, 3)
+    again = await scan(first)                                                    # the same file: nothing new
+    assert again["already"] and again["code"] == a["code"]
+    r = (await client.put(f"{API}/paper/sheets/{a['code']}", headers=phone, json={"marks": {}, "name": "Ana Mora"})).json()
+    assert r["name"] == "Ana Mora"
+    twice = await scan(photograph(page("A", keys["A"], "Ana Mora"), seed=5))     # another photo of the same paper
+    assert twice["number"] == 4 and twice["twin"] == "Ana Mora"
+    assert (await client.delete(f"{API}/paper/sheets/{twice['code']}", headers=phone)).status_code == 204
+    assert (await client.delete(f"{API}/paper/sheets/{b['sheets'][0]['code']}", headers=phone)).status_code == 409
+    rows = (await client.get(f"{API}/paper/tests/{t['id']}/sheets", headers=phone)).json()
+    assert sorted((x["number"], x["state"]) for x in rows if not x["master"]) == [(1, "graded"), (2, "graded"), (3, "graded")]
+    assert (await client.delete(f"{API}/paper/batches/{p['batch_id']}", headers=h)).status_code == 409
+    listed = next(x for x in (await client.get(f"{API}/tests?activity=true", headers=h)).json() if x["id"] == t["id"])
+    assert (listed["paper_count"], listed["paper_graded_count"]) == (3, 3) or listed["paper_count"] is None
+
+
+@pytest.mark.parametrize("dark", [150, 200])
+def test_reads_harsh_photocopies(dark):
+    """A photocopier turns greys into black or white and leaves specks."""
+    want = key(40, 7)
+    img = draw("K7M2PQR", [4] * 40, want)
+    gray = cv2.GaussianBlur(cv2.cvtColor(img, cv2.COLOR_BGR2GRAY), (5, 5), 0)
+    bw = np.where(gray < dark, 25, 250).astype(np.uint8)
+    bw[np.random.default_rng(3).random(bw.shape) < 0.0004] = 40
+    h, w = bw.shape
+    bw = cv2.warpAffine(bw, cv2.getRotationMatrix2D((w / 2, h / 2), 0.7, 0.97), (w, h), borderValue=250)
+    code, got = read(photograph(cv2.cvtColor(bw, cv2.COLOR_GRAY2BGR), seed=4), [4] * 40)
+    assert code == "K7M2PQR"
+    assert [r["marks"] for r in got] == [want.get(i, []) for i in range(40)]

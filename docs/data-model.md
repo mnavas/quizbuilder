@@ -210,7 +210,12 @@ One printed answer sheet.
 |---|---|
 | `code` | Seven letters, also in the sheet's QR code |
 | `batch_id`, `version` | Sheets printed together; `A`–`D` |
-| `class_id`, `student_id`, `name` | Whose it is (null on sheets with a blank name) |
+| `look_alike` | The versions differ only in where the answers are, and no page says which one it is |
+| `master`, `master_id` | A page to photocopy, and the page a photographed copy comes from. A master is never graded itself |
+| `photo_hash` | So the same photo sent twice counts once |
+| `position` | Order in the printed pile; for a photocopy, the number of the photo |
+| `class_id`, `student_id`, `name` | Whose it is |
+| `blank_name` | The person writes the name; `student_id` or `name` is filled in after the photo |
 | `items_json` | This version's questions and options, in printed order. Frozen, so later edits to the test don't change what a sheet means |
 | `state` | `printed` \| `to_check` \| `graded` |
 | `reading_json`, `image_path`, `session_id` | What was read, the photo, and the attempt it became |

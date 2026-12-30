@@ -5,27 +5,80 @@ import type { AxiosInstance } from "axios";
 import { tr } from "@/lib/i18n";
 
 export type Mark = { n: number; letters: string[]; marks: number[]; state: string; multi: boolean; x: number; y: number };
+/** What to call a sheet: its owner, the number of the photo for a photocopy, or its code. */
+export const sheetLabel = (s: { name: string | null; number: number | null; code: string }) => s.name ?? (s.number ? tr("No. {0}", s.number) : s.code);
 export type Sheet = {
   code: string; name: string | null; version: string; state: string; already: boolean; marks: Mark[];
+  blank_name: boolean; student_id: string | null; number: number | null; twin: string | null; people: { id: string; name: string }[];
   score_pct: number | null; to_grade: number; session_id: string | null; test_title: string;
 };
 
 const PX = 8, W = 42, H = 7.4;  // the straightened photo has 8 px per mm
 
+function usePhoto(http: AxiosInstance, code: string) {
+  const [photo, setPhoto] = useState("");
+  useEffect(() => {
+    let url = "";
+    http.get(`/paper/sheets/${code}/photo`, { responseType: "blob" }).then((r) => { url = URL.createObjectURL(r.data); setPhoto(url); }).catch(() => {});
+    return () => { if (url) URL.revokeObjectURL(url); };
+  }, [http, code]);
+  return photo;
+}
+
+type Who = { name: string; student_id: string | null };
+
+/** The name as it was written by hand, and who it is: from the group's list, or typed. */
+function WhoField({ sheet, photo, who, onChange }: { sheet: Sheet; photo: string; who: Who; onChange: (w: Who) => void }) {
+  const NW = 130, NH = 9;
+  return (
+    <div className="space-y-2">
+      <div className="overflow-hidden rounded-lg bg-gray-100" style={{ aspectRatio: `${NW} / ${NH}` }}>
+        {photo && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={photo} alt={tr("The name written on the sheet")} className="block max-w-none"
+            style={{ width: `${(180 / NW) * 100}%`, transform: `translate(${(-12 / 180) * 100}%, 0)`, marginTop: `${(-9.5 / NW) * 100}%` }} />
+        )}
+      </div>
+      {sheet.people.length ? (
+        <select value={who.student_id ?? ""} onChange={(e) => onChange({ name: "", student_id: e.target.value || null })} aria-label={tr("Whose sheet is it?")} className="input w-full">
+          <option value="" disabled={!!sheet.student_id}>{tr("Whose sheet is it?")}</option>
+          {sheet.people.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+        </select>
+      ) : <input value={who.name} onChange={(e) => onChange({ name: e.target.value, student_id: null })} placeholder={tr("Person's name")} aria-label={tr("Person's name")} className="input w-full" />}
+    </div>
+  );
+}
+
+/** A graded sheet with a name written by hand: say whose it is. */
+export function WhoseSheet({ http, sheet, onDone }: { http: AxiosInstance; sheet: Sheet; onDone: (s: Sheet) => void }) {
+  const photo = usePhoto(http, sheet.code);
+  const [who, setWho] = useState<Who>({ name: "", student_id: null });
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  async function save(w: Who) {
+    setBusy(true); setError("");
+    try { onDone((await http.put(`/paper/sheets/${sheet.code}`, { marks: {}, name: w.name || null, student_id: w.student_id })).data); }
+    catch (e: any) { const d = e?.response?.data?.detail; setError(typeof d === "string" ? tr(d) : tr("Could not save. Check the connection and try again.")); }
+    finally { setBusy(false); }
+  }
+  return (
+    <form className="space-y-2" onSubmit={(e) => { e.preventDefault(); save(who); }}>
+      <WhoField sheet={sheet} photo={photo} who={who} onChange={setWho} />
+      {error && <p className="text-sm text-red-700">{error}</p>}
+      <button disabled={busy || !(who.name.trim() || who.student_id)} className="btn-primary w-full">{busy ? tr("Saving…") : tr("Save the name")}</button>
+    </form>
+  );
+}
+
 /** The doubtful marks of one sheet, each next to its piece of the photo. A person decides. */
 export default function SheetReview({ http, sheet, all = false, onDone, onCancel }: {
   http: AxiosInstance; sheet: Sheet; all?: boolean; onDone: (s: Sheet) => void; onCancel?: () => void;
 }) {
-  const [photo, setPhoto] = useState("");
+  const photo = usePhoto(http, sheet.code);
   const [marks, setMarks] = useState<Record<number, number[]>>(() => Object.fromEntries(sheet.marks.filter((m) => all && m.state !== "check").map((m) => [m.n, m.marks])));
-  const [name, setName] = useState(sheet.name ?? "");
+  const [who, setWho] = useState<Who>({ name: sheet.name ?? "", student_id: sheet.student_id });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  useEffect(() => {
-    let url = "";
-    http.get(`/paper/sheets/${sheet.code}/photo`, { responseType: "blob" }).then((r) => { url = URL.createObjectURL(r.data); setPhoto(url); }).catch(() => {});
-    return () => { if (url) URL.revokeObjectURL(url); };
-  }, [http, sheet.code]);
 
   const list = sheet.marks.filter((m) => all || m.state === "check");
   const left = list.filter((m) => !(m.n in marks)).length;
@@ -36,7 +89,7 @@ export default function SheetReview({ http, sheet, all = false, onDone, onCancel
   }
   async function save() {
     setBusy(true); setError("");
-    try { onDone((await http.put(`/paper/sheets/${sheet.code}`, { marks, name: name || null })).data); }
+    try { onDone((await http.put(`/paper/sheets/${sheet.code}`, { marks, name: who.name || null, student_id: who.student_id })).data); }
     catch (e: any) { const d = e?.response?.data?.detail; setError(typeof d === "string" ? tr(d) : tr("Could not save. Check the connection and try again.")); }
     finally { setBusy(false); }
   }
@@ -44,9 +97,7 @@ export default function SheetReview({ http, sheet, all = false, onDone, onCancel
   return (
     <div className="space-y-3">
       {!all && <p className="text-sm text-gray-700">{tr("These marks aren't clear. Look at the photo and choose what the person meant.")}</p>}
-      {(!sheet.name || sheet.name.startsWith("#")) && (
-        <input value={name} onChange={(e) => setName(e.target.value)} placeholder={tr("Person's name")} aria-label={tr("Person's name")} className="input w-full" />
-      )}
+      {sheet.blank_name && <WhoField sheet={sheet} photo={photo} who={who} onChange={setWho} />}
       <div className={`grid gap-2 ${all ? "sm:grid-cols-2" : ""}`}>
         {list.map((m) => (
           <div key={m.n} className={`rounded-xl border p-2 ${m.n in marks ? "border-gray-200" : "border-amber-400 bg-amber-50"}`}>

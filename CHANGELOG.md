@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.7.0 — 2026-12-30
+
+### Several versions of a paper test, ready to photocopy
+- **Up to 5 versions that look the same**: the same questions in the same order, with the answers in other places. Nothing printed says there are versions. The right letter of a question differs between versions while there are letters left, so a copied letter is wrong.
+- **Photocopy them**: print one of each version and copy it as many times as you want, without knowing who will come. Each photo counts as one more person. If a sheet looks photographed twice, the phone asks.
+- **Or print one for each person**, with the name or blank to hand out in any order.
+- After each photo you see the name as it was written. Type it, or choose it from the group and the grade goes to the grade book.
+- Scanning the code on a sheet shows seven random letters: nothing about the version or the answers.
+- The answer sheet and the questions come out together, ready to staple. On short tests the questions start under the answer sheet. A blank page can be added after each exam, for printing on both sides.
+- The print page lists the questions whose answers can't move (true or false, "all of the above").
+
+### Fixed
+- Sheets without names came out of the printer with all the A versions first, so neighbours got the same one. They now alternate.
+
 ## 0.6.1 — 2026-12-30
 
 ### Use it without installing

@@ -119,4 +119,6 @@
   html, body { background: #fff !important; background-image: none !important; }
   .paper-page { width: 180mm; margin: 0 auto; padding: 0; box-shadow: none; min-height: 0; break-after: page; }
   .paper-page:last-child { break-after: auto; }
+  /* One exam per person: each starts on a new page */
+  .paper-set, .paper-set:last-child { break-after: page; }
 }

@@ -11,9 +11,10 @@ export type Layout = {
 };
 export type Item = { q: string; n: number; type: string; o: string[] };
 
-/** One answer sheet, drawn in millimetres from the layout the photo reader uses. */
-export default function AnswerSheet({ layout: L, items, code, name, version, title, className }: {
-  layout: Layout; items: Item[]; code: string; name: string | null; version: string; title: string; className: string | null;
+/** One answer sheet, drawn in millimetres from the layout the photo reader uses.
+ *  `version` is null when people must not know there are versions. */
+export default function AnswerSheet({ layout: L, items, code, name, version, title, className, hideCode }: {
+  layout: Layout; items: Item[]; code: string; name: string | null; version: string | null; title: string; className: string | null; hideCode?: boolean;
 }) {
   const rows = items.filter((i) => i.o.length);
   const qr = QRCode.create(`QB1:${code}`, { errorCorrectionLevel: "Q" }).modules;
@@ -31,9 +32,9 @@ export default function AnswerSheet({ layout: L, items, code, name, version, tit
     <svg viewBox={`0 0 ${L.width} ${L.height}`} style={{ width: `${L.width}mm`, height: `${L.height}mm` }} className="block" fontFamily="Inter Variable, system-ui, sans-serif">
       <path d={marks} fill="#000" shapeRendering="crispEdges" />
       <path d={code2} fill="#000" shapeRendering="crispEdges" />
-      <text x={L.qr.x + L.qr.size / 2} y={L.qr.y + L.qr.size + 3.2} fontSize="3" textAnchor="middle" fontFamily="JetBrains Mono, monospace" letterSpacing=".4">{code}</text>
+      {!hideCode && <text x={L.qr.x + L.qr.size / 2} y={L.qr.y + L.qr.size + 3.2} fontSize="3" textAnchor="middle" fontFamily="JetBrains Mono, monospace" letterSpacing=".4">{code}</text>}
       <text x="14" y="4.5" fontSize="4.2" fontWeight="700">{cut(title, 46)}</text>
-      <text x="14" y="9" fontSize="3" fill="#555">{[className, `${tr("Version")} ${version}`].filter(Boolean).join(" · ")}</text>
+      <text x="14" y="9" fontSize="3" fill="#555">{[className, version && `${tr("Version")} ${version}`].filter(Boolean).join(" · ")}</text>
       {name ? <text x="14" y="15.5" fontSize="5" fontWeight="600">{cut(name, 42)}</text>
         : <><text x="14" y="15.5" fontSize="3.4">{tr("Name")}:</text><path d="M27 16h110" stroke="#777" strokeWidth=".25" /></>}
       <text x="14" y="21.5" fontSize="2.9" fill="#444">{tr("Fill the whole circle with a dark pen or pencil. To change an answer, erase it well.")}</text>

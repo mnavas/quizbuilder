@@ -8,12 +8,17 @@ from photos.
     POST /paper/tests/{id}/pass      a pass for the phone that takes the photos
     POST /paper/scan                 one photo → one graded sheet
     PUT  /paper/sheets/{code}        a person settles the doubtful marks
+    DELETE /paper/sheets/{code}      a photocopy that was photographed twice
     GET  /paper/sheets/{code}/photo  the straightened photo
+
+Sheets are printed one per person, or one per version to photocopy. A photocopied
+sheet has the same code as its brothers, so each photo counts as one more person.
 
 The phone uses a pass (12 hours, this test only), so the teacher's password is never
 typed on it.
 """
 
+import hashlib
 import random
 import re
 import secrets
@@ -22,13 +27,14 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import cv2
+import numpy as np
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse
 from fastapi.security import HTTPAuthorizationCredentials
 import jwt
 from pydantic import BaseModel, Field
-from sqlalchemy import select
+from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -58,9 +64,12 @@ MAX_PHOTO = 20 * 1024 * 1024
 
 class PrintIn(BaseModel):
     class_id: str | None = None
-    copies: int = Field(1, ge=1, le=200)       # loose sheets, when there is no class
-    versions: int = Field(1, ge=1, le=4)
+    copies: int = Field(1, ge=1, le=200)       # sheets with a blank name
+    blank_names: bool = False                  # for a class, but people write their own name
+    versions: int = Field(1, ge=1, le=5)
     shuffle_options: bool = True
+    look_alike: bool = False                   # same questions, only the answers move; no version on the page
+    photocopy: bool = False                    # one page of each version, to photocopy; look_alike comes with it
 
 
 class SheetRow(BaseModel):
@@ -70,6 +79,8 @@ class SheetRow(BaseModel):
     class_name: str | None
     version: str
     batch_id: str
+    master: bool                  # a page to photocopy: nobody's sheet
+    number: int | None            # for a photocopy: which photo it was
     state: str                    # printed | to_check | graded
     session_id: str | None
     score_pct: int | None
@@ -88,6 +99,11 @@ class Mark(BaseModel):
     y: float
 
 
+class Person(BaseModel):
+    id: str
+    name: str
+
+
 class SheetOut(BaseModel):
     code: str
     name: str | None
@@ -99,11 +115,17 @@ class SheetOut(BaseModel):
     to_grade: int = 0             # written answers waiting for the teacher
     session_id: str | None = None
     test_title: str = ""
+    blank_name: bool = False      # the name was written by hand: someone has to say whose it is
+    student_id: str | None = None
+    number: int | None = None     # for a photocopy: which photo it was
+    twin: str | None = None       # looks like the same paper as this other photo
+    people: list[Person] = []     # who it can be: the group, minus those who have a sheet
 
 
 class SettleIn(BaseModel):
     marks: dict[int, list[int]]   # printed number → bubbles
     name: str | None = None
+    student_id: str | None = None # for a sheet with a blank name, printed for a group
 
 
 # ── Who may scan ──────────────────────────────────────────────────────────────
@@ -158,6 +180,12 @@ def _option_ids(q: Question) -> list[str]:
     return []
 
 
+def _moves(q: Question, ids: list[str]) -> bool:
+    """Whether the answers of this question can change places."""
+    return (len(ids) > 1 and q.type not in ("true_false", "scale")
+            and not any(FIXED_ORDER.search(_text(o.get("content_json"))) for o in q.options_json or []))
+
+
 def _items(test: Test, version: int, seed: str, shuffle_options: bool) -> list[dict]:
     """The questions in the order one version is printed. Version A is the test as
     written. The others shuffle inside each section, except where a text or a sound
@@ -170,13 +198,52 @@ def _items(test: Test, version: int, seed: str, shuffle_options: bool) -> list[d
             rng.shuffle(qs)
         for q in qs:
             ids = _option_ids(q)
-            if (version and shuffle_options and ids and q.type not in ("true_false", "scale")
-                    and not any(FIXED_ORDER.search(_text(o.get("content_json"))) for o in q.options_json or [])):
+            if version and shuffle_options and _moves(q, ids):
                 rng.shuffle(ids)
             if q.type in BUBBLE_TYPES | WRITTEN_TYPES:
                 n += 1
             items.append({"q": q.id, "n": n if q.type in BUBBLE_TYPES | WRITTEN_TYPES else 0, "type": q.type, "o": ids})
     return items
+
+
+def _right(q: Question) -> set[str]:
+    ca = q.correct_answer
+    return {str(x).lower() for x in (ca if isinstance(ca, list) else [] if ca is None else [ca])}
+
+
+def _look_alike(test: Test, count: int) -> list[list[dict]]:
+    """Versions with the same questions in the same places, where only the answers
+    move. The right letter of a question is different in every version for as long as
+    there are letters left, so a copied letter is a wrong one."""
+    rng = random.SystemRandom()
+    versions = [_items(test, 0, "", False) for _ in range(count)]
+    questions = {bq.question_id: bq.question for b in test.blocks for bq in b.block_questions}
+    for row in zip(*versions):
+        q, ids = questions[row[0]["q"]], row[0]["o"]
+        if not _moves(q, ids):
+            continue
+        right = _right(q)
+        used: dict[tuple, int] = {}
+        for item in row:
+            # The least used place for the right answers, among some orders at random
+            tries = [rng.sample(ids, len(ids)) for _ in range(60)]
+            places = [tuple(i for i, x in enumerate(t) if x.lower() in right) for t in tries]
+            best = min(range(len(tries)), key=lambda k: used.get(places[k], 0))
+            used[places[best]] = used.get(places[best], 0) + 1
+            item["o"] = tries[best]
+    return versions
+
+
+def _deal(people: int, versions: int) -> list[int]:
+    """Which version each sheet of the pile is: in rounds, so there are as many of
+    each and two together are never the same, but not in a round anybody can count."""
+    out: list[int] = []
+    while len(out) < people:
+        turn = random.SystemRandom().sample(range(versions), versions)
+        if out and versions > 1 and turn[0] == out[-1]:
+            turn.append(turn.pop(0))
+        out += turn
+    return out[:people]
 
 
 async def _new_code(db: AsyncSession, taken: set[str]) -> str:
@@ -191,7 +258,9 @@ async def _new_code(db: AsyncSession, taken: set[str]) -> str:
 async def print_sheets(test_id: str, body: PrintIn, user: User = Depends(staff), db: AsyncSession = Depends(get_db)):
     test = await _load_test(test_id, user.tenant_id, db)
     batch = str(uuid.uuid4())
-    versions = [_items(test, v, batch, body.shuffle_options) for v in range(body.versions)]
+    look_alike = body.photocopy or (body.look_alike and body.versions > 1)
+    versions = (_look_alike(test, body.versions) if look_alike and body.versions > 1
+                else [_items(test, v, batch, body.shuffle_options) for v in range(body.versions)])
     bubbles = sum(1 for i in versions[0] if i["o"])
     if not any(i["n"] for i in versions[0]):
         raise HTTPException(status_code=400, detail="Add a question first")
@@ -200,16 +269,21 @@ async def print_sheets(test_id: str, body: PrintIn, user: User = Depends(staff),
     people: list[Student | None] = [None] * body.copies
     if body.class_id:
         await get_class(body.class_id, user.tenant_id, db)
-        people = list(await class_students(body.class_id, db))
-        if not people:
+        students = await class_students(body.class_id, db)
+        if not students:
             raise HTTPException(status_code=400, detail="This group has nobody in it yet")
+        if not body.blank_names and not body.photocopy:
+            people = list(students)
+    if body.photocopy:
+        people = [None] * body.versions
     taken: set[str] = set()
-    for i, s in enumerate(people):
-        v = i % body.versions
+    deal = _deal(len(people), body.versions) if look_alike and not body.photocopy else [i % body.versions for i in range(len(people))]
+    for i, (s, v) in enumerate(zip(people, deal)):
         db.add(PaperSheet(
             code=await _new_code(db, taken), tenant_id=user.tenant_id, test_id=test.id, batch_id=batch,
             class_id=body.class_id, student_id=s.id if s else None, name=s.name if s else None,
-            version="ABCD"[v], items_json=versions[v], created_by=user.id,
+            version="ABCDE"[v], items_json=versions[v], created_by=user.id,
+            look_alike=look_alike, blank_name=s is None, position=i, master=body.photocopy,
         ))
     await db.commit()
     return {"batch_id": batch, "sheets": len(people)}
@@ -220,14 +294,14 @@ async def read_batch(batch_id: str, user: User = Depends(staff), db: AsyncSessio
     """What the print page needs: the questions of each version, the sheets, and
     where to draw every bubble."""
     sheets = (await db.execute(
-        select(PaperSheet).where(PaperSheet.batch_id == batch_id, PaperSheet.tenant_id == user.tenant_id)
+        select(PaperSheet).where(PaperSheet.batch_id == batch_id, PaperSheet.tenant_id == user.tenant_id, PaperSheet.master_id.is_(None))
         .order_by(PaperSheet.created_at, PaperSheet.code)
     )).scalars().all()
     if not sheets:
         raise HTTPException(status_code=404, detail="Not found")
     test = await _load_test(sheets[0].test_id, user.tenant_id, db)
     order = {s.id: i for i, s in enumerate(await class_students(sheets[0].class_id, db))} if sheets[0].class_id else {}
-    sheets = sorted(sheets, key=lambda s: (order.get(s.student_id or "", 10_000), s.version))
+    sheets = sorted(sheets, key=lambda s: (order.get(s.student_id or "", 10_000) if not s.blank_name else 0, s.position, s.version))
     school_class = await db.get(SchoolClass, sheets[0].class_id) if sheets[0].class_id else None
     versions: dict[str, list] = {}
     for s in sheets:
@@ -238,6 +312,7 @@ async def read_batch(batch_id: str, user: User = Depends(staff), db: AsyncSessio
     return {
         "title": test.title, "description": test.description, "test_id": test.id,
         "class_name": school_class.name if school_class else None,
+        "look_alike": sheets[0].look_alike, "photocopy": sheets[0].master,
         "layout": omr.sheet_layout(sum(1 for i in sheets[0].items_json if i["o"])),
         "versions": versions,
         "questions": {q.id: {"type": q.type, "prompt_json": q.prompt_json, "options_json": q.options_json,
@@ -256,10 +331,11 @@ async def list_sheets(test_id: str, who: Scanner = Depends(scanner), db: AsyncSe
         .outerjoin(Session, Session.id == PaperSheet.session_id)
         .outerjoin(SchoolClass, SchoolClass.id == PaperSheet.class_id)
         .where(PaperSheet.test_id == test_id, PaperSheet.tenant_id == who.tenant_id)
-        .order_by(PaperSheet.created_at.desc(), PaperSheet.name, PaperSheet.code)
+        .order_by(PaperSheet.created_at.desc(), PaperSheet.master_id.is_(None), PaperSheet.name, PaperSheet.position, PaperSheet.code)
     )).all()
     return [SheetRow(
         code=p.code, name=p.name, class_id=p.class_id, class_name=cn, version=p.version, batch_id=p.batch_id,
+        master=p.master, number=_number(p),
         state=p.state, session_id=p.session_id, score_pct=s.score_pct if s else None,
         review_status=s.review_status if s else None,
         scanned_at=p.scanned_at.isoformat() if p.scanned_at else None, created_at=p.created_at.isoformat(),
@@ -305,7 +381,15 @@ def _bubble_items(sheet: PaperSheet) -> list[dict]:
     return [i for i in sheet.items_json if i["o"]]
 
 
-async def _out(sheet: PaperSheet, db: AsyncSession, already: bool = False) -> SheetOut:
+def _number(sheet: PaperSheet) -> int | None:
+    return sheet.position if sheet.master_id else None
+
+
+def _label(sheet: PaperSheet) -> str:
+    return sheet.name or f"#{_number(sheet) or sheet.code}"
+
+
+async def _out(sheet: PaperSheet, db: AsyncSession, already: bool = False, twin: str | None = None) -> SheetOut:
     session = None
     waiting = 0
     if sheet.session_id:
@@ -313,6 +397,11 @@ async def _out(sheet: PaperSheet, db: AsyncSession, already: bool = False) -> Sh
         waiting = len((await db.execute(select(Answer.id).where(
             Answer.session_id == sheet.session_id, Answer.needs_review.is_(True)))).all())
     test = await db.get(Test, sheet.test_id)
+    people: list[Person] = []
+    if sheet.blank_name and sheet.class_id:
+        taken = set((await db.execute(select(PaperSheet.student_id).where(
+            PaperSheet.batch_id == sheet.batch_id, PaperSheet.id != sheet.id, PaperSheet.student_id.is_not(None)))).scalars())
+        people = [Person(id=s.id, name=s.name) for s in await class_students(sheet.class_id, db) if s.id not in taken]
     readings = sheet.reading_json or []
     places = omr.sheet_layout(len(readings))["items"]
     return SheetOut(
@@ -322,7 +411,50 @@ async def _out(sheet: PaperSheet, db: AsyncSession, already: bool = False) -> Sh
                for i, r, at in zip(_bubble_items(sheet), readings, places)],
         score_pct=session.score_pct if session else None, to_grade=waiting,
         session_id=sheet.session_id, test_title=test.title if test else "",
+        blank_name=sheet.blank_name, student_id=sheet.student_id, people=people,
+        number=_number(sheet), twin=twin,
     )
+
+
+async def _copy_of(master: PaperSheet, photo_hash: str, who: Scanner, db: AsyncSession) -> tuple[PaperSheet, bool]:
+    """A row for the photocopy in this photo, and whether it is new. All the versions share
+    the count (locked meanwhile): "No. 12" is one sheet, whatever its version."""
+    await db.execute(select(PaperSheet.id).where(PaperSheet.batch_id == master.batch_id, PaperSheet.master)
+                     .order_by(PaperSheet.id).with_for_update())
+    # The same file sent again: the Wi-Fi dropped before the answer came back
+    old = (await db.execute(select(PaperSheet).where(
+        PaperSheet.master_id == master.id, PaperSheet.photo_hash == photo_hash))).scalars().first()
+    if old:
+        return old, False
+    last = (await db.execute(select(func.max(PaperSheet.position)).where(
+        PaperSheet.batch_id == master.batch_id, PaperSheet.master_id.is_not(None)))).scalar() or 0
+    sheet = PaperSheet(
+        id=str(uuid.uuid4()), code=await _new_code(db, set()), tenant_id=master.tenant_id, test_id=master.test_id,
+        batch_id=master.batch_id, class_id=master.class_id, version=master.version, items_json=master.items_json,
+        look_alike=True, blank_name=True, position=last + 1, master_id=master.id, photo_hash=photo_hash,
+        state="printed", created_by=who.user_id, created_at=master.created_at,
+    )
+    db.add(sheet)
+    return sheet, True
+
+
+def _looks_like(flat: np.ndarray, paths: list[Path]) -> int | None:
+    for i, p in enumerate(paths):
+        other = cv2.imread(str(p))
+        if other is not None and other.shape == flat.shape and omr.same_page(flat, other):
+            return i
+    return None
+
+
+async def _twin(sheet: PaperSheet, flat: np.ndarray, db: AsyncSession) -> str | None:
+    """Another photo with the same marks and the same handwriting: probably the same
+    paper, photographed twice. The person holding it decides."""
+    marks = [r["marks"] for r in sheet.reading_json or []]
+    rows = (await db.execute(select(PaperSheet).where(
+        PaperSheet.master_id == sheet.master_id, PaperSheet.id != sheet.id, PaperSheet.image_path.is_not(None)))).scalars()
+    same = [o for o in rows if [r["marks"] for r in o.reading_json or []] == marks]
+    at = await run_in_threadpool(_looks_like, flat, [Path(settings.media_root) / str(o.image_path) for o in same])
+    return None if at is None else _label(same[at])
 
 
 async def _grade(sheet: PaperSheet, db: AsyncSession) -> None:
@@ -330,7 +462,7 @@ async def _grade(sheet: PaperSheet, db: AsyncSession) -> None:
     test = (await db.execute(select(Test).where(Test.id == sheet.test_id))).scalar_one()
     now = datetime.now(timezone.utc)
     if sheet.session_id is None:
-        s = Session(test_id=test.id, taker_email=sheet.name or f"#{sheet.code}", student_id=sheet.student_id,
+        s = Session(test_id=test.id, taker_email=_label(sheet), student_id=sheet.student_id,
                     source="paper", status="active", started_at=now)
         db.add(s)
         await db.flush()
@@ -342,7 +474,8 @@ async def _grade(sheet: PaperSheet, db: AsyncSession) -> None:
         .options(selectinload(Session.session_questions), selectinload(Session.answers))
         .execution_options(populate_existing=True)
     )).scalar_one()
-    session.taker_email = sheet.name or f"#{sheet.code}"
+    session.taker_email = _label(sheet)
+    session.student_id = sheet.student_id
     by_q = {a.question_id: a for a in session.answers}
     for item, r in zip(_bubble_items(sheet), sheet.reading_json or []):
         ids = [item["o"][m] for m in r["marks"]]
@@ -379,7 +512,9 @@ async def scan(
         seen = seen or (code or "").strip().upper()
         if not seen:
             raise omr.SheetError("no_code", "The square code on the sheet can't be read. Type the letters printed under it.")
-        sheet = await _sheet(seen, who, db, lock=True)
+        sheet = await _sheet(seen, who, db)
+        if not sheet.master:
+            sheet = await _sheet(seen, who, db, lock=True)
         if sheet.state == "graded" and not again:
             return await _out(sheet, db, already=True)
         items = _bubble_items(sheet)
@@ -388,6 +523,10 @@ async def scan(
     except omr.SheetError as e:
         raise HTTPException(status_code=422, detail={"code": e.code, "message": str(e)})
 
+    if sheet.master:
+        sheet, new = await _copy_of(sheet, hashlib.sha256(data).hexdigest(), who, db)
+        if not new:
+            return await _out(sheet, db, already=True)
     sheet.reading_json = readings
     sheet.scanned_at = datetime.now(timezone.utc)
     rel = f"{sheet.tenant_id}/sheets/{sheet.id}.jpg"
@@ -395,12 +534,31 @@ async def scan(
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_bytes(cv2.imencode(".jpg", flat, [cv2.IMWRITE_JPEG_QUALITY, 80])[1].tobytes())
     sheet.image_path = rel
+    twin = await _twin(sheet, flat, db) if sheet.master_id else None
     if any(r["state"] == "check" for r in readings):
         sheet.state = "to_check"
     else:
         await _grade(sheet, db)
     await db.commit()
-    return await _out(sheet, db)
+    return await _out(sheet, db, twin=twin)
+
+
+@router.delete("/sheets/{code}", status_code=204)
+async def remove_copy(code: str, who: Scanner = Depends(scanner), db: AsyncSession = Depends(get_db)):
+    """Forget one photo of a photocopy, with its grade: the paper was photographed twice."""
+    sheet = await _sheet(code, who, db, lock=True)
+    if not sheet.master_id:
+        raise HTTPException(status_code=409, detail="Only a photocopy can be removed")
+    session_id, image = sheet.session_id, sheet.image_path
+    await db.delete(sheet)
+    await db.flush()
+    if session_id:
+        for table in (Answer, SessionQuestion):
+            await db.execute(delete(table).where(table.session_id == session_id))
+        await db.execute(delete(Session).where(Session.id == session_id))
+    await db.commit()
+    if image:
+        (Path(settings.media_root) / image).unlink(missing_ok=True)
 
 
 @router.get("/sheets/{code}", response_model=SheetOut)
@@ -424,7 +582,12 @@ async def settle(code: str, body: SettleIn, who: Scanner = Depends(scanner), db:
         elif r["state"] == "check":
             raise HTTPException(status_code=422, detail=f"Question {item['n']} still needs checking")
     sheet.reading_json = readings
-    if body.name is not None and not sheet.student_id:
+    if body.student_id and sheet.blank_name and body.student_id != sheet.student_id:
+        person = next((p for p in (await _out(sheet, db)).people if p.id == body.student_id), None)
+        if not person:
+            raise HTTPException(status_code=409, detail="This person already has another sheet")
+        sheet.student_id, sheet.name = person.id, person.name
+    elif body.name is not None and not sheet.student_id:
         sheet.name = " ".join(body.name.split())[:255] or None
     await _grade(sheet, db)
     await db.commit()

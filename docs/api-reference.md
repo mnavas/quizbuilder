@@ -327,12 +327,12 @@ Requires `admin` or `manager` role.
 
 ## Paper
 
-- `POST /paper/tests/{test_id}/print` `{"class_id"}` or `{"copies": 30}`, plus `versions` 1–4 → `{"batch_id", "sheets"}`
+- `POST /paper/tests/{test_id}/print` `{"class_id"}` or `{"copies": 30}`, plus `versions` 1–5, `photocopy` (one page of each version; every photo of a copy makes a new sheet), `look_alike` (only the answers move, no version on the page) and `blank_names` (with `class_id` and `copies`: people write their name) → `{"batch_id", "sheets"}`
 - `GET /paper/batches/{id}` — everything the print page needs; `DELETE` while no sheet has been read
 - `GET /paper/tests/{test_id}/sheets` — state of each sheet: `printed`, `to_check`, `graded`
 - `POST /paper/tests/{test_id}/pass` — a 12-hour token that only reads sheets of this test, for the phone
 - `POST /paper/scan` (`multipart/form-data`: `file`, optional `code`, optional `again=true`) — reads one sheet. 422 with `{"code": "no_corners" | "several" | "no_code" | "not_image", "message"}` when the photo can't be used
-- `GET /paper/sheets/{code}`, `PUT` with the marks a teacher settled, `GET /paper/sheets/{code}/photo`
+- `GET /paper/sheets/{code}`, `DELETE` (a photocopy photographed twice), `PUT` with the marks a teacher settled and, for a sheet with a blank name, `student_id` or `name`, `GET /paper/sheets/{code}/photo`
 
 ---
 

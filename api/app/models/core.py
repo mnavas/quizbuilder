@@ -312,6 +312,16 @@ class PaperSheet(Base):
     student_id: Mapped[str | None] = mapped_column(UUID(as_uuid=False), ForeignKey("students.id"), nullable=True)
     name: Mapped[str | None] = mapped_column(String(255), nullable=True)
     version: Mapped[str] = mapped_column(String(2), nullable=False)
+    # Versions that differ only in where the answers are; the version is never printed
+    look_alike: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default="false")
+    # The person writes the name; the teacher says whose sheet it is after the photo
+    blank_name: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default="false")
+    position: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
+    # A page made to be photocopied. It is never graded itself: each photo of a copy
+    # makes a row of its own, with master_id pointing here
+    master: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default="false")
+    master_id: Mapped[str | None] = mapped_column(UUID(as_uuid=False), ForeignKey("paper_sheets.id"), nullable=True, index=True)
+    photo_hash: Mapped[str | None] = mapped_column(String(64), nullable=True)
     items_json: Mapped[list] = mapped_column(JSONB, nullable=False)
     state: Mapped[str] = mapped_column(String(12), nullable=False, default="printed", server_default="printed")
     reading_json: Mapped[list | None] = mapped_column(JSONB, nullable=True)

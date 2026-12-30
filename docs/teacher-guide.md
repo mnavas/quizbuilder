@@ -114,12 +114,19 @@ For a group, choose **With an access code** and pick the group: each person gets
 
 ### 📖 On paper — no devices needed to answer
 
-1. Choose the group and how many versions, then **Prepare the pages**. Print the answer sheets (each belongs to one person: don't photocopy them) and one question paper of each version to photocopy. The page tells you how many of each. Tick **Answer key** for your own copy.
+1. Choose how many versions (up to 5) and how you'll make the copies, then **Prepare the pages**. Tick **Answer key** for your own copy. With more than one version, the questions are the same and the answers are in other places, so a letter copied from a neighbour is usually wrong. Nothing printed says there are versions.
+   - **Photocopy them**: print one exam of each version and photocopy them, as many as you want. You don't need a list of who will come. Copy the whole pile at once with the copier on "sorted" or "collated": the versions come out one after another, so neighbours get different ones. Staple each exam and keep your answer key away from the copier. Every photo counts as one more person: write or choose the name you see. If you photograph a sheet twice, the phone asks you about it.
+   - **Print one for each person**: every sheet has its own code, and the person's name if you choose a group. Or leave the names blank and hand them out in any order. Don't photocopy these.
+   - **Change the order of the questions too**: each version has its letter printed. Photocopy one question paper of each version, and print the answer sheets, which belong to one person each.
 2. People fill the whole circle with a dark pen or pencil.
 3. **Connect my phone** and point your phone's camera at the code. Take one photo per answer sheet, from above, with the four black corners in it. Phone and computer must be on the same Wi-Fi; internet isn't needed.
 4. The grade shows at once. If a mark isn't clear, you see it and choose. Click a graded person in the list to compare the photo with what was read.
 
 A sheet holds up to 100 questions with up to 5 options. Essays and short answers are written on the question paper; give those points in **Results**. If the square code can't be read, type the seven letters under it.
+
+On photocopied exams those letters aren't printed: they are on your answer key.
+
+Scanning the square code with a phone shows only seven random letters, and only you can look them up. On photocopies, two people who both scan theirs could learn whether they have the same version, never an answer. True or false questions and those with "all of the above" keep their order in every version, so there a copied answer is still right; the print page tells you which ones they are.
 
 ### 🎮 Live game — play it together
 
