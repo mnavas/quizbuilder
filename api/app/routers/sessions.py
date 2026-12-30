@@ -30,7 +30,7 @@ from app.grading import finish_overdue, hand_in
 from app.models.core import (
     AccessCode, Answer, Question, Session, SessionQuestion, Student, Test, TestBlock, User,
 )
-from app.scoring import score_answer
+from app.scoring import SCALE, is_graded, score_answer
 
 router = APIRouter()
 
@@ -177,7 +177,7 @@ def _shuffled_options(q: Question, test: Test, session_id: str):
     """Options as this session sees them: shuffled per session (seeded, so a resume
     shows the same order) when the test randomizes options."""
     options = q.options_json
-    if test.randomize_options and isinstance(options, list) and options:
+    if test.randomize_options and q.type != SCALE and isinstance(options, list) and options:
         options = list(options)
         random.Random(f"{session_id}:{q.id}").shuffle(options)
     return options
@@ -298,7 +298,7 @@ async def resume_session(session_id: str, db: AsyncSession = Depends(get_db)):
     same order, saved answers. Only active (not submitted, not expired) sessions resume."""
     session = await _load_session(session_id, db)
     if session.status == "void":
-        raise HTTPException(status_code=404, detail="Your teacher set this attempt aside")
+        raise HTTPException(status_code=404, detail="This attempt was set aside")
     if session.status != "active":
         raise HTTPException(status_code=409, detail="This attempt has already been submitted")
     if session.expires_at and datetime.now(timezone.utc) > session.expires_at:
@@ -533,10 +533,10 @@ async def check_answer(
     auto_score, needs_review = score_answer(q, answer.value_json, test.multiple_select_scoring)
     await db.commit()
     return CheckAnswerOut(
-        is_correct=None if needs_review else (auto_score or 0) > 0,
+        is_correct=None if needs_review or not is_graded(q) else (auto_score or 0) > 0,
         needs_review=needs_review,
-        auto_score=auto_score,
-        correct_answer=q.correct_answer,
+        auto_score=None if q.type == SCALE else auto_score,
+        correct_answer=None if q.type == SCALE else q.correct_answer,
         options_json=q.options_json,
         explanation_json=q.explanation_json,
     )
@@ -583,16 +583,17 @@ async def _build_result(session: Session, test: Test, db: AsyncSession | None = 
     for answer in sorted(session.answers, key=lambda a: order.get(a.question_id, 0)):
         q = questions.get(answer.question_id)
         is_correct = None
-        if show_correct and not answer.needs_review:
+        scale = q is not None and q.type == SCALE   # how it counts stays with whoever asked
+        if show_correct and not answer.needs_review and q is not None and is_graded(q):
             is_correct = (answer.auto_score or 0) > 0
         answers_out.append(AnswerOut(
             question_id=answer.question_id,
             type=q.type if q else "unknown",
             prompt_json=q.prompt_json if q else None,
             options_json=q.options_json if (q and show_correct) else None,
-            correct_answer=q.correct_answer if (q and show_correct) else None,
+            correct_answer=q.correct_answer if (q and show_correct and not scale) else None,
             value=answer.value_json,
-            auto_score=answer.auto_score if show_score else None,
+            auto_score=answer.auto_score if show_score and not scale else None,
             needs_review=answer.needs_review,
             is_correct=is_correct,
             points=q.points if q else 1,

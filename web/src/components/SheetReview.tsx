@@ -43,9 +43,9 @@ export default function SheetReview({ http, sheet, all = false, onDone, onCancel
 
   return (
     <div className="space-y-3">
-      {!all && <p className="text-sm text-gray-700">{tr("These marks aren't clear. Look at the photo and choose what the student meant.")}</p>}
+      {!all && <p className="text-sm text-gray-700">{tr("These marks aren't clear. Look at the photo and choose what the person meant.")}</p>}
       {(!sheet.name || sheet.name.startsWith("#")) && (
-        <input value={name} onChange={(e) => setName(e.target.value)} placeholder={tr("Student's name")} aria-label={tr("Student's name")} className="input w-full" />
+        <input value={name} onChange={(e) => setName(e.target.value)} placeholder={tr("Person's name")} aria-label={tr("Person's name")} className="input w-full" />
       )}
       <div className={`grid gap-2 ${all ? "sm:grid-cols-2" : ""}`}>
         {list.map((m) => (

@@ -55,8 +55,8 @@ export default function SettingsPage() {
 
         {/* Base URL */}
         <div>
-          <h2 className="text-sm font-semibold text-gray-800 mb-1">{tr("Address students use")}</h2>
-          <p className="text-xs text-gray-500 mb-3">{tr("Links and QR codes start with this address. Students' phones must be able to open it, so it can't be “localhost”.")}</p>
+          <h2 className="text-sm font-semibold text-gray-800 mb-1">{tr("Address other people use")}</h2>
+          <p className="text-xs text-gray-500 mb-3">{tr("Links and QR codes start with this address. Other people's phones must be able to open it, so it can't be “localhost”.")}</p>
           <form onSubmit={handleSave} className="flex gap-2">
             <input
               type="url"
@@ -78,8 +78,8 @@ export default function SettingsPage() {
 
         {/* Join URL info */}
         <div className="border-t border-gray-100 pt-4">
-          <h2 className="text-sm font-semibold text-gray-800 mb-1">{tr("Where students type their code")}</h2>
-          <p className="text-xs text-gray-500 mb-2">{tr("Write this address on the board. Students open it and type the test code.")}</p>
+          <h2 className="text-sm font-semibold text-gray-800 mb-1">{tr("Where people type their code")}</h2>
+          <p className="text-xs text-gray-500 mb-2">{tr("Show this address. People open it and type the test code.")}</p>
           <p className="text-sm font-mono bg-gray-50 border border-gray-200 rounded-lg px-3 py-2 text-amber-700 select-all">
             {tr("{0}/join", baseUrl)}</p>
         </div>
@@ -109,7 +109,7 @@ export default function SettingsPage() {
         {/* About */}
         <div className="border-t border-gray-100 pt-4">
           <h2 className="text-sm font-semibold text-gray-800 mb-1">{tr("About")}</h2>
-          <p className="text-xs text-gray-500 mb-1">{tr("QuizBuilder 0.5.0. Tests for your class, on your own computer.")}</p>
+          <p className="text-xs text-gray-500 mb-1">{tr("QuizBuilder 0.6.0. Questions for anything, on your own computer.")}</p>
           <a
             href="https://mnavas.github.io/quizbuilder-page"
             target="_blank"

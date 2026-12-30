@@ -7,8 +7,8 @@ import { useToast } from "@/components/Toast";
 import { SkeletonRow, XIcon } from "@/components/ui";
 import { DotsButton, Menu, MenuItem } from "@/components/Menu";
 import { isTyping } from "@/components/Shortcuts";
-import { plural, timeAgo, typeInfo } from "@/lib/questionTypes";
-import { tr } from "@/lib/i18n";
+import { isGraded, plural, timeAgo, typeInfo } from "@/lib/questionTypes";
+import { locale, tr } from "@/lib/i18n";
 
 /*
  * One test's results: summary cards, students (with grading in a side panel)
@@ -25,7 +25,14 @@ type AnswerDetail = {
   value: any; auto_score: number | null; manual_score: number | null; needs_review: boolean;
   points: number; reviewer_comment: string | null; reviewed_at: string | null;
 };
-type Detail = Attempt & { test_title: string; answers: AnswerDetail[] };
+type Area = { area: string; total: number; min: number; max: number; answered: number; questions: number };
+type Detail = Attempt & { test_title: string; answers: AnswerDetail[]; areas: Area[] };
+type Scales = {
+  people: number;
+  areas: { area: string; mean: number; min: number; max: number; people: number }[];
+  questions: { question_id: string; prompt_json: any; area: string; mean: number | null; options: { text: any; value: number | null; count: number }[] }[];
+  comments: { question_id: string; prompt_json: any; texts: string[] }[];
+};
 type QStat = {
   question_id: string; order: number; question_type: string; prompt_json: any;
   answered: number; correct: number; needs_review: number; correct_pct: number | null;
@@ -69,6 +76,82 @@ function answerText(a: AnswerDetail) {
     }).join(", ");
   }
   return sel.join(", ");
+}
+
+// ── Opinions and scales: no right answer, no grade ─────────────────────────────
+
+const areaName = (a: string) => a || tr("Total");
+/** How far along its range a total is, 0–100. */
+const along = (v: number, min: number, max: number) => (max > min ? Math.max(0, Math.min(100, ((v - min) / (max - min)) * 100)) : 0);
+const num = (v: number) => v.toLocaleString(locale, { maximumFractionDigits: 1 });
+
+function AreaBar({ name, value, min, max, note }: { name: string; value: number | null; min: number; max: number; note?: string }) {
+  return (
+    <div>
+      <div className="flex items-baseline justify-between gap-3 text-sm">
+        <span className="font-semibold text-gray-900">{name}</span>
+        <span className="text-gray-500 text-xs">{value === null ? "—" : <><strong className="text-base text-gray-900 tabular-nums">{num(value)}</strong>{" "}{tr("on a range of {0} to {1}", min, max)}</>}</span>
+      </div>
+      <div className="h-2 rounded-full bg-gray-100 overflow-hidden mt-1"><span className="block h-full rounded-full bg-amber-500" style={{ width: `${value === null ? 0 : along(value, min, max)}%` }} /></div>
+      {note && <p className="text-[11px] text-gray-500 mt-1">{note}</p>}
+    </div>
+  );
+}
+
+function OpinionRow({ a, n }: { a: AnswerDetail; n: number }) {
+  return (
+    <div className="rounded-xl border border-gray-200 bg-white p-4 space-y-2">
+      <div className="flex items-start justify-between gap-3 text-xs text-gray-400 font-semibold">
+        <span>{tr("Question {0} · {1}", n, a.correct_answer?.area || typeInfo(a.question_type).label)}</span>
+        {a.auto_score !== null && <span className="text-gray-700 tabular-nums text-sm">{a.auto_score}</span>}
+      </div>
+      <RichTextViewer content={a.prompt_json} className="text-sm text-gray-900" />
+      <p className="bg-gray-50 rounded-lg px-3 py-2 text-sm text-gray-800">{answerText(a) || <em className="text-gray-400">{tr("No answer")}</em>}</p>
+    </div>
+  );
+}
+
+function OpinionsTab({ s }: { s: Scales }) {
+  return (
+    <div className="space-y-5">
+      {s.areas.length > 0 && (
+        <div className="card space-y-4">
+          <h3 className="text-sm font-bold text-gray-900">{tr("Average of each total")}</h3>
+          {s.areas.map((a) => <AreaBar key={a.area} name={areaName(a.area)} value={a.mean} min={a.min} max={a.max}
+            note={a.people < s.people ? tr("From the {0} who answered all of it", plural(a.people, "person", "people")) : undefined} />)}
+        </div>
+      )}
+      <div className="space-y-2">
+        {s.questions.map((q, i) => {
+          const all = q.options.reduce((n, o) => n + o.count, 0);
+          return (
+            <div key={q.question_id} className="card py-4">
+              <div className="flex items-start justify-between gap-4 mb-3">
+                <p className="text-sm font-medium text-gray-900"><span className="text-gray-400 mr-2">{i + 1}</span>{tiptapToText(q.prompt_json)}</p>
+                <span className="text-xs text-gray-500 shrink-0 text-right">{q.area}{q.mean !== null && <span className="block">{tr("average {0}", num(q.mean))}</span>}</span>
+              </div>
+              <div className="space-y-1.5">
+                {q.options.map((o, j) => (
+                  <div key={j} className="grid grid-cols-[minmax(0,9rem)_1fr_3.5rem] sm:grid-cols-[13rem_1fr_5rem] items-center gap-3 text-xs">
+                    <span className="text-gray-600 truncate">{tiptapToText(o.text)}</span>
+                    <span className="h-2.5 rounded-full bg-gray-100 overflow-hidden"><span className="block h-full rounded-full bg-amber-500" style={{ width: `${all ? (o.count / all) * 100 : 0}%` }} /></span>
+                    <span className="text-right tabular-nums text-gray-700">{o.count}{all > 0 && <span className="text-gray-400">{" · "}{Math.round((o.count / all) * 100)}%</span>}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+      {s.comments.map((c) => (
+        <div key={c.question_id} className="card">
+          <p className="text-sm font-medium text-gray-900 mb-3">{tiptapToText(c.prompt_json)}{" "}<span className="text-gray-400 font-normal">{plural(c.texts.length, "answer")}</span></p>
+          {c.texts.length ? <ul className="space-y-2">{c.texts.map((t, i) => <li key={i} className="bg-gray-50 rounded-lg px-3 py-2 text-sm text-gray-800 whitespace-pre-wrap">{t}</li>)}</ul>
+            : <p className="text-sm text-gray-400">{tr("No answer")}</p>}
+        </div>
+      ))}
+    </div>
+  );
 }
 
 // ── Grading drawer ────────────────────────────────────────────────────────────
@@ -123,7 +206,7 @@ function GradeRow({ a, n, sessionId, onSaved }: { a: AnswerDetail; n: number; se
             {a.points > 10 && <input type="number" min={0} max={a.points} value={score} onChange={(e) => setScore(Math.max(0, Math.min(a.points, Number(e.target.value) || 0)))} className="input w-20" />}
             <span className="text-xs text-gray-400">{tr("of {0}", a.points)}</span>
           </div>
-          <input value={comment} onChange={(e) => setComment(e.target.value)} placeholder={tr("Comment for the student (optional)")} className="input w-full" />
+          <input value={comment} onChange={(e) => setComment(e.target.value)} placeholder={tr("Comment for this person (optional)")} className="input w-full" />
           <div className="flex justify-end gap-2">
             {!a.needs_review && <button onClick={() => setEditing(false)} className="btn-ghost">{tr("Cancel")}</button>}
             <button onClick={() => save()} disabled={saving} className="btn-primary">{saving ? tr("Saving…") : tr("Save grade")}</button>
@@ -169,9 +252,9 @@ function AttemptDrawer({ id, onClose, onChanged, onStep, position }: {
             {d && <p className="text-xs text-gray-500 mt-0.5 flex items-center gap-2"><StatusBadge a={d} />{d.submitted_at && <span>{tr("handed in {0}", timeAgo(d.submitted_at))}</span>}</p>}
           </div>
           <div className="flex items-center gap-1 shrink-0">
-            {d && <span className="mr-2"><Score a={d} /></span>}
-            <button onClick={() => onStep(-1)} className="p-1.5 rounded-lg text-gray-400 hover:bg-gray-100 hover:text-gray-700" title={tr("Previous student (K)")}>↑</button>
-            <button onClick={() => onStep(1)} className="p-1.5 rounded-lg text-gray-400 hover:bg-gray-100 hover:text-gray-700" title={tr("Next student (J)")}>↓</button>
+            {d && <span className="mr-2">{d.answers.some((a) => isGraded(a.question_type, a.points)) && <Score a={d} />}</span>}
+            <button onClick={() => onStep(-1)} className="p-1.5 rounded-lg text-gray-400 hover:bg-gray-100 hover:text-gray-700" title={tr("Previous person (K)")}>↑</button>
+            <button onClick={() => onStep(1)} className="p-1.5 rounded-lg text-gray-400 hover:bg-gray-100 hover:text-gray-700" title={tr("Next person (J)")}>↓</button>
             <button onClick={onClose} className="p-1.5 rounded-lg text-gray-400 hover:bg-gray-100 hover:text-gray-700" aria-label={tr("Close")}><XIcon /></button>
           </div>
         </div>
@@ -179,8 +262,14 @@ function AttemptDrawer({ id, onClose, onChanged, onStep, position }: {
           {err && <p className="text-sm text-red-700">{err}</p>}
           {!d && !err && <><SkeletonRow /><SkeletonRow /></>}
           {d && toGrade > 0 && <p className="text-sm text-amber-900 bg-amber-100 rounded-lg px-3 py-2">{tr("{0} to grade. The score appears once all are graded.", plural(toGrade, "answer"))}</p>}
+          {d && d.areas.length > 0 && (
+            <div className="rounded-xl border border-gray-200 bg-white p-4 space-y-4">
+              {d.areas.map((a) => <AreaBar key={a.area} name={areaName(a.area)} value={a.answered ? a.total : null} min={a.min} max={a.max}
+                note={a.answered < a.questions ? tr("Unfinished: {0} of {1} answered", a.answered, a.questions) : undefined} />)}
+            </div>
+          )}
           {d?.answers.filter((a) => typeInfo(a.question_type).answerable).map((a, i) => (
-            <GradeRow key={a.question_id} a={a} n={i + 1} sessionId={d.id} onSaved={(nd) => { setD(nd); onChanged(); }} />
+            !isGraded(a.question_type, a.points) ? <OpinionRow key={a.question_id} a={a} n={i + 1} /> : <GradeRow key={a.question_id} a={a} n={i + 1} sessionId={d.id} onSaved={(nd) => { setD(nd); onChanged(); }} />
           ))}
         </div>
         <div className="bg-white border-t border-gray-200 px-5 py-2 text-xs text-gray-400 flex justify-between">
@@ -199,7 +288,8 @@ export default function TestResults({ testId, title, token, gradeFirst = false, 
   const toast = useToast();
   const [attempts, setAttempts] = useState<Attempt[] | null>(null);
   const [stats, setStats] = useState<QStat[] | null>(null);
-  const [tab, setTab] = useState<"students" | "questions">("students");
+  const [scales, setScales] = useState<Scales | null>(null);
+  const [tab, setTab] = useState<"students" | "questions" | "opinions">("students");
   const [filter, setFilter] = useState<"all" | "grade" | "active">(gradeFirst ? "grade" : "all");
   const [search, setSearch] = useState("");
   const [open, setOpen] = useState<string | null>(null);
@@ -215,17 +305,17 @@ export default function TestResults({ testId, title, token, gradeFirst = false, 
     const base = (localStorage.getItem("qb_base_url") || window.location.origin).replace(/\/$/, "");
     const link = `${base}/take/${token}?resume=${a.id}`;
     // Copying needs https or localhost; on the school network show it instead
-    try { await navigator.clipboard.writeText(link); toast(tr("Link copied: open it on the student's other device")); }
-    catch { window.prompt(tr("Open this address on the student's other device:"), link); }
+    try { await navigator.clipboard.writeText(link); toast(tr("Link copied: open it on their other device")); }
+    catch { window.prompt(tr("Open this address on their other device:"), link); }
   };
 
   const load = useCallback(async () => {
     try {
-      const [a, s] = await Promise.all([api.get(`/results?test_id=${testId}`), api.get(`/results/questions?test_id=${testId}`)]);
-      setAttempts(a.data); setStats(s.data); setErr("");
+      const [a, s, o] = await Promise.all([api.get(`/results?test_id=${testId}`), api.get(`/results/questions?test_id=${testId}`), api.get(`/results/scales?test_id=${testId}`)]);
+      setAttempts(a.data); setStats(s.data); setScales(o.data.questions.length || o.data.comments.length ? o.data : null); setErr("");
     } catch { setErr(tr("Could not load the results. Check your connection and try again.")); }
   }, [testId]);
-  useEffect(() => { setAttempts(null); setStats(null); load(); }, [load]);
+  useEffect(() => { setAttempts(null); setStats(null); setScales(null); load(); }, [load]);
 
   useEffect(() => {
     if (gradeFirst && attempts && !open) {
@@ -255,6 +345,7 @@ export default function TestResults({ testId, title, token, gradeFirst = false, 
   const judged = scored.filter((a) => a.passed !== null);
   const passRate = judged.length ? Math.round(judged.filter((a) => a.passed).length / judged.length * 100) : null;
   const toGrade = submitted.filter((a) => a.review_status === "awaiting_review").length;
+  const onlyOpinions = !!scales && !stats?.length;   // nothing here gives a grade
   const active = (attempts ?? []).filter((a) => a.status === "active").length;
 
   const step = useCallback((dir: 1 | -1) => {
@@ -271,8 +362,8 @@ export default function TestResults({ testId, title, token, gradeFirst = false, 
   if (!attempts.length) return (
     <div className="text-center py-16 border-2 border-dashed border-gray-200 rounded-2xl bg-white">
       <p className="text-gray-800 font-semibold mb-1">{tr("Nobody has taken this test yet")}</p>
-      <p className="text-sm text-gray-500 mb-4 max-w-md mx-auto">{tr("Scores show up here when students take it on their own, from its code or link. Live games show their scores on the big screen instead.")}</p>
-      {onShare && <button onClick={onShare} className="btn-primary">{tr("Share it with students")}</button>}
+      <p className="text-sm text-gray-500 mb-4 max-w-md mx-auto">{tr("Results show up here when people take it from its code or link, or on paper. Live games show their scores on the big screen instead.")}</p>
+      {onShare && <button onClick={onShare} className="btn-primary">{tr("Share it")}</button>}
     </div>
   );
 
@@ -281,10 +372,10 @@ export default function TestResults({ testId, title, token, gradeFirst = false, 
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-5">
         {[
           [tr("Handed in"), String(submitted.length), active ? tr("{0} taking it now", active) : ""],
-          [tr("Average"), avg !== null ? `${avg}%` : "—", scored.length < submitted.length ? tr("{0} not scored yet", submitted.length - scored.length) : ""],
+          [tr("Average"), avg !== null ? `${avg}%` : "—", scored.length < submitted.length && !onlyOpinions ? tr("{0} not scored yet", submitted.length - scored.length) : ""],
           [tr("Passed"), passRate !== null ? `${passRate}%` : "—", passRate === null ? tr("no pass mark set") : tr("{0} of {1}", judged.filter((a) => a.passed).length, judged.length)],
           [tr("To grade"), String(toGrade), toGrade ? tr("open answers waiting") : tr("all graded")],
-        ].map(([label, value, sub], i) => (
+        ].filter((_, i) => !onlyOpinions || i === 0).map(([label, value, sub], i) => (
           <div key={label} style={{ ["--i" as any]: i }} className={`rise card relative overflow-hidden py-3.5 ${label === "To grade" && toGrade ? "!border-amber-300 bg-amber-50" : ""}`}>
             <span className={`absolute left-0 top-3 bottom-3 w-1 rounded-r-full ${["tile-honey", "tile-iris", "tile-leaf", "tile-coral"][i]}`} />
             <p className="text-xs font-medium text-gray-500">{label}</p>
@@ -296,9 +387,9 @@ export default function TestResults({ testId, title, token, gradeFirst = false, 
 
       <div className="flex items-center justify-between border-b border-gray-200 mb-4">
         <div className="flex gap-1">
-          {(["students", "questions"] as const).map((t) => (
+          {(["students", ...(scales ? ["opinions" as const] : []), ...(stats.length || !scales ? ["questions" as const] : [])] as const).map((t) => (
             <button key={t} onClick={() => setTab(t)} className={`px-3 py-2 text-sm font-medium border-b-2 -mb-px ${tab === t ? "border-amber-500 text-gray-900" : "border-transparent text-gray-500 hover:text-gray-800"}`}>
-              {t === "students" ? <>{tr("Students")}{" "}<span className="text-gray-400 font-normal">{attempts.length}</span></> : tr("Questions")}
+              {t === "students" ? <>{tr("People")}{" "}<span className="text-gray-400 font-normal">{attempts.length}</span></> : t === "opinions" ? tr("Opinions and scales") : tr("Questions")}
             </button>
           ))}
         </div>
@@ -315,19 +406,19 @@ export default function TestResults({ testId, title, token, gradeFirst = false, 
                 </button>
               ))}
             </div>
-            <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={tr("Find a student")} className="input max-w-xs flex-1 min-w-[10rem]" />
+            <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={tr("Find a person")} className="input max-w-xs flex-1 min-w-[10rem]" />
           </div>
           <div className="card !p-0">
             <table className="w-full text-sm">
               <thead className="bg-gray-50 text-xs text-gray-500 text-left">
-                <tr><th className="px-4 py-2 font-medium rounded-tl-2xl">{tr("Student")}</th><th className="px-4 py-2 font-medium">{tr("Status")}</th><th className="px-4 py-2 font-medium">{tr("Score")}</th><th className="px-4 py-2 font-medium text-right">{tr("When")}</th><th /></tr>
+                <tr><th className="px-4 py-2 font-medium rounded-tl-2xl">{tr("Person")}</th><th className="px-4 py-2 font-medium">{tr("Status")}</th>{!onlyOpinions && <th className="px-4 py-2 font-medium">{tr("Score")}</th>}<th className="px-4 py-2 font-medium text-right">{tr("When")}</th><th /></tr>
               </thead>
               <tbody>
                 {list.map((a) => (
                   <tr key={a.id} onClick={() => setOpen(a.id)} className="border-t border-gray-100 hover:bg-amber-50/40 cursor-pointer">
                     <td className="px-4 py-2.5 font-medium text-gray-900">{who(a)}</td>
                     <td className="px-4 py-2.5"><StatusBadge a={a} /></td>
-                    <td className="px-4 py-2.5"><Score a={a} /></td>
+                    {!onlyOpinions && <td className="px-4 py-2.5"><Score a={a} /></td>}
                     <td className="px-4 py-2.5 text-right text-gray-500 text-xs">{a.source === "paper" && <span className="mr-2 text-gray-400">{tr("on paper")}</span>}{a.submitted_at ? timeAgo(a.submitted_at) : tr("started {0}", timeAgo(a.started_at))}</td>
                     <td className="w-10 pr-2" onClick={(e) => e.stopPropagation()}>
                       <Menu width="w-72" button={() => <DotsButton />}>
@@ -339,17 +430,19 @@ export default function TestResults({ testId, title, token, gradeFirst = false, 
                     </td>
                   </tr>
                 ))}
-                {!list.length && <tr><td colSpan={5} className="px-4 py-8 text-center text-gray-500">{filter === "grade" ? tr("Nothing left to grade. 🎉") : tr("No students match.")}</td></tr>}
+                {!list.length && <tr><td colSpan={5} className="px-4 py-8 text-center text-gray-500">{filter === "grade" ? tr("Nothing left to grade. 🎉") : tr("Nobody matches.")}</td></tr>}
               </tbody>
             </table>
           </div>
         </>
       )}
 
+      {tab === "opinions" && scales && <OpinionsTab s={scales} />}
+
       {tab === "questions" && (
         stats.length === 0 ? <p className="text-sm text-gray-500 py-8 text-center">{tr("Question statistics appear once someone hands in.")}</p> : (
           <div className="space-y-2">
-            <p className="text-xs text-gray-500">{tr("How each question went. The ones most students got wrong are worth a second look — the question may be unclear.")}</p>
+            <p className="text-xs text-gray-500">{tr("How each question went. The ones most people got wrong are worth a second look — the question may be unclear.")}</p>
             {stats.map((s, i) => {
               const pct = s.correct_pct;
               const tone = pct === null ? "bg-gray-300" : pct >= 75 ? "bg-green-500" : pct >= 40 ? "bg-amber-500" : "bg-red-500";
@@ -373,7 +466,7 @@ export default function TestResults({ testId, title, token, gradeFirst = false, 
 
       {open && (
         <AttemptDrawer id={open} onClose={() => setOpen(null)} onChanged={load} onStep={step}
-          position={`${Math.max(1, list.findIndex((a) => a.id === open) + 1)} of ${list.length}`} />
+          position={tr("{0} of {1}", Math.max(1, list.findIndex((a) => a.id === open) + 1), list.length)} />
       )}
     </div>
   );

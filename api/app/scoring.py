@@ -11,6 +11,44 @@ from app.models.core import Question
 # Shown to the student, never answered: worth nothing, and not part of the total.
 INFO_TYPES = {"passage", "divider", "audio_prompt", "video_prompt"}
 
+# "How often do you…?", "How well does she…?": no answer is wrong. The value of the chosen
+# option is added up by area (see areas_of) and never turns into a percentage.
+SCALE = "scale"
+NO_GRADE = INFO_TYPES | {SCALE}
+
+
+def is_graded(question: Question) -> bool:
+    """An essay worth 0 points is a comment: "What would you change?" waits for nobody."""
+    return question.type not in NO_GRADE and question.points > 0
+
+
+def scale_values(question: Question) -> dict[str, int]:
+    key = question.correct_answer if isinstance(question.correct_answer, dict) else {}
+    return key.get("values") or {}
+
+
+def scale_area(question: Question) -> str:
+    key = question.correct_answer if isinstance(question.correct_answer, dict) else {}
+    return key.get("area") or ""
+
+
+def areas_of(questions: list[Question], chosen: dict[str, int | None]) -> list[dict]:
+    """Totals of one attempt, by area, in the order the areas first appear.
+    `answered` tells a low total from an unfinished one."""
+    out: dict[str, dict] = {}
+    for q in questions:
+        values = list(scale_values(q).values())
+        if q.type != SCALE or not values:
+            continue
+        a = out.setdefault(scale_area(q), {"area": scale_area(q), "total": 0, "min": 0, "max": 0, "answered": 0, "questions": 0})
+        a["min"] += min(values)
+        a["max"] += max(values)
+        a["questions"] += 1
+        if chosen.get(q.id) is not None:
+            a["total"] += chosen[q.id]
+            a["answered"] += 1
+    return list(out.values())
+
 
 def _plain(text: str, ignore_accents: bool) -> str:
     """How short answers are compared: no capitals, no double spaces, no final full stop."""
@@ -43,7 +81,10 @@ def score_answer(question: Question, value: dict | None, multiple_select_scoring
         return None, True  # no correct answer → manual review
 
     if qtype in ("long_text", "file_upload"):
-        return None, True
+        return None, is_graded(question)
+
+    if qtype == SCALE:
+        return scale_values(question).get(_one((value or {}).get("selected")) or ""), False
 
     if value is None:
         return 0, False

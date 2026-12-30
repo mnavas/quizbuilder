@@ -196,6 +196,11 @@ def _normalize_options_and_correct(
     """
     if not isinstance(options_json, list) or not options_json:
         return options_json, correct_answer
+    if q_type == "scale" and not (isinstance(correct_answer, dict) and correct_answer.get("values")):
+        # Written by hand: ["Never", "Sometimes", "Always"] counts 0, 1, 2
+        ids = [_OPTION_IDS[i] if isinstance(o, str) else str(o.get("id")) for i, o in enumerate(options_json[:16])]
+        area = correct_answer.get("area") if isinstance(correct_answer, dict) else None
+        correct_answer = {"area": area, "values": {x: i for i, x in enumerate(ids)}}
 
     # Case 1: flat string array (simplified import format)
     if isinstance(options_json[0], str):
@@ -994,7 +999,7 @@ def _to_practice_bundle(test: Test, questions_map: dict[str, Question]) -> dict:
         questions_out = []
         for bq in sorted(block.block_questions, key=lambda x: x.order):
             q = questions_map.get(bq.question_id)  # type: ignore[assignment]
-            if not q:
+            if not q or q.type == "scale":  # nothing to practise in an opinion
                 continue
             options: list[dict] | None = None
             media_file_id: str | None = None
@@ -1280,6 +1285,7 @@ async def import_test(
         passing_score_pct=test_data.get("passing_score_pct"),
         multiple_select_scoring=test_data.get("multiple_select_scoring", "all_or_nothing"),
         draw_count=test_data.get("draw_count"),
+        practice_enabled=bool(test_data.get("practice_enabled", False)),
         blocks=[],
     )
     db.add(test)

@@ -135,7 +135,7 @@ export default function ScanPage() {
                       <p className="text-xs text-gray-500">{s.sheet.already ? tr("Already graded: nothing was changed")
                         : s.sheet.state === "to_check" ? tr("{0} to check", plural(s.sheet.marks.filter((m) => m.state === "check").length, "mark"))
                         : [s.sheet.to_grade ? tr("{0} for you to grade", plural(s.sheet.to_grade, "written answer")) : "", (() => { const n = s.sheet.marks.filter((m) => m.state === "blank").length; return n ? tr("{0} left blank", n) : ""; })()].filter(Boolean).join(" · ")}</p></div>
-                    {s.sheet.state === "graded" ? <span className="font-display text-3xl font-extrabold tabular-nums">{s.sheet.score_pct !== null ? `${s.sheet.score_pct}%` : "✎"}</span>
+                    {s.sheet.state === "graded" ? <span className="font-display text-3xl font-extrabold tabular-nums">{s.sheet.score_pct !== null ? `${s.sheet.score_pct}%` : s.sheet.to_grade ? "✎" : "✓"}</span>
                       : open !== s.id && <button onClick={() => setOpen(s.id)} className="btn-primary">{tr("Check")}</button>}
                   </div>
                   {s.sheet.already && <button onClick={() => send(s, { again: "true" })} className="text-xs text-amber-700 font-semibold mt-1">{tr("Use this photo instead")}</button>}

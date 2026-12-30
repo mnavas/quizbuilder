@@ -47,7 +47,7 @@ export function CopyButton({ text, label = tr("Copy"), className = "" }: { text:
 export function LocalhostNote({ baseUrl }: { baseUrl: string }) {
   if (!/\/\/(localhost|127\.0\.0\.1)(:|\/|$)/.test(baseUrl)) return null;
   return (
-    <p className="text-xs text-gray-500 bg-gray-50 border border-gray-200 rounded-lg px-3 py-2">{tr("These links point at")}{" "}<span className="font-mono">localhost</span>{tr(", which only works on this computer. Set the address students use in")}{" "}<Link href="/settings" className="underline font-semibold">{tr("Settings")}</Link>.
+    <p className="text-xs text-gray-500 bg-gray-50 border border-gray-200 rounded-lg px-3 py-2">{tr("These links point at")}{" "}<span className="font-mono">localhost</span>{tr(", which only works on this computer. Set the address other people use in")}{" "}<Link href="/settings" className="underline font-semibold">{tr("Settings")}</Link>.
     </p>
   );
 }
@@ -77,7 +77,7 @@ export function StudentLink({ title, token }: { title: string; token: string }) 
               <span className="font-mono text-3xl font-black tracking-[0.15em] text-amber-500 select-all">{token}</span>
               <CopyButton text={token} />
             </div>
-            <p className="text-xs text-gray-400 mt-1">{tr("Students open")}{" "}<span className="font-mono text-gray-600">{joinUrl.replace(/^https?:\/\//, "")}</span>{" "}{tr("and type it in.")}</p>
+            <p className="text-xs text-gray-400 mt-1">{tr("They open")}{" "}<span className="font-mono text-gray-600">{joinUrl.replace(/^https?:\/\//, "")}</span>{" "}{tr("and type it in.")}</p>
           </div>
           <div>
             <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1.5">{tr("Direct link")}</p>
@@ -85,7 +85,7 @@ export function StudentLink({ title, token }: { title: string; token: string }) 
               <span className="flex-1 min-w-0 truncate font-mono text-sm text-gray-700 bg-gray-50 border border-gray-200 rounded-lg px-3 py-1.5">{link}</span>
               <CopyButton text={link} />
             </div>
-            <p className="text-xs text-gray-400 mt-1">{tr("Paste it in your class chat, LMS or email.")}</p>
+            <p className="text-xs text-gray-400 mt-1">{tr("Paste it in a chat, an email or your course page.")}</p>
           </div>
           <LocalhostNote baseUrl={baseUrl} />
         </div>
@@ -130,7 +130,7 @@ export function PracticeQr({ testId }: { testId: string }) {
         : <div className="w-40 h-40 bg-gray-100 rounded-lg animate-pulse shrink-0" />}
       <div className="flex-1 min-w-0 text-sm text-gray-600 space-y-2">
         <ol className="list-decimal ml-4 space-y-1">
-          <li>{tr("Students install the QuizBuilder app on their phone.")}</li>
+          <li>{tr("Install the QuizBuilder app on the phone.")}</li>
           <li>{tr("In the app they tap")}{" "}<strong>{tr("Scan QR")}</strong>{" "}{tr("on the")}{" "}<strong>{tr("Bundles")}</strong>{" "}{tr("tab and point it at this code.")}</li>
           <li>{tr("The test downloads with its pictures and sounds, and works without internet.")}</li>
         </ol>
@@ -176,7 +176,7 @@ export function AccessCodes({ testId }: { testId: string }) {
         prefix: prefix.trim() || null,
         max_uses: maxUses.trim() === "" ? null : Math.max(1, parseInt(maxUses, 10) || 1),
       });
-      toast(made.data.length ? tr("Made {0}", plural(made.data.length, "code")) : tr("Everybody in this class already has a code"));
+      toast(made.data.length ? tr("Made {0}", plural(made.data.length, "code")) : tr("Everybody in this group already has a code"));
       await load();
     } catch (e: any) {
       toast(e?.response?.data?.detail ?? tr("Could not make codes"), "error");
@@ -193,11 +193,11 @@ export function AccessCodes({ testId }: { testId: string }) {
   return (
     <div className="space-y-4">
       <label className="block text-xs text-gray-500">{tr("For")}<select value={classId} onChange={(e) => setClassId(e.target.value)} className="input w-full max-w-sm mt-1 block">
-          {classes.map((c) => <option key={c.id} value={c.id}>{c.name} ({plural(c.student_count, "student")})</option>)}
-          <option value="">{tr("No class list: loose codes")}</option>
+          {classes.map((c) => <option key={c.id} value={c.id}>{c.name} ({plural(c.student_count, "person", "people")})</option>)}
+          <option value="">{tr("No list: loose codes")}</option>
         </select>
       </label>
-      {classId && <button onClick={generate} disabled={generating} className="btn-primary">{generating ? tr("Making…") : tr("Make each student's code")}</button>}
+      {classId && <button onClick={generate} disabled={generating} className="btn-primary">{generating ? tr("Making…") : tr("Make each person's code")}</button>}
       {!classId && <><div className="flex gap-3 flex-wrap items-end">
         <label className="text-xs text-gray-500">{tr("How many")}<input type="number" min={1} max={500} value={count}
             onChange={(e) => setCount(Math.max(1, Math.min(500, parseInt(e.target.value, 10) || 1)))}
@@ -211,7 +211,7 @@ export function AccessCodes({ testId }: { testId: string }) {
         </label>
         <button onClick={generate} disabled={generating} className="btn-primary">{generating ? tr("Making…") : tr("Make codes")}</button>
       </div>
-      <p className="text-xs text-gray-400 -mt-2">{tr("One code per student, used once, is the usual setup. Leave “Uses each” blank for unlimited.")}</p></>}
+      <p className="text-xs text-gray-400 -mt-2">{tr("One code per person, used once, is the usual setup. Leave “Uses each” blank for unlimited.")}</p></>}
 
       {codes === null ? <p className="text-sm text-gray-400">{tr("Loading…")}</p>
         : codes.length === 0 ? <p className="text-sm text-gray-400">{tr("No codes yet.")}</p>

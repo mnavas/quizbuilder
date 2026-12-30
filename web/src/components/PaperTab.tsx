@@ -72,14 +72,14 @@ export default function PaperTab({ testId, beforePrint, written }: { testId: str
       <div className="grid md:grid-cols-2 gap-4">
         <section className="card !p-5 space-y-4">
           <div className="flex items-center gap-3"><span className="tile tile-honey w-10 h-10"><Icon name="book" className="w-5 h-5" /></span>
-            <div><h3 className="font-display font-bold text-lg">{tr("1. Print it")}</h3><p className="text-xs text-gray-500">{tr("Question papers and one answer sheet per student.")}</p></div></div>
+            <div><h3 className="font-display font-bold text-lg">{tr("1. Print it")}</h3><p className="text-xs text-gray-500">{tr("Question papers and one answer sheet per person.")}</p></div></div>
           <div>
             <label className="label" htmlFor="pclass">{tr("For")}</label>
             <select id="pclass" value={classId} onChange={(e) => setClassId(e.target.value)} className="input w-full">
-              {classes.map((c) => <option key={c.id} value={c.id}>{c.name} ({plural(c.student_count, "student")})</option>)}
-              <option value="">{tr("No class list: sheets with a blank name")}</option>
+              {classes.map((c) => <option key={c.id} value={c.id}>{c.name} ({plural(c.student_count, "person", "people")})</option>)}
+              <option value="">{tr("No list: sheets with a blank name")}</option>
             </select>
-            {!classes.length && <p className="text-xs text-gray-500 mt-1">{tr("With a class list, each sheet has the student's name printed and the grades go to your grade book.")} <Link href="/classes" className="text-amber-700 underline">{tr("Make one")}</Link></p>}
+            {!classes.length && <p className="text-xs text-gray-500 mt-1">{tr("With a list, each sheet has the person's name printed and the grades go to your grade book.")} <Link href="/classes" className="text-amber-700 underline">{tr("Make one")}</Link></p>}
           </div>
           {!classId && <label className="block"><span className="label">{tr("How many")}</span><input type="number" min={1} max={200} value={copies} onChange={(e) => setCopies(Math.max(1, Math.min(200, Number(e.target.value) || 1)))} className="input w-24" /></label>}
           <div>
@@ -90,7 +90,7 @@ export default function PaperTab({ testId, beforePrint, written }: { testId: str
             </div>
             <p className="text-xs text-gray-500 mt-1">{versions === 1 ? tr("Everybody gets the same order.") : tr("Neighbours get the questions and answers in a different order. Each sheet knows its own.")}</p>
           </div>
-          {written > 0 && <p className="text-xs text-gray-500 bg-gray-50 rounded-lg px-3 py-2">{tr("{0} answered in writing: students write on the question paper and you give the points here, in Results.", plural(written, "question"))}</p>}
+          {written > 0 && <p className="text-xs text-gray-500 bg-gray-50 rounded-lg px-3 py-2">{tr("{0} answered in writing: people write on the question paper and you give the points here, in Results.", plural(written, "question"))}</p>}
           <button onClick={print} disabled={busy} className="btn-primary w-full !py-2.5">{busy ? tr("Preparing…") : tr("Prepare the pages")}</button>
         </section>
 
@@ -132,7 +132,7 @@ export default function PaperTab({ testId, beforePrint, written }: { testId: str
                   <span className={`w-2 h-2 rounded-full shrink-0 ${r.state === "graded" ? "bg-green-500" : r.state === "to_check" ? "bg-amber-500" : "bg-gray-200"}`} />
                   <span className="flex-1 truncate text-gray-800">{r.name ?? <span className="font-mono text-xs">{r.code}</span>}</span>
                   <span className={`text-xs tabular-nums ${r.state === "graded" ? "font-semibold text-gray-900" : r.state === "to_check" ? "font-semibold text-amber-700" : "text-gray-300"}`}>
-                    {r.state === "to_check" ? tr("check it") : r.state === "printed" ? tr("no photo") : r.score_pct !== null ? `${r.score_pct}%` : tr("To grade")}
+                    {r.state === "to_check" ? tr("check it") : r.state === "printed" ? tr("no photo") : r.score_pct !== null ? `${r.score_pct}%` : r.review_status === "awaiting_review" ? tr("To grade") : "✓"}
                   </span>
                 </button>
               ))}

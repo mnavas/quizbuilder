@@ -37,7 +37,7 @@ export default function ClassPage() {
   }, [id]);
   useEffect(() => { load(); }, [load]);
 
-  if (missing) return <div className="card max-w-lg text-center py-10"><p className="mb-4">{tr("This class doesn't exist any more.")}</p><Link href="/classes" className="btn-primary">{tr("Back to classes")}</Link></div>;
+  if (missing) return <div className="card max-w-lg text-center py-10"><p className="mb-4">{tr("This group doesn't exist any more.")}</p><Link href="/classes" className="btn-primary">{tr("Back to groups")}</Link></div>;
   if (!c || !book) return <div className="max-w-4xl"><SkeletonCard /></div>;
 
   const fail = (e: any) => { const d = e?.response?.data?.detail; toast(typeof d === "string" ? d : tr("Could not save. Check the connection and try again."), "error"); };
@@ -51,7 +51,7 @@ export default function ClassPage() {
     try {
       const r = await api.post(`/classes/${id}/students`, { names });
       setC(r.data); setNames(""); setAdding(false);
-      toast(tr("Added {0}", plural(r.data.students.length - before, "student")));
+      toast(tr("Added {0}", plural(r.data.students.length - before, "person", "people")));
     } catch (e) { fail(e); }
   };
   const remove = async (s: { id: string; name: string }) => {
@@ -84,15 +84,15 @@ export default function ClassPage() {
 
   return (
     <div className="max-w-6xl">
-      <Link href="/classes" className="text-sm text-gray-500 hover:text-gray-900">← {tr("Classes")}</Link>
+      <Link href="/classes" className="text-sm text-gray-500 hover:text-gray-900">← {tr("Groups")}</Link>
       <div className="flex flex-wrap items-center gap-3 mt-1 mb-6">
-        <input defaultValue={c.name} key={c.name} onBlur={(e) => e.target.value.trim() !== c.name && save({ name: e.target.value.trim() })} aria-label={tr("Class name")} maxLength={120}
+        <input defaultValue={c.name} key={c.name} onBlur={(e) => e.target.value.trim() !== c.name && save({ name: e.target.value.trim() })} aria-label={tr("Group name")} maxLength={120}
           className="flex-1 min-w-[12rem] bg-transparent page-title rounded-lg px-2 -mx-2 border border-transparent hover:border-gray-200 focus:bg-white focus:outline-none focus:border-gray-300" />
         <label className="text-sm text-gray-600 flex items-center gap-2">{tr("Grades out of")}
           <input type="number" min={1} max={1000} defaultValue={c.grade_max} onBlur={(e) => Number(e.target.value) !== c.grade_max && save({ grade_max: Number(e.target.value) })} className="input w-20 !py-1.5 text-center" /></label>
-        <button onClick={() => setAdding(!adding)} className="btn-outline">＋ {tr("Add students")}</button>
+        <button onClick={() => setAdding(!adding)} className="btn-outline">＋ {tr("Add people")}</button>
         <button onClick={csv} disabled={!book.tests.length} className="btn-outline"><Icon name="download" />{tr("Spreadsheet")}</button>
-        <Menu button={() => <DotsButton />}><MenuItem label={tr("Delete the class")} danger onClick={removeClass} /></Menu>
+        <Menu button={() => <DotsButton />}><MenuItem label={tr("Delete the group")} danger onClick={removeClass} /></Menu>
       </div>
 
       {adding && (
@@ -111,7 +111,7 @@ export default function ClassPage() {
           <table className="w-full text-sm">
             <thead className="bg-gray-50 text-xs text-gray-500 text-left align-bottom">
               <tr>
-                <th className="px-4 py-2.5 font-medium w-10">#</th><th className="px-2 py-2.5 font-medium">{tr("Student")}</th>
+                <th className="px-4 py-2.5 font-medium w-10">#</th><th className="px-2 py-2.5 font-medium">{tr("Person")}</th>
                 {book.tests.map((x) => <th key={x.id} className="px-2 py-2.5 font-medium text-center max-w-[9rem]"><Link href={`/tests/${x.id}?tab=results`} className="hover:text-amber-700 line-clamp-2">{x.title}</Link></th>)}
                 {book.tests.length > 1 && <th className="px-3 py-2.5 font-semibold text-center text-gray-700">{tr("Average")}</th>}
                 <th className="w-8" />
@@ -148,8 +148,8 @@ export default function ClassPage() {
         </div>
       )}
       <p className="text-xs text-gray-500 mt-3">
-        {book.tests.length ? tr("If a student took a test more than once, the best grade counts. The average leaves out tests not taken.")
-          : c.students.length ? tr("Grades appear here when you print a test for this class or give each student their code.") : ""}
+        {book.tests.length ? tr("If somebody took a test more than once, the best grade counts. The average leaves out tests not taken.")
+          : c.students.length ? tr("Grades appear here when you print a test for this group or give each person their code.") : ""}
       </p>
     </div>
   );

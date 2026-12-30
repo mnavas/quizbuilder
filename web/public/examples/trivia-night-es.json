@@ -1,0 +1,171 @@
+{
+ "quizbuilder_version": "1",
+ "test": {
+  "title": "Noche de trivia",
+  "description": "Tres rondas de cinco preguntas.",
+  "blocks": [
+   {
+    "title": "Alrededor del mundo",
+    "questions": [
+     {
+      "type": "multiple_choice",
+      "prompt": "¿Cuál es la capital de Australia?",
+      "options": [
+       "Sídney",
+       "Melbourne",
+       "Canberra",
+       "Perth"
+      ],
+      "correct_answer": "Canberra"
+     },
+     {
+      "type": "multiple_choice",
+      "prompt": "¿Cuál es el océano más grande?",
+      "options": [
+       "El Atlántico",
+       "El Pacífico",
+       "El Índico",
+       "El Ártico"
+      ],
+      "correct_answer": "El Pacífico"
+     },
+     {
+      "type": "multiple_choice",
+      "prompt": "¿Qué país tiene forma de bota?",
+      "options": [
+       "Portugal",
+       "Grecia",
+       "Noruega",
+       "Italia"
+      ],
+      "correct_answer": "Italia"
+     },
+     {
+      "type": "multiple_choice",
+      "prompt": "¿Cuántos colores tiene la bandera de Japón?",
+      "options": [
+       "2",
+       "1",
+       "3",
+       "4"
+      ],
+      "correct_answer": "2"
+     },
+     {
+      "type": "true_false",
+      "prompt": "Las islas Galápagos pertenecen a Ecuador.",
+      "correct_answer": "true"
+     }
+    ]
+   },
+   {
+    "title": "Animales y naturaleza",
+    "questions": [
+     {
+      "type": "multiple_choice",
+      "prompt": "¿Cuántos corazones tiene un pulpo?",
+      "options": [
+       "1",
+       "2",
+       "3",
+       "8"
+      ],
+      "correct_answer": "3"
+     },
+     {
+      "type": "multiple_choice",
+      "prompt": "¿Qué comen sobre todo los pandas?",
+      "options": [
+       "Bambú",
+       "Pescado",
+       "Fruta",
+       "Insectos"
+      ],
+      "correct_answer": "Bambú"
+     },
+     {
+      "type": "multiple_choice",
+      "prompt": "¿Cuál es el animal más grande que ha existido?",
+      "options": [
+       "El elefante",
+       "La ballena azul",
+       "El calamar gigante",
+       "El tiburón blanco"
+      ],
+      "correct_answer": "La ballena azul"
+     },
+     {
+      "type": "multiple_choice",
+      "prompt": "¿Con qué hacen la miel las abejas?",
+      "options": [
+       "Con cera",
+       "Con polen",
+       "Con agua",
+       "Con néctar"
+      ],
+      "correct_answer": "Con néctar"
+     },
+     {
+      "type": "true_false",
+      "prompt": "Los pingüinos viven en el Polo Norte.",
+      "correct_answer": "false"
+     }
+    ]
+   },
+   {
+    "title": "Cine, música y juegos",
+    "questions": [
+     {
+      "type": "multiple_choice",
+      "prompt": "¿Cuántas cuerdas tiene una guitarra normal?",
+      "options": [
+       "4",
+       "6",
+       "5",
+       "8"
+      ],
+      "correct_answer": "6"
+     },
+     {
+      "type": "multiple_choice",
+      "prompt": "¿Quién dirigió Jurassic Park (1993)?",
+      "options": [
+       "James Cameron",
+       "George Lucas",
+       "Steven Spielberg",
+       "Ridley Scott"
+      ],
+      "correct_answer": "Steven Spielberg"
+     },
+     {
+      "type": "multiple_choice",
+      "prompt": "¿Cuántas casillas tiene un tablero de ajedrez?",
+      "options": [
+       "64",
+       "48",
+       "81",
+       "100"
+      ],
+      "correct_answer": "64"
+     },
+     {
+      "type": "multiple_choice",
+      "prompt": "¿Qué instrumento tiene 88 teclas?",
+      "options": [
+       "El acordeón",
+       "El arpa",
+       "El órgano",
+       "El piano"
+      ],
+      "correct_answer": "El piano"
+     },
+     {
+      "type": "true_false",
+      "prompt": "En el fútbol, el arquero puede meter un gol.",
+      "correct_answer": "true"
+     }
+    ]
+   }
+  ]
+ }
+}

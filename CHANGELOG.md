@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.6.0 — 2026-12-30
+
+QuizBuilder is for anything made of questions, not only for grading a class. This version adds what was missing for that.
+
+### Questions with no right or wrong answer
+- New kind of question, **Opinion or scale**, for surveys, 360 reviews, course feedback and questionnaires. Before, every question needed a right answer and everybody got 0%.
+- Each answer has a number, and questions are **added up by area** (Teamwork, Service…): one total per person, and the average of everybody. Numbers can be reversed. People answering never see them.
+- They work on screens and **on paper read from a photo**, and can be mixed with graded questions without changing the percentage.
+- An essay worth **0 points** is a comment: nobody has to grade it, and all of them appear together in Results.
+- The spreadsheet has one column per area.
+
+### Ready-made examples
+- **Tests → Examples**, in English and Spanish: trivia night, practice for an exam, course feedback, safety induction, 360 review, team survey, and "How well do you know…?" for parties.
+
+### Words for everyone
+- The screens no longer assume a classroom: *students* are **people**, *classes* are **groups**, *Share with students* is **Share**, and nobody taking a test is told about "your teacher".
+- The page to start a test says that the name is optional when it is.
+
+### Fixed
+- On a shared tablet or computer, opening the link again showed the previous person's result, and nobody else could start. **Next person on this device** clears it.
+
 ## 0.5.0 — 2026-12-29
 
 From a list of questions to finished grades, without internet: on screens, as a live game, or **on paper that your own phone grades**. In English and Spanish.

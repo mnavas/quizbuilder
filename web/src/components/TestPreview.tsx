@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import RichTextViewer, { tiptapToText } from "@/components/RichTextViewer";
 import { XIcon } from "@/components/ui";
-import { typeInfo, plural } from "@/lib/questionTypes";
+import { typeInfo, plural, isGraded } from "@/lib/questionTypes";
 import { tr } from "@/lib/i18n";
 
 type PreviewQuestion = {
@@ -61,7 +61,7 @@ export default function TestPreview({ testId, onClose }: { testId: string; onClo
         <div className="min-w-0">
           <span className="text-xs bg-amber-100 text-amber-700 px-2 py-0.5 rounded font-semibold mr-2">{tr("Preview")}</span>
           <span className="font-semibold text-gray-800">{data.title}</span>
-          <span className="ml-3 text-xs text-gray-400">{tr("Answers are highlighted — students won't see them.")}</span>
+          <span className="ml-3 text-xs text-gray-400">{tr("Answers are highlighted — people taking it won't see them.")}</span>
         </div>
         <button onClick={onClose} className="text-gray-400 hover:text-gray-700 p-1 rounded-lg hover:bg-gray-100" aria-label={tr("Close preview")}>
           <XIcon className="w-5 h-5" />
@@ -82,13 +82,13 @@ export default function TestPreview({ testId, onClose }: { testId: string; onClo
           )}
           <p className="text-xs text-gray-400 mb-3 flex items-center gap-2">
             <span>{tr("Question {0} of {1}", current + 1, all.length)}</span>
-            {info.answerable && <span>{"· "}{plural(q.points, "pt")}</span>}
+            {isGraded(q.type, q.points) && <span>{"· "}{plural(q.points, "pt")}</span>}
             <span className="bg-gray-100 text-gray-500 px-1.5 py-0.5 rounded">{info.icon} {info.label}</span>
           </p>
           <RichTextViewer content={q.prompt_json} className="text-base text-gray-900 leading-relaxed" />
 
           {q.type === "audio_prompt" && (
-            <div className="mt-4 p-3 bg-gray-50 rounded-xl text-sm text-gray-600 border border-gray-200">{tr("🔊 Students hear this word read aloud{0}:", q.options_json?.media_file_id ? tr(" (recording attached)") : "")}<span className="ml-1 font-semibold text-gray-900">{tiptapToText(q.prompt_json)}</span>
+            <div className="mt-4 p-3 bg-gray-50 rounded-xl text-sm text-gray-600 border border-gray-200">{tr("🔊 People hear this word read aloud{0}:", q.options_json?.media_file_id ? tr(" (recording attached)") : "")}<span className="ml-1 font-semibold text-gray-900">{tiptapToText(q.prompt_json)}</span>
             </div>
           )}
 
@@ -102,6 +102,7 @@ export default function TestPreview({ testId, onClose }: { testId: string; onClo
                       {String.fromCharCode(65 + i)}
                     </span>
                     <RichTextViewer content={opt.content_json} className="flex-1 pt-0.5" />
+                    {q.type === "scale" && <span className="text-xs text-gray-400 tabular-nums pt-1">{q.correct_answer?.values?.[String(opt.id).toLowerCase()] ?? "—"}</span>}
                     {ok && <span className="text-green-600 text-xs font-semibold pt-1">{"✓ "}{tr("correct")}</span>}
                   </div>
                 );
@@ -125,7 +126,7 @@ export default function TestPreview({ testId, onClose }: { testId: string; onClo
 
           {q.type === "short_text" && (
             <div className="mt-4">
-              <div className="input w-full text-gray-400 bg-gray-50 border-dashed">{tr("Student types the answer here…")}</div>
+              <div className="input w-full text-gray-400 bg-gray-50 border-dashed">{tr("The answer is typed here…")}</div>
               {q.correct_answer?.text
                 ? <p className="text-xs text-green-700 mt-1.5">{"✓ "}{tr("Auto-graded — accepted answer:")}{" "}<strong>{q.correct_answer.text}</strong></p>
                 : <p className="text-xs text-gray-400 mt-1.5">{tr("No accepted answer set — you'll grade it by hand.")}</p>}
@@ -133,7 +134,7 @@ export default function TestPreview({ testId, onClose }: { testId: string; onClo
           )}
           {q.type === "long_text" && (
             <div className="mt-4">
-              <div className="input w-full h-24 text-gray-400 bg-gray-50 border-dashed">{tr("Student writes the answer here…")}</div>
+              <div className="input w-full h-24 text-gray-400 bg-gray-50 border-dashed">{tr("The answer is written here…")}</div>
               <p className="text-xs text-gray-400 mt-1.5">{tr("You'll grade this on the Results page.")}</p>
             </div>
           )}

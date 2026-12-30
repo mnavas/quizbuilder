@@ -1,0 +1,282 @@
+{
+ "quizbuilder_version": "1",
+ "test": {
+  "title": "Evaluación 360: Ana",
+  "description": "¿Cómo ves el trabajo de Ana? No hace falta tu nombre.",
+  "show_score": "never",
+  "blocks": [
+   {
+    "title": "",
+    "questions": [
+     {
+      "type": "scale",
+      "prompt": "Escucha antes de responder.",
+      "options": [
+       "Mal",
+       "Regular",
+       "Bien",
+       "Muy bien",
+       "Excelente"
+      ],
+      "correct_answer": {
+       "area": "Comunicación",
+       "values": {
+        "a": 1,
+        "b": 2,
+        "c": 3,
+        "d": 4,
+        "e": 5
+       }
+      }
+     },
+     {
+      "type": "scale",
+      "prompt": "Explica las cosas de forma que se entienden.",
+      "options": [
+       "Mal",
+       "Regular",
+       "Bien",
+       "Muy bien",
+       "Excelente"
+      ],
+      "correct_answer": {
+       "area": "Comunicación",
+       "values": {
+        "a": 1,
+        "b": 2,
+        "c": 3,
+        "d": 4,
+        "e": 5
+       }
+      }
+     },
+     {
+      "type": "scale",
+      "prompt": "Da las malas noticias a tiempo.",
+      "options": [
+       "Mal",
+       "Regular",
+       "Bien",
+       "Muy bien",
+       "Excelente"
+      ],
+      "correct_answer": {
+       "area": "Comunicación",
+       "values": {
+        "a": 1,
+        "b": 2,
+        "c": 3,
+        "d": 4,
+        "e": 5
+       }
+      }
+     },
+     {
+      "type": "scale",
+      "prompt": "Ayuda cuando alguien está con demasiado trabajo.",
+      "options": [
+       "Mal",
+       "Regular",
+       "Bien",
+       "Muy bien",
+       "Excelente"
+      ],
+      "correct_answer": {
+       "area": "Trabajo en equipo",
+       "values": {
+        "a": 1,
+        "b": 2,
+        "c": 3,
+        "d": 4,
+        "e": 5
+       }
+      }
+     },
+     {
+      "type": "scale",
+      "prompt": "Comparte lo que sabe.",
+      "options": [
+       "Mal",
+       "Regular",
+       "Bien",
+       "Muy bien",
+       "Excelente"
+      ],
+      "correct_answer": {
+       "area": "Trabajo en equipo",
+       "values": {
+        "a": 1,
+        "b": 2,
+        "c": 3,
+        "d": 4,
+        "e": 5
+       }
+      }
+     },
+     {
+      "type": "scale",
+      "prompt": "Maneja los desacuerdos con respeto.",
+      "options": [
+       "Mal",
+       "Regular",
+       "Bien",
+       "Muy bien",
+       "Excelente"
+      ],
+      "correct_answer": {
+       "area": "Trabajo en equipo",
+       "values": {
+        "a": 1,
+        "b": 2,
+        "c": 3,
+        "d": 4,
+        "e": 5
+       }
+      }
+     },
+     {
+      "type": "scale",
+      "prompt": "Cumple lo que dijo que haría.",
+      "options": [
+       "Mal",
+       "Regular",
+       "Bien",
+       "Muy bien",
+       "Excelente"
+      ],
+      "correct_answer": {
+       "area": "Resultados",
+       "values": {
+        "a": 1,
+        "b": 2,
+        "c": 3,
+        "d": 4,
+        "e": 5
+       }
+      }
+     },
+     {
+      "type": "scale",
+      "prompt": "Decide qué importa más cuando todo es urgente.",
+      "options": [
+       "Mal",
+       "Regular",
+       "Bien",
+       "Muy bien",
+       "Excelente"
+      ],
+      "correct_answer": {
+       "area": "Resultados",
+       "values": {
+        "a": 1,
+        "b": 2,
+        "c": 3,
+        "d": 4,
+        "e": 5
+       }
+      }
+     },
+     {
+      "type": "scale",
+      "prompt": "Cuida la calidad del trabajo.",
+      "options": [
+       "Mal",
+       "Regular",
+       "Bien",
+       "Muy bien",
+       "Excelente"
+      ],
+      "correct_answer": {
+       "area": "Resultados",
+       "values": {
+        "a": 1,
+        "b": 2,
+        "c": 3,
+        "d": 4,
+        "e": 5
+       }
+      }
+     },
+     {
+      "type": "scale",
+      "prompt": "Reconoce el mérito de los demás.",
+      "options": [
+       "Mal",
+       "Regular",
+       "Bien",
+       "Muy bien",
+       "Excelente"
+      ],
+      "correct_answer": {
+       "area": "Liderazgo",
+       "values": {
+        "a": 1,
+        "b": 2,
+        "c": 3,
+        "d": 4,
+        "e": 5
+       }
+      }
+     },
+     {
+      "type": "scale",
+      "prompt": "Da comentarios que ayudan.",
+      "options": [
+       "Mal",
+       "Regular",
+       "Bien",
+       "Muy bien",
+       "Excelente"
+      ],
+      "correct_answer": {
+       "area": "Liderazgo",
+       "values": {
+        "a": 1,
+        "b": 2,
+        "c": 3,
+        "d": 4,
+        "e": 5
+       }
+      }
+     },
+     {
+      "type": "scale",
+      "prompt": "Aprende de los errores, también de los propios.",
+      "options": [
+       "Mal",
+       "Regular",
+       "Bien",
+       "Muy bien",
+       "Excelente"
+      ],
+      "correct_answer": {
+       "area": "Liderazgo",
+       "values": {
+        "a": 1,
+        "b": 2,
+        "c": 3,
+        "d": 4,
+        "e": 5
+       }
+      }
+     }
+    ]
+   },
+   {
+    "title": "En tus palabras",
+    "questions": [
+     {
+      "type": "long_text",
+      "prompt": "¿Qué debería seguir haciendo Ana?",
+      "points": 0
+     },
+     {
+      "type": "long_text",
+      "prompt": "¿Qué cambio le ayudaría más a Ana?",
+      "points": 0
+     }
+    ]
+   }
+  ]
+ }
+}

@@ -1,0 +1,130 @@
+{
+ "quizbuilder_version": "1",
+ "test": {
+  "title": "¿Qué tal el curso?",
+  "description": "Dos minutos. No hace falta tu nombre.",
+  "show_score": "never",
+  "blocks": [
+   {
+    "title": "",
+    "questions": [
+     {
+      "type": "scale",
+      "prompt": "¿Qué tan útil fue lo que aprendiste?",
+      "options": [
+       "Mal",
+       "Regular",
+       "Bien",
+       "Muy bien",
+       "Excelente"
+      ],
+      "correct_answer": {
+       "area": "Contenido",
+       "values": {
+        "a": 1,
+        "b": 2,
+        "c": 3,
+        "d": 4,
+        "e": 5
+       }
+      }
+     },
+     {
+      "type": "scale",
+      "prompt": "¿Qué tan claras fueron las explicaciones?",
+      "options": [
+       "Mal",
+       "Regular",
+       "Bien",
+       "Muy bien",
+       "Excelente"
+      ],
+      "correct_answer": {
+       "area": "Contenido",
+       "values": {
+        "a": 1,
+        "b": 2,
+        "c": 3,
+        "d": 4,
+        "e": 5
+       }
+      }
+     },
+     {
+      "type": "scale",
+      "prompt": "¿Qué tal estuvo el ritmo?",
+      "options": [
+       "Mal",
+       "Regular",
+       "Bien",
+       "Muy bien",
+       "Excelente"
+      ],
+      "correct_answer": {
+       "area": "Organización",
+       "values": {
+        "a": 1,
+        "b": 2,
+        "c": 3,
+        "d": 4,
+        "e": 5
+       }
+      }
+     },
+     {
+      "type": "scale",
+      "prompt": "¿Qué tal estuvieron el lugar y los materiales?",
+      "options": [
+       "Mal",
+       "Regular",
+       "Bien",
+       "Muy bien",
+       "Excelente"
+      ],
+      "correct_answer": {
+       "area": "Organización",
+       "values": {
+        "a": 1,
+        "b": 2,
+        "c": 3,
+        "d": 4,
+        "e": 5
+       }
+      }
+     },
+     {
+      "type": "scale",
+      "prompt": "Recomendaría este curso.",
+      "options": [
+       "Muy en desacuerdo",
+       "En desacuerdo",
+       "Ni uno ni otro",
+       "De acuerdo",
+       "Muy de acuerdo"
+      ],
+      "correct_answer": {
+       "area": "En general",
+       "values": {
+        "a": 1,
+        "b": 2,
+        "c": 3,
+        "d": 4,
+        "e": 5
+       }
+      }
+     },
+     {
+      "type": "long_text",
+      "prompt": "¿Qué fue lo que más te gustó?",
+      "points": 0
+     },
+     {
+      "type": "long_text",
+      "prompt": "¿Qué cambiarías?",
+      "points": 0
+     }
+    ]
+   }
+  ]
+ }
+}

@@ -11,6 +11,7 @@ import { Menu, MenuItem, DotsButton, download, slug } from "@/components/Menu";
 import { ShortcutSheet, isTyping } from "@/components/Shortcuts";
 import { plural, timeAgo } from "@/lib/questionTypes";
 import Icon from "@/components/Icon";
+import Examples from "@/components/Examples";
 import { tr } from "@/lib/i18n";
 
 /*
@@ -33,7 +34,7 @@ type Filter = "all" | "shared" | "live" | "practice" | "unused";
 
 const FILTERS: { key: Filter; label: string; icon?: string; match: (t: Test) => boolean }[] = [
   { key: "all", label: tr("All"), match: () => true },
-  { key: "shared", label: tr("Shared with students"), icon: "link", match: (t) => !!t.published_at || t.submitted_count > 0 },
+  { key: "shared", label: tr("Shared"), icon: "link", match: (t) => !!t.published_at || t.submitted_count > 0 },
   { key: "live", label: tr("Live games"), icon: "live", match: (t) => t.live_game_count > 0 },
   { key: "practice", label: tr("Practice app"), icon: "phone", match: (t) => t.practice_enabled },
   { key: "unused", label: tr("Not used yet"), match: (t) => !t.published_at && !t.submitted_count && !t.live_game_count && !t.paper_count && !t.practice_enabled },
@@ -104,8 +105,8 @@ function TestRow({ t, i, onOpen, onPreview, onClone, onExport, onDelete }: {
           )}
           {(t.published_at || t.submitted_count > t.paper_graded_count) && (
             <Chip href={`${base}?tab=${t.submitted_count ? "results" : "share"}`} tone={t.published_at ? "green" : "gray"}
-              title={t.published_at ? tr("Open to students · code {0}", t.link_token) : tr("Closed to new students")}>
-              <Icon name="link" className="w-3.5 h-3.5" />{t.published_at ? tr("Open to students") : tr("Closed")}
+              title={t.published_at ? tr("Open · code {0}", t.link_token) : tr("Closed")}>
+              <Icon name="link" className="w-3.5 h-3.5" />{t.published_at ? tr("Open now") : tr("Closed")}
               {t.submitted_count > 0 && <>{" · "}{tr("{0} handed in", t.submitted_count)}{t.avg_score_pct !== null && <>{" · "}{tr("avg {0}%", t.avg_score_pct)}</>}</>}
             </Chip>
           )}
@@ -129,7 +130,7 @@ function TestRow({ t, i, onOpen, onPreview, onClone, onExport, onDelete }: {
       <Icon name="chevron" className="w-5 h-5 text-gray-300 -translate-x-1 opacity-0 group-hover:opacity-100 group-hover:translate-x-0 transition" />
       <div onClick={(e) => e.stopPropagation()} className="shrink-0">
         <Menu button={() => <DotsButton />}>
-          <MenuItem onClick={onPreview} label={tr("Preview")} hint={tr("see it as a student")} disabled={!qCount} />
+          <MenuItem onClick={onPreview} label={tr("Preview")} hint={tr("see it as they will")} disabled={!qCount} />
           <MenuItem onClick={onClone} label={tr("Duplicate")} />
           <MenuItem onClick={onExport} label={tr("Download a backup")} hint={tr(".json / .zip")} />
           <div className="border-t border-gray-100 my-1" />
@@ -154,6 +155,7 @@ export default function TestsPage() {
   const [filter, setFilter] = useState<Filter>("all");
   const [previewId, setPreviewId] = useState<string | null>(null);
   const [dragging, setDragging] = useState(false);
+  const [examples, setExamples] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
   const dragDepth = useRef(0);
@@ -277,9 +279,17 @@ export default function TestsPage() {
           </Menu>
           <input ref={fileInputRef} type="file" multiple accept=".json,.zip,.csv,application/json,application/zip,text/csv" className="hidden"
             onChange={(e) => { const fs = Array.from(e.target.files ?? []); fs.reduce((p, f) => p.then(() => importFile(f)), Promise.resolve()); e.target.value = ""; }} />
+          {tests.length > 0 && <button onClick={() => setExamples(!examples)} aria-expanded={examples} className="btn-outline !py-2">{tr("Examples")}</button>}
           <Link href="/tests/new" className="btn-primary" title={tr("New test (N)")}><Icon name="plus" className="w-4 h-4" strokeWidth={2.4} />{tr("New test")}</Link>
         </div>
       </div>
+
+      {examples && tests.length > 0 && (
+        <section className="mb-6">
+          <p className="text-sm text-gray-500 mb-2.5">{tr("Pick one, then change it as you like.")}</p>
+          <Examples />
+        </section>
+      )}
 
       {toGrade > 0 && (
         <Link href="/results?grade=1"
@@ -348,6 +358,8 @@ export default function TestsPage() {
             <Link href="/tests/new" className="btn-primary"><Icon name="plus" className="w-4 h-4" strokeWidth={2.4} />{tr("New test")}</Link>
             <button onClick={() => fileInputRef.current?.click()} className="btn-outline"><UploadIcon />{" "}{tr("Import a file")}</button>
           </div>
+          <p className="text-sm text-gray-500 mt-9 mb-3">{tr("Or start from an example and change it as you like:")}</p>
+          <div className="px-4 sm:px-8"><Examples /></div>
         </div>
       )}
 

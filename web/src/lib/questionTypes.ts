@@ -20,6 +20,7 @@ export const QUESTION_TYPES: QuestionTypeInfo[] = [
   { value: "true_false", label: tr("True / false"), hint: tr("Two choices"), icon: "⇄", answerable: true, pickable: true },
   { value: "short_text", label: tr("Short answer"), hint: tr("A word or phrase, can auto-grade"), icon: "✎", answerable: true, pickable: true },
   { value: "long_text", label: tr("Essay"), hint: tr("Free text, graded by you"), icon: "¶", answerable: true, pickable: true },
+  { value: "scale", label: tr("Opinion or scale"), hint: tr("No right or wrong answer"), icon: "◔", answerable: true, pickable: true },
   { value: "passage", label: tr("Reading passage"), hint: tr("Text to read, no answer"), icon: "❝", answerable: false, pickable: true },
   { value: "divider", label: tr("Section break"), hint: tr("A heading between questions"), icon: "—", answerable: false, pickable: true },
   { value: "audio_prompt", label: tr("Audio prompt"), hint: tr("Listen, then answer"), icon: "🔊", answerable: true, pickable: false },
@@ -55,4 +56,9 @@ export function timeAgo(iso: string | null | undefined): string {
   if (s < 86400) return tr("{0} h ago", Math.floor(s / 3600));
   if (s < 172800) return tr("yesterday");
   return new Date(iso).toLocaleDateString(locale, { day: "numeric", month: "short" });
+}
+
+/** Does it have a right answer and points? "How often do you…?" doesn't. */
+export function isGraded(value: string, points = 1): boolean {
+  return typeInfo(value).answerable && value !== "scale" && points > 0;
 }

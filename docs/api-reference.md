@@ -297,8 +297,11 @@ Attempts for one test, newest first. Query param: `test_id` (required). `source`
 ### `GET /results/questions`
 Per-question statistics over submitted attempts. Query param: `test_id`. Each row: `answered`, `correct` (scored above 0), `needs_review`, `correct_pct` (of graded answers), in test order.
 
+### `GET /results/scales`
+Questions without a right answer. Query param: `test_id`. `people`; `areas` (`mean`, `min`, `max`, and `people` who answered all of that area: unfinished ones are left out); `questions` (how many chose each option, and the average); `comments` (texts of `long_text` questions worth 0 points).
+
 ### `GET /results/export/csv`
-Download submitted attempts for one test as CSV. Query param: `test_id` (required). Columns: `taker, score_pct, passed, review_status, started_at, submitted_at, Q1…Qn, session_id` — each `Q` column holds the points earned, or `to grade`.
+Download submitted attempts for one test as CSV. Query param: `test_id` (required). Columns: `taker, score_pct, passed, review_status, started_at, submitted_at, Q1…Qn, session_id` — each `Q` column holds the points earned, or `to grade`; for `scale`, the number of the chosen option. One more column per area, empty when that person left part of it unanswered.
 
 ### `GET /results/{session_id}`
 One attempt with every answer in the order the taker saw them, including `points`, `manual_score`, `reviewer_comment` and `reviewed_at`.

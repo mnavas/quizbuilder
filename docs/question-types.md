@@ -19,6 +19,13 @@
 | `long_text` | Essay / free-text — always manual review |
 | `file_upload` | Taker uploads a file — always manual review |
 
+### No right answer
+
+| Type | Description |
+|---|---|
+| `scale` | An opinion or a scale. Each option has a number; numbers are added up by area. Never part of the percentage |
+| `long_text` with `points: 0` | A comment. Nobody has to grade it |
+
 ### Informational (no answer collected)
 
 | Type | Description |
@@ -64,6 +71,22 @@
 ```
 
 Scoring is controlled per-test by `multiple_select_scoring`: `all_or_nothing` (default — the selected set must exactly match the correct set) or `partial` (each correct selection earns a proportional share of the points; wrong selections carry no penalty). See [scoring.md](scoring.md).
+
+---
+
+### `scale`
+
+```json
+// options_json — same list format as multiple_choice (up to 5 to be read from paper)
+
+// correct_answer — what each option is worth, and the total it goes to. Never sent to the taker
+{"area": "Teamwork", "values": {"a": 1, "b": 2, "c": 3, "d": 4, "e": 5}}
+
+// taker answer (value_json)
+{"selected": "d"}
+```
+
+In a file written by hand, `"options": ["Never", "Sometimes", "Always"]` with `"correct_answer": {"area": "Calm"}` counts 0, 1, 2. Options are never shuffled. Live games and the practice app leave this type out.
 
 ---
 

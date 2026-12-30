@@ -1,0 +1,188 @@
+{
+ "quizbuilder_version": "1",
+ "test": {
+  "title": "¿Cómo va el trabajo?",
+  "description": "Una encuesta corta para el equipo. No hace falta el nombre.",
+  "show_score": "never",
+  "blocks": [
+   {
+    "title": "",
+    "questions": [
+     {
+      "type": "scale",
+      "prompt": "Sé lo que se espera de mí.",
+      "options": [
+       "Muy en desacuerdo",
+       "En desacuerdo",
+       "Ni uno ni otro",
+       "De acuerdo",
+       "Muy de acuerdo"
+      ],
+      "correct_answer": {
+       "area": "Mi trabajo",
+       "values": {
+        "a": 1,
+        "b": 2,
+        "c": 3,
+        "d": 4,
+        "e": 5
+       }
+      }
+     },
+     {
+      "type": "scale",
+      "prompt": "Tengo lo que necesito para trabajar bien.",
+      "options": [
+       "Muy en desacuerdo",
+       "En desacuerdo",
+       "Ni uno ni otro",
+       "De acuerdo",
+       "Muy de acuerdo"
+      ],
+      "correct_answer": {
+       "area": "Mi trabajo",
+       "values": {
+        "a": 1,
+        "b": 2,
+        "c": 3,
+        "d": 4,
+        "e": 5
+       }
+      }
+     },
+     {
+      "type": "scale",
+      "prompt": "Muchas veces tengo más trabajo del que puedo hacer.",
+      "options": [
+       "Muy en desacuerdo",
+       "En desacuerdo",
+       "Ni uno ni otro",
+       "De acuerdo",
+       "Muy de acuerdo"
+      ],
+      "correct_answer": {
+       "area": "Mi trabajo",
+       "values": {
+        "a": 5,
+        "b": 4,
+        "c": 3,
+        "d": 2,
+        "e": 1
+       }
+      }
+     },
+     {
+      "type": "scale",
+      "prompt": "Puedo decir lo que pienso sin preocuparme.",
+      "options": [
+       "Muy en desacuerdo",
+       "En desacuerdo",
+       "Ni uno ni otro",
+       "De acuerdo",
+       "Muy de acuerdo"
+      ],
+      "correct_answer": {
+       "area": "Las personas",
+       "values": {
+        "a": 1,
+        "b": 2,
+        "c": 3,
+        "d": 4,
+        "e": 5
+       }
+      }
+     },
+     {
+      "type": "scale",
+      "prompt": "Mis colegas me ayudan cuando lo necesito.",
+      "options": [
+       "Muy en desacuerdo",
+       "En desacuerdo",
+       "Ni uno ni otro",
+       "De acuerdo",
+       "Muy de acuerdo"
+      ],
+      "correct_answer": {
+       "area": "Las personas",
+       "values": {
+        "a": 1,
+        "b": 2,
+        "c": 3,
+        "d": 4,
+        "e": 5
+       }
+      }
+     },
+     {
+      "type": "scale",
+      "prompt": "Mi jefatura me escucha.",
+      "options": [
+       "Muy en desacuerdo",
+       "En desacuerdo",
+       "Ni uno ni otro",
+       "De acuerdo",
+       "Muy de acuerdo"
+      ],
+      "correct_answer": {
+       "area": "Las personas",
+       "values": {
+        "a": 1,
+        "b": 2,
+        "c": 3,
+        "d": 4,
+        "e": 5
+       }
+      }
+     },
+     {
+      "type": "scale",
+      "prompt": "Estoy aprendiendo cosas que me van a servir.",
+      "options": [
+       "Muy en desacuerdo",
+       "En desacuerdo",
+       "Ni uno ni otro",
+       "De acuerdo",
+       "Muy de acuerdo"
+      ],
+      "correct_answer": {
+       "area": "El futuro",
+       "values": {
+        "a": 1,
+        "b": 2,
+        "c": 3,
+        "d": 4,
+        "e": 5
+       }
+      }
+     },
+     {
+      "type": "scale",
+      "prompt": "Recomendaría trabajar aquí a alguien cercano.",
+      "options": [
+       "Muy en desacuerdo",
+       "En desacuerdo",
+       "Ni uno ni otro",
+       "De acuerdo",
+       "Muy de acuerdo"
+      ],
+      "correct_answer": {
+       "area": "El futuro",
+       "values": {
+        "a": 1,
+        "b": 2,
+        "c": 3,
+        "d": 4,
+        "e": 5
+       }
+      }
+     },
+     {
+      "type": "long_text",
+      "prompt": "Si pudieras cambiar una sola cosa, ¿cuál sería?",
+      "points": 0
+     }
+    ]
+   }
+  ]
+ }
+}

@@ -1,0 +1,70 @@
+{
+ "quizbuilder_version": "1",
+ "test": {
+  "title": "¿Cuánto conoces a Ana y Luis?",
+  "description": "Gana quien los conozca mejor.",
+  "blocks": [
+   {
+    "title": "",
+    "questions": [
+     {
+      "type": "multiple_choice",
+      "prompt": "¿Dónde se conocieron?",
+      "options": [
+       "En el trabajo",
+       "En la universidad",
+       "En una fiesta",
+       "En un viaje"
+      ],
+      "correct_answer": "En la universidad"
+     },
+     {
+      "type": "multiple_choice",
+      "prompt": "¿Quién dijo primero “te amo”?",
+      "options": [
+       "Ana",
+       "Luis",
+       "Los dos a la vez"
+      ],
+      "correct_answer": "Ana"
+     },
+     {
+      "type": "multiple_choice",
+      "prompt": "¿A quién se le quema el arroz?",
+      "options": [
+       "A Ana",
+       "A Luis",
+       "A ninguno"
+      ],
+      "correct_answer": "A Luis"
+     },
+     {
+      "type": "multiple_choice",
+      "prompt": "¿Cuál fue su primer viaje juntos?",
+      "options": [
+       "La montaña",
+       "Otro país",
+       "La playa",
+       "Se perdieron en el camino"
+      ],
+      "correct_answer": "La playa"
+     },
+     {
+      "type": "multiple_choice",
+      "prompt": "¿Quién se demora más en arreglarse?",
+      "options": [
+       "Luis",
+       "Ana"
+      ],
+      "correct_answer": "Luis"
+     },
+     {
+      "type": "true_false",
+      "prompt": "Tienen la misma película favorita.",
+      "correct_answer": "false"
+     }
+    ]
+   }
+  ]
+ }
+}

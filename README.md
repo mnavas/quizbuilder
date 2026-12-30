@@ -1,25 +1,35 @@
 # QuizBuilder
 
-For teachers: from a list of questions to finished grades, without internet.
+**Questions for anything: practise, play, test, ask.** Write the questions once and use them on phones, on the big screen or on paper. Free, on your own computer, in English and Spanish.
 
-- **On paper, graded by your phone.** Print the test, photograph the answer sheets, done. No app, no student devices.
-- **On screens.** Students open a link or type a code; written answers wait for you.
-- **Live.** A quiz game on the projector, with phones as buttons.
-- **To practise.** Download it to study offline.
+| | |
+|---|---|
+| **Study for an exam** | University admission, GRE, SAT, a driving licence, a language. Your own question bank, with each answer explained, on screen or offline on your phone. |
+| **Courses and seminars** | See in a minute whether the room followed you, give the final test, and ask how it went. |
+| **Companies** | Inductions, safety, product knowledge, skills tests for hiring, and live quizzes at team meetings without a subscription. |
+| **360 reviews and surveys** | Questions with no right or wrong answer, added up by area. Names are optional. |
+| **Trivia night** | The TV shows the question, every phone is a buzzer. At home, in a bar or at a wedding. |
+| **Psychologists and interviewers** | Your questionnaire on their phone, on paper read from a photo, or filled in by you as you talk. |
+| **Teachers** | Games, spelling bees with sound, random questions each time, practice at home. And paper tests graded with your phone. |
+| **Clubs, churches, libraries, NGOs, researchers** | Olympiads, youth groups, field questionnaires where there is no signal. |
 
-It runs on your own computer, for as many students and tests as you like. Names and grades never leave it. In English and Spanish.
+**Start from an example:** trivia night, exam practice, course feedback, safety induction, 360 review, team survey and a party game are inside, under **Tests → Examples**.
 
-*En español:* pruebas para tu clase en pantallas, en vivo o en papel que calificas con tu teléfono, sin internet y en tu propia computadora.
+It runs on your own computer, for as many people and tests as you like, and works without internet on your own Wi-Fi. Names and answers never leave it.
 
-**[Installation guide →](https://mnavas.github.io/quizbuilder-page/pages/install.html)** · [Examples](https://mnavas.github.io/quizbuilder-page/pages/examples.html) · [Website](https://mnavas.github.io/quizbuilder-page)
+*En español:* preguntas para todo: practicar para un examen, jugar trivia en casa, tomar pruebas en un curso o en la empresa, hacer encuestas y evaluaciones 360. En teléfonos, en la pantalla grande o en papel.
 
-![A test on paper: print it, connect your phone, see the grades](docs/screenshots/paper.png)
+**[Website](https://mnavas.github.io/quizbuilder-page)** · [Installation guide](https://mnavas.github.io/quizbuilder-page/pages/install.html) · [How to import questions](https://mnavas.github.io/quizbuilder-page/pages/examples.html)
+
+| A live game on the big screen | Answering on a phone or computer |
+|---|---|
+| ![Live game](docs/screenshots/live.png) | ![Answering a test](docs/screenshots/student.png) |
+
+| Opinions, added up by area | On paper, read from a photo |
+|---|---|
+| ![Results of a survey](docs/screenshots/opinions.png) | ![A test on paper](docs/screenshots/paper.png) |
 
 ![Your tests](docs/screenshots/tests.png)
-
-| A student taking a test | A live game on the big screen |
-|---|---|
-| ![Student view](docs/screenshots/student.png) | ![Live game](docs/screenshots/live.png) |
 
 ---
 
@@ -97,14 +107,14 @@ it's ready; add `HOST_LAN_IP=<this computer's address>` to `.env` so it knows th
 It prints them when the container starts: if nothing changed, `docker compose up` keeps the
 running containers and the links don't show again — `docker compose logs web` shows them.
 
-Students open that URL in their browser — no installation needed on their device.
+Other people open that URL in their browser — no installation needed on their device.
 
 ---
 
 ## Documentation
 
 Full documentation is in [`docs/`](docs/) — start with the [overview](docs/overview.md).
-Teachers: the [teacher guide](docs/teacher-guide.md) walks through classes, making a test, giving it on screen or on paper, and grading.
+The [guide](docs/teacher-guide.md) walks through writing questions, playing, sharing, paper, surveys and results.
 
 - [Getting started](docs/getting-started.md) — install, configuration, first run
 - [Question types](docs/question-types.md) · [Scoring](docs/scoring.md) · [Data model](docs/data-model.md)

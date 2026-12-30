@@ -1,0 +1,120 @@
+{
+ "quizbuilder_version": "1",
+ "test": {
+  "title": "Inducción de seguridad",
+  "description": "Se aprueba con 80% y se puede repetir.",
+  "passing_score_pct": 80,
+  "allow_multiple_attempts": true,
+  "show_correct_answers": "at_end",
+  "randomize_options": true,
+  "blocks": [
+   {
+    "title": "",
+    "questions": [
+     {
+      "type": "multiple_choice",
+      "prompt": "Ves el piso mojado en un pasillo. ¿Qué haces primero?",
+      "options": [
+       "Rodearlo",
+       "Avisar y señalar el lugar",
+       "Dejarlo para el personal de limpieza"
+      ],
+      "correct_answer": "Avisar y señalar el lugar",
+      "explanation_json": {
+       "type": "doc",
+       "content": [
+        {
+         "type": "paragraph",
+         "content": [
+          {
+           "type": "text",
+           "text": "La siguiente persona puede no verlo."
+          }
+         ]
+        }
+       ]
+      }
+     },
+     {
+      "type": "multiple_choice",
+      "prompt": "Suena la alarma. ¿Qué haces?",
+      "options": [
+       "Terminar lo que estabas haciendo",
+       "Tomar el ascensor",
+       "Salir por la salida más cercana, sin parar por tus cosas"
+      ],
+      "correct_answer": "Salir por la salida más cercana, sin parar por tus cosas",
+      "explanation_json": {
+       "type": "doc",
+       "content": [
+        {
+         "type": "paragraph",
+         "content": [
+          {
+           "type": "text",
+           "text": "En un incendio el ascensor puede quedarse entre pisos."
+          }
+         ]
+        }
+       ]
+      }
+     },
+     {
+      "type": "multiple_choice",
+      "prompt": "¿Cómo levantas una caja pesada del suelo?",
+      "options": [
+       "Doblando las rodillas, con la espalda recta",
+       "Doblando la espalda, con las piernas rectas",
+       "Rápido, de un tirón"
+      ],
+      "correct_answer": "Doblando las rodillas, con la espalda recta"
+     },
+     {
+      "type": "multiple_choice",
+      "prompt": "Una máquina hace un ruido raro. ¿Qué haces?",
+      "options": [
+       "Seguir hasta terminar el turno",
+       "Abrirla para mirar",
+       "Pararla y avisar a la persona encargada"
+      ],
+      "correct_answer": "Pararla y avisar a la persona encargada"
+     },
+     {
+      "type": "multiple_choice",
+      "prompt": "¿Cuándo se informa un accidente pequeño sin heridos?",
+      "options": [
+       "Solo si alguien pregunta",
+       "Siempre",
+       "Nunca"
+      ],
+      "correct_answer": "Siempre",
+      "explanation_json": {
+       "type": "doc",
+       "content": [
+        {
+         "type": "paragraph",
+         "content": [
+          {
+           "type": "text",
+           "text": "Muestra dónde puede pasar el siguiente."
+          }
+         ]
+        }
+       ]
+      }
+     },
+     {
+      "type": "true_false",
+      "prompt": "Se puede bloquear una salida de emergencia por unos minutos.",
+      "correct_answer": "false"
+     },
+     {
+      "type": "true_false",
+      "prompt": "Un cable dañado se debe dejar de usar.",
+      "correct_answer": "true"
+     }
+    ]
+   }
+  ]
+ }
+}

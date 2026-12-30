@@ -1,17 +1,28 @@
-# Teacher guide
+# Guide
 
-How to make a test, get it to students, and see how they did.
+How to write questions, put them in front of people, and see what they answered. The word "test" here also covers a trivia night, a survey or a practice bank.
 
-## 0. Make your class (once)
+**In a hurry?** **Tests → Examples** opens a ready-made one: trivia night, exam practice, course feedback, safety induction, 360 review, team survey, or "How well do you know…?". Change it as you like.
 
-**Classes → New class**, then paste your students' names, one per line, straight from a spreadsheet. Set the scale your school uses in **Grades out of**. From then on, tests printed for the class or taken with personal codes fill its grade book by themselves. Click a name to correct it; **Spreadsheet** downloads the grades.
+| I want to… | Read |
+|---|---|
+| play trivia at home, at work or in a bar | [Live game](#-live-game--play-it-together) |
+| study for an exam | [Practice](#-practice-app--study-offline) |
+| test a class, a course or new staff | [Share](#-share--they-take-it-on-their-own) or [On paper](#-on-paper--no-devices-needed-to-answer) |
+| run a survey, a 360 review or a questionnaire | [Opinions and scales](#opinions-and-scales-no-right-or-wrong-answer) |
+
+## 0. Make a group (optional)
+
+For a class, a team or a course whose grades you want by name. Skip it for games, surveys and practice.
+
+**Groups → New group**, then paste the names, one per line, straight from a spreadsheet. Set your scale in **Grades out of**. From then on, tests printed for the group or taken with personal codes fill its grade book by themselves. Click a name to correct it; **Spreadsheet** downloads the grades.
 
 ## 1. Make a test
 
 **Tests → + New test** (or press **N**).
 
 - Type the title at the top. The test saves itself a moment after every change — the bar at the top says *✓ All changes saved*. **Ctrl+S** saves right away.
-- Pick the kind of question: multiple choice, checkboxes, true/false, short answer, essay, reading passage or section break.
+- Pick the kind of question: multiple choice, checkboxes, true/false, short answer, essay, opinion or scale, reading passage or section break.
 - Type the question, then the answers. **Click the circle next to the right answer** (for checkboxes, tick every right one). Press **Enter** in an answer to add the next one; **Backspace** in an empty answer removes it.
 - **Save & add another** keeps the same kind of question open for the next one. **Ctrl+Enter** saves, **Esc** closes.
 - Drag the ⠿ handle to reorder. Hover a question to duplicate (⧉) or remove (✕) it — a removed question can be brought back with **Undo**.
@@ -38,15 +49,30 @@ You see what was understood before adding anything.
 
 Write one accepted answer per line. Capitals, extra spaces and a final full stop never matter; accents don't either unless you turn that off. With no accepted answer, you grade each one.
 
+### Opinions and scales: no right or wrong answer
+
+For surveys, 360 reviews, course feedback and questionnaires. Choose **Opinion or scale**:
+
+- Pick ready-made answers (agreement, how often, how well, yes / no) or write your own. Each answer has a **number**; people answering don't see it.
+- **Reverse the numbers** for a sentence that says the opposite of the others, like "I never get tired".
+- **Adds up to** is the area, for example *Teamwork* or *Anxiety*. Questions with the same word are added into one total per person. **Save & add another** keeps the answers and the area, so a long list goes fast.
+- For open comments use an **Essay** with **0 points**: nobody has to grade it, and all the comments appear together in Results.
+
+These questions never count in a percentage. You can mix them with ordinary ones.
+
+**A 360 review.** Make one test for each person reviewed (**⋮ → Duplicate**, then change the name). Open it and send the link to their manager, colleagues and team. Typing a name is optional. Results shows the average of each area. It doesn't separate the person's own view from the others': for that, make two copies.
+
+**A questionnaire in an interview or consultation.** Three ways, with the same questions: they fill it in on their phone; they fill in the paper sheet and you photograph it; or you open the link yourself, type their name or a code, and mark the answers as you talk. Then press **Next person on this device**: it clears the screen for the next one. QuizBuilder adds up the numbers you gave it. It doesn't interpret them or compare with a norm, and published questionnaires often need a licence: use the ones you have the right to use.
+
 ### Corrected the key?
 
 Change the right answer or the points at any time: grades already given are corrected, and you're told how many.
 
 ### Sections
 
-**＋ Add section** groups questions. A section can have a title and a shared reading text, audio or video shown above every question in it. Sections are also what **Give each student a random selection** picks from (Share with students → Question order).
+**＋ Add section** groups questions. A section can have a title and a shared reading text, audio or video shown above every question in it. Sections are also what **Give each person a random selection** picks from (Share → Question order).
 
-**Preview** shows the test as a student sees it, with the right answers highlighted.
+**Preview** shows the test as people will see it, with the right answers highlighted.
 
 ## 2. Choose how to use it
 
@@ -56,70 +82,71 @@ Clicking a test opens its **◎ Overview**: what the test is being used for, wit
 
 | Tab | What it's for |
 |---|---|
-| **🔗 Share with students** | Students take it on their own devices with a code or link, and get a score |
+| **🔗 Share** | People take it on their own phone or computer, with a code or link |
 | **📖 On paper** | Print it and grade the answer sheets with your phone |
-| **📊 Results** | Scores of students who took it, and grading |
-| **🎮 Live game** | Play it in class on the big screen |
-| **📱 Practice app** | Students study it offline on their phones |
+| **📊 Results** | What everybody answered, totals, and grading |
+| **🎮 Live game** | Play it together on the big screen |
+| **📱 Practice app** | Study it offline on a phone |
 
-### 🔗 Share with students — they take it on their own
+### 🔗 Share — they take it on their own
 
-**Open it to students** gives the test a short code (e.g. `TZWPVB`). The tab then shows:
+**Open it** gives the test a short code (e.g. `TZWPVB`). The tab then shows:
 
-- **Test code** — students open `your-server/join` and type it.
-- **Direct link** — paste it in your class chat or email.
+- **Test code** — people open `your-server/join` and type it.
+- **Direct link** — paste it in a chat or an email.
 - **QR code** — **Show big** fills the screen for a projector.
 
-**Close it** stops new students from starting (anyone already in can still hand it in). Opening it again keeps the same code.
+**Close it** stops anyone new from starting (anyone already in can still hand it in). Opening it again keeps the same code.
 
 The settings below are only about taking it on your own:
 
 | Card | What it decides |
 |---|---|
-| Who can take it | Anyone with the link · with an access code · signed-in users only; optional opening and closing times. With access codes, an **Access codes** card appears to make one per student |
+| Who can take it | Anyone with the link · with an access code · signed-in users only; optional opening and closing times. With access codes, an **Access codes** card appears to make one per person |
 | Before they start | Instructions shown on the start page |
 | Time and attempts | Time limit (the test hands itself in when time runs out); more than one attempt |
 | Question order | Shuffle questions, shuffle answer choices, random selection of sections |
-| Scoring and feedback | Pass mark, whether students see their score, when they see the right answers, how checkbox questions score |
+| Scoring and feedback | Pass mark, whether people see their score, when they see the right answers, how checkbox questions score |
 
-If the links say `localhost`, set the address students use in **Settings** (sidebar) first.
+If the links say `localhost`, set the address other people use in **Settings** (sidebar) first.
 
-For a class, choose **With an access code** and pick the class: each student gets a code that already knows their name.
+For a group, choose **With an access code** and pick the group: each person gets a code that already knows their name.
 
-### 📖 On paper — no student devices needed
+### 📖 On paper — no devices needed to answer
 
-1. Choose the class and how many versions, then **Prepare the pages**. Print the answer sheets (each has a student's name: don't photocopy them) and one question paper of each version to photocopy. The page tells you how many of each. Tick **Answer key** for your own copy.
-2. Students fill the whole circle with a dark pen or pencil.
+1. Choose the group and how many versions, then **Prepare the pages**. Print the answer sheets (each belongs to one person: don't photocopy them) and one question paper of each version to photocopy. The page tells you how many of each. Tick **Answer key** for your own copy.
+2. People fill the whole circle with a dark pen or pencil.
 3. **Connect my phone** and point your phone's camera at the code. Take one photo per answer sheet, from above, with the four black corners in it. Phone and computer must be on the same Wi-Fi; internet isn't needed.
-4. The grade shows at once. If a mark isn't clear, you see it and choose. Click a graded student in the list to compare the photo with what was read.
+4. The grade shows at once. If a mark isn't clear, you see it and choose. Click a graded person in the list to compare the photo with what was read.
 
 A sheet holds up to 100 questions with up to 5 options. Essays and short answers are written on the question paper; give those points in **Results**. If the square code can't be read, type the seven letters under it.
 
-### 🎮 Live game — play it in class
+### 🎮 Live game — play it together
 
-No need to open the test to students first. Pick the time per question and **Start a live game**; the lobby opens in a new tab for the projector, and students join with the PIN on their phones. Only multiple-choice and true/false questions are played — the tab tells you how many that is.
+For a TV at home, a projector in class or a screen at a meeting. No need to open the test first. Pick the time per question and **Start a live game**; the lobby opens in a new tab for the big screen, and players join with the PIN on their phones. Only multiple-choice and true/false questions are played — the tab tells you how many that is.
 
 ### 📱 Practice app — study offline
 
-Turn on **Let students download it to the app**. Students scan the QR code with **Scan QR** in the QuizBuilder app and practise offline; nothing is scored or sent back. The app carries the right answers, so don't leave it on while the same test is open for a grade. No network at school? **Download the file** and send it to them instead.
+Turn on **Let people download it to the app**. They scan the QR code with **Scan QR** in the QuizBuilder app and practise offline; nothing is scored or sent back. The app carries the right answers, so don't leave it on while the same test is open for a grade. No network there? **Download the file** and send it to them instead. Opinions and scales are left out: there is nothing to practise in them.
 
-## 3. While students take it
+## 3. While they take it
 
-Students see the title, number of questions and time limit before pressing **Start**. Their answers save as they go — if a tab closes or the connection drops, opening the link again continues the same attempt. Before handing in, they get a review screen showing any question they skipped.
+People see the title, number of questions and time limit before pressing **Start**. Their answers save as they go — if a tab closes or the connection drops, opening the link again continues the same attempt. Before handing in, they get a review screen showing any question they skipped.
 
 They can answer with the keyboard: **A–D** or **1–4** to choose, **T/F** for true/false, **Enter** for the next question.
 
 ## 4. Results and grading
 
-On the **Tests** page each test shows how it's being used: **🔗 Open to students** with how many handed in and the average, **🎮 Played live**, **📱 On the practice app**, and **✎ to grade** when essays (or short answers with no accepted answer) are waiting. Click one of those to jump straight to that tab; the filters above the list show only tests used one way.
+On the **Tests** page each test shows how it's being used: **🔗 Open** with how many handed in and the average, **🎮 Played live**, **📱 On the practice app**, and **✎ to grade** when essays (or short answers with no accepted answer) are waiting. Click one of those to jump straight to that tab; the filters above the list show only tests used one way.
 
 A test's **📊 Results** tab (the sidebar's **Results** lists every test with attempts):
 
-- **Students** — everyone's score. Filter to **To grade**, click a student and give points to each open answer (pick 0, 1, 2, …), with an optional comment. **J / K** move to the next / previous student. When every answer is graded, the score and pass/fail are final. **Change points** overrides any automatic score.
-- **Questions** — how each question went. One that most students got wrong may be unclear.
-- **Download spreadsheet (.csv)** — one row per student, one column per question.
+- **People** — everyone's score or totals. Filter to **To grade**, click a person and give points to each open answer (pick 0, 1, 2, …), with an optional comment. **J / K** move to the next / previous person. When every answer is graded, the score and pass/fail are final. **Change points** overrides any automatic score.
+- **Opinions and scales** — the average of each area, how many chose each answer, and every comment.
+- **Questions** — how each question went. One that most people got wrong may be unclear.
+- **Download spreadsheet (.csv)** — one row per person, one column per question, and one for each area.
 
-The **⋮** next to a student:
+The **⋮** next to a person:
 
 - **Continue on another device** — a link that opens their unfinished attempt, answers included, when a phone dies.
 - **Hand it in for them** — closes it with the answers saved so far.
@@ -135,5 +162,5 @@ Press **?** on any screen for its list.
 |---|---|
 | Tests | **N** new test · **/** search |
 | Editor | **N** add question · **Ctrl+S** save · **Ctrl+Enter** save question · **Esc** close question |
-| Results | **J / K** next / previous student · **Esc** close |
-| Student test | **A–D / 1–4** choose · **T / F** true/false · **Enter / →** next · **←** back |
+| Results | **J / K** next / previous person · **Esc** close |
+| Taking a test | **A–D / 1–4** choose · **T / F** true/false · **Enter / →** next · **←** back |

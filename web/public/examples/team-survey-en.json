@@ -1,0 +1,188 @@
+{
+ "quizbuilder_version": "1",
+ "test": {
+  "title": "How is work going?",
+  "description": "A short team survey. Names aren't needed.",
+  "show_score": "never",
+  "blocks": [
+   {
+    "title": "",
+    "questions": [
+     {
+      "type": "scale",
+      "prompt": "I know what is expected of me.",
+      "options": [
+       "Strongly disagree",
+       "Disagree",
+       "Neither",
+       "Agree",
+       "Strongly agree"
+      ],
+      "correct_answer": {
+       "area": "My work",
+       "values": {
+        "a": 1,
+        "b": 2,
+        "c": 3,
+        "d": 4,
+        "e": 5
+       }
+      }
+     },
+     {
+      "type": "scale",
+      "prompt": "I have what I need to do my work well.",
+      "options": [
+       "Strongly disagree",
+       "Disagree",
+       "Neither",
+       "Agree",
+       "Strongly agree"
+      ],
+      "correct_answer": {
+       "area": "My work",
+       "values": {
+        "a": 1,
+        "b": 2,
+        "c": 3,
+        "d": 4,
+        "e": 5
+       }
+      }
+     },
+     {
+      "type": "scale",
+      "prompt": "I often have more work than I can do.",
+      "options": [
+       "Strongly disagree",
+       "Disagree",
+       "Neither",
+       "Agree",
+       "Strongly agree"
+      ],
+      "correct_answer": {
+       "area": "My work",
+       "values": {
+        "a": 5,
+        "b": 4,
+        "c": 3,
+        "d": 2,
+        "e": 1
+       }
+      }
+     },
+     {
+      "type": "scale",
+      "prompt": "I can say what I think without worrying.",
+      "options": [
+       "Strongly disagree",
+       "Disagree",
+       "Neither",
+       "Agree",
+       "Strongly agree"
+      ],
+      "correct_answer": {
+       "area": "People",
+       "values": {
+        "a": 1,
+        "b": 2,
+        "c": 3,
+        "d": 4,
+        "e": 5
+       }
+      }
+     },
+     {
+      "type": "scale",
+      "prompt": "My colleagues help me when I need it.",
+      "options": [
+       "Strongly disagree",
+       "Disagree",
+       "Neither",
+       "Agree",
+       "Strongly agree"
+      ],
+      "correct_answer": {
+       "area": "People",
+       "values": {
+        "a": 1,
+        "b": 2,
+        "c": 3,
+        "d": 4,
+        "e": 5
+       }
+      }
+     },
+     {
+      "type": "scale",
+      "prompt": "My manager listens to me.",
+      "options": [
+       "Strongly disagree",
+       "Disagree",
+       "Neither",
+       "Agree",
+       "Strongly agree"
+      ],
+      "correct_answer": {
+       "area": "People",
+       "values": {
+        "a": 1,
+        "b": 2,
+        "c": 3,
+        "d": 4,
+        "e": 5
+       }
+      }
+     },
+     {
+      "type": "scale",
+      "prompt": "I am learning things that will be useful to me.",
+      "options": [
+       "Strongly disagree",
+       "Disagree",
+       "Neither",
+       "Agree",
+       "Strongly agree"
+      ],
+      "correct_answer": {
+       "area": "Future",
+       "values": {
+        "a": 1,
+        "b": 2,
+        "c": 3,
+        "d": 4,
+        "e": 5
+       }
+      }
+     },
+     {
+      "type": "scale",
+      "prompt": "I would recommend working here to a friend.",
+      "options": [
+       "Strongly disagree",
+       "Disagree",
+       "Neither",
+       "Agree",
+       "Strongly agree"
+      ],
+      "correct_answer": {
+       "area": "Future",
+       "values": {
+        "a": 1,
+        "b": 2,
+        "c": 3,
+        "d": 4,
+        "e": 5
+       }
+      }
+     },
+     {
+      "type": "long_text",
+      "prompt": "If you could change one thing, what would it be?",
+      "points": 0
+     }
+    ]
+   }
+  ]
+ }
+}

@@ -1,0 +1,70 @@
+{
+ "quizbuilder_version": "1",
+ "test": {
+  "title": "How well do you know Ana and Luis?",
+  "description": "Whoever knows them best wins.",
+  "blocks": [
+   {
+    "title": "",
+    "questions": [
+     {
+      "type": "multiple_choice",
+      "prompt": "Where did they meet?",
+      "options": [
+       "At work",
+       "At university",
+       "At a party",
+       "On a trip"
+      ],
+      "correct_answer": "At university"
+     },
+     {
+      "type": "multiple_choice",
+      "prompt": "Who said “I love you” first?",
+      "options": [
+       "Ana",
+       "Luis",
+       "Both at once"
+      ],
+      "correct_answer": "Ana"
+     },
+     {
+      "type": "multiple_choice",
+      "prompt": "Who burns the rice?",
+      "options": [
+       "Ana",
+       "Luis",
+       "Neither of them"
+      ],
+      "correct_answer": "Luis"
+     },
+     {
+      "type": "multiple_choice",
+      "prompt": "Where was their first trip together?",
+      "options": [
+       "The mountains",
+       "Another country",
+       "The beach",
+       "They got lost on the way"
+      ],
+      "correct_answer": "The beach"
+     },
+     {
+      "type": "multiple_choice",
+      "prompt": "Who takes longer to get ready?",
+      "options": [
+       "Luis",
+       "Ana"
+      ],
+      "correct_answer": "Luis"
+     },
+     {
+      "type": "true_false",
+      "prompt": "They have the same favourite film.",
+      "correct_answer": "false"
+     }
+    ]
+   }
+  ]
+ }
+}

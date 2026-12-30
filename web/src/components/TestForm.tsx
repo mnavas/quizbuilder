@@ -14,7 +14,7 @@ import PaperTab from "@/components/PaperTab";
 import PasteQuestions from "@/components/PasteQuestions";
 import { Menu, MenuItem, DotsButton, download, slug } from "@/components/Menu";
 import { ShortcutSheet, isTyping } from "@/components/Shortcuts";
-import { QUESTION_TYPES, typeInfo, plural } from "@/lib/questionTypes";
+import { QUESTION_TYPES, typeInfo, plural, isGraded } from "@/lib/questionTypes";
 import {
   DndContext, closestCenter, KeyboardSensor, PointerSensor,
   useSensor, useSensors, type DragEndEvent,
@@ -57,7 +57,7 @@ type QuestionData = {
 type BlockQuestion = { question_id: string; data: QuestionData };
 type Block = { key: string; title: string; context_json: any; questions: BlockQuestion[] };
 
-type Option = { id: string; text: string };
+type Option = { id: string; text: string; value?: number };   // value: only in opinions and scales
 type QForm = {
   blockIdx: number;
   editingId: string | null;
@@ -72,6 +72,7 @@ type QForm = {
   media_file_id: string;
   media_mime_type: string;
   ignoreAccents: boolean;
+  area: string;               // what an opinion or scale adds up to
 };
 
 type Settings = typeof defaultSettings;
@@ -87,11 +88,11 @@ type Tab = "overview" | "questions" | "share" | "paper" | "results" | "live" | "
 const TABS: { key: Tab; label: string; icon: string; tile?: string; hint: string; pick?: string }[] = [
   { key: "overview", label: tr("Overview"), icon: "eye", hint: tr("How this test is being used — no questions or answers shown") },
   { key: "questions", label: tr("Questions"), icon: "pencil", hint: tr("Write and arrange the questions") },
-  { key: "share", label: tr("Share with students"), icon: "link", tile: "tile-honey", hint: tr("Students take it on their own devices and get a score"), pick: tr("Share with students") },
+  { key: "share", label: tr("Share"), icon: "link", tile: "tile-honey", hint: tr("People take it on their own phone or computer"), pick: tr("Share") },
   { key: "paper", label: tr("On paper"), icon: "book", tile: "tile-coral", hint: tr("Print it and grade the answer sheets with your phone"), pick: tr("Give it on paper") },
-  { key: "results", label: tr("Results"), icon: "results", hint: tr("Scores of students who took it, and grading") },
-  { key: "live", label: tr("Live game"), icon: "live", tile: "tile-iris", hint: tr("Play it in class on the big screen"), pick: tr("Play it live") },
-  { key: "practice", label: tr("Practice app"), icon: "phone", tile: "tile-lagoon", hint: tr("Students study it offline on their phones"), pick: tr("Practise on phones") },
+  { key: "results", label: tr("Results"), icon: "results", hint: tr("What everybody answered, and grading") },
+  { key: "live", label: tr("Live game"), icon: "live", tile: "tile-iris", hint: tr("Play it together on the big screen"), pick: tr("Play it live") },
+  { key: "practice", label: tr("Practice app"), icon: "phone", tile: "tile-lagoon", hint: tr("Study it offline on a phone"), pick: tr("Practise on phones") },
 ];
 
 const defaultSettings = {
@@ -105,6 +106,16 @@ const defaultSettings = {
 };
 
 const CHOICE_TYPES = ["multiple_choice", "multiple_select"];
+/** Ready-made answers for opinions and scales, lowest first. */
+const SCALE_SETS: { label: string; from: number; words: string[] }[] = [
+  { label: tr("Agreement"), from: 1, words: [tr("Strongly disagree"), tr("Disagree"), tr("Neither"), tr("Agree"), tr("Strongly agree")] },
+  { label: tr("How often"), from: 0, words: [tr("Never"), tr("Sometimes"), tr("Often"), tr("Almost always")] },
+  { label: tr("How well"), from: 1, words: [tr("Poor"), tr("Fair"), tr("Good"), tr("Very good"), tr("Excellent")] },
+  { label: tr("Yes / no"), from: 0, words: [tr("No"), tr("Yes")] },
+];
+const scaleOptions = (s: (typeof SCALE_SETS)[number]): Option[] =>
+  s.words.map((text, i) => ({ id: String.fromCharCode(97 + i), text, value: s.from + i }));
+
 const BLOCK_COLORS = ["#f59e0b", "#3b82f6", "#10b981", "#8b5cf6", "#f43f5e", "#06b6d4", "#f97316", "#84cc16"];
 let _key = 0;
 const newKey = () => `b${++_key}`;
@@ -142,17 +153,18 @@ function tfValue(q: QuestionData): string {
 function emptyForm(blockIdx: number, type = "multiple_choice"): QForm {
   return {
     blockIdx, editingId: null, type, prompt_json: null,
-    options: [{ id: "a", text: "" }, { id: "b", text: "" }, { id: "c", text: "" }, { id: "d", text: "" }],
+    options: type === "scale" ? scaleOptions(SCALE_SETS[0]) : [{ id: "a", text: "" }, { id: "b", text: "" }, { id: "c", text: "" }, { id: "d", text: "" }],
     correct: [], explanation_json: null, showExplanation: false, points: 1, tags: "",
-    media_file_id: "", media_mime_type: "", ignoreAccents: true,
+    media_file_id: "", media_mime_type: "", ignoreAccents: true, area: "",
   };
 }
 
 function questionToForm(blockIdx: number, q: QuestionData): QForm {
-  const opts: Option[] = Array.isArray(q.options_json) ? q.options_json.map((o: any) => ({ id: String(o.id), text: optionText(o) })) : [];
+  const opts: Option[] = Array.isArray(q.options_json) ? q.options_json.map((o: any) => ({ id: String(o.id), text: optionText(o), ...(q.type === "scale" && { value: q.correct_answer?.values?.[String(o.id).toLowerCase()] ?? 0 }) })) : [];
   const mediaRef = ["audio_prompt", "video_prompt"].includes(q.type) && !Array.isArray(q.options_json) ? q.options_json : null;
   let correct: string[] = [];
-  if (q.type === "short_text") correct = q.correct_answer?.text ? [q.correct_answer.text, ...(q.correct_answer.also ?? [])] : [];
+  if (q.type === "scale") correct = [];
+  else if (q.type === "short_text") correct = q.correct_answer?.text ? [q.correct_answer.text, ...(q.correct_answer.also ?? [])] : [];
   else if (q.type === "true_false") correct = tfValue(q) ? [tfValue(q)] : [];
   else if (q.type === "multiple_select") correct = (Array.isArray(q.correct_answer) ? q.correct_answer : q.correct_answer?.values ?? []).map(String);
   else if (q.correct_answer != null) correct = [String(q.correct_answer?.value ?? q.correct_answer)];
@@ -162,7 +174,7 @@ function questionToForm(blockIdx: number, q: QuestionData): QForm {
     correct, explanation_json: q.explanation_json, showExplanation: !!q.explanation_json,
     points: q.points, tags: (q.tags || []).join(", "),
     media_file_id: mediaRef?.media_file_id ?? "", media_mime_type: mediaRef?.mime_type ?? "",
-    ignoreAccents: !!q.correct_answer?.ignore_accents,
+    ignoreAccents: !!q.correct_answer?.ignore_accents, area: q.type === "scale" ? q.correct_answer?.area ?? "" : "",
   };
 }
 
@@ -170,7 +182,11 @@ function questionToForm(blockIdx: number, q: QuestionData): QForm {
 function answerSummary(q: QuestionData): string {
   if (q.type === "true_false") { const v = tfValue(q); return v ? `✓ ${v === "true" ? tr("True") : tr("False")}` : tr("No answer set"); }
   if (q.type === "short_text") return q.correct_answer?.text ? `✓ “${q.correct_answer.text}”` : tr("Graded by you");
-  if (q.type === "long_text") return tr("Graded by you");
+  if (q.type === "long_text") return q.points ? tr("Graded by you") : tr("Comment");
+  if (q.type === "scale") {
+    const v = Object.values(q.correct_answer?.values ?? {}).map(Number);
+    return !v.length ? tr("No numbers set") : q.correct_answer.area || `${Math.min(...v)}–${Math.max(...v)}`;
+  }
   if (!typeInfo(q.type).answerable || !Array.isArray(q.options_json)) return "";
   const ids: string[] = q.type === "multiple_select"
     ? (Array.isArray(q.correct_answer) ? q.correct_answer : q.correct_answer?.values ?? []).map(String)
@@ -316,6 +332,8 @@ function QuestionEditor({ form, setForm, saving, error, onCancel, onSave, editor
 }) {
   const set = <K extends keyof QForm>(k: K, v: QForm[K]) => setForm({ ...form, [k]: v });
   const isChoice = CHOICE_TYPES.includes(form.type);
+  const isScale = form.type === "scale";
+  const minPoints = form.type === "long_text" ? 0 : 1;   // 0: a comment, nobody grades it
   const isMedia = ["audio_prompt", "video_prompt"].includes(form.type);
   const info = typeInfo(form.type);
   const optionRefs = useRef<(HTMLInputElement | null)[]>([]);
@@ -328,11 +346,18 @@ function QuestionEditor({ form, setForm, saving, error, onCancel, onSave, editor
   function changeType(type: string) {
     let options = form.options;
     let correct = form.correct;
-    if (CHOICE_TYPES.includes(type)) {
+    if (type === "scale") {
+      if (form.type !== "scale") {
+        // Keep answers already typed, numbered in order
+        const typed = isChoice ? form.options.filter((o) => o.text.trim()) : [];
+        options = typed.length > 1 ? typed.map((o, i) => ({ ...o, value: i })) : scaleOptions(SCALE_SETS[0]);
+        correct = [];
+      }
+    } else if (CHOICE_TYPES.includes(type)) {
       if (!CHOICE_TYPES.includes(form.type)) { options = emptyForm(0).options; correct = []; }
       else if (type === "multiple_choice") correct = correct.slice(0, 1);
     } else if (type !== form.type) correct = [];
-    setForm({ ...form, type, options, correct });
+    setForm({ ...form, type, options, correct, points: type === "long_text" ? form.points : Math.max(1, form.points) });
   }
 
   function toggleCorrect(id: string) {
@@ -341,7 +366,7 @@ function QuestionEditor({ form, setForm, saving, error, onCancel, onSave, editor
   }
 
   function addOption(after?: number) {
-    const opt = { id: nextOptionId(form.options), text: "" };
+    const opt: Option = { id: nextOptionId(form.options), text: "", ...(isScale && { value: Math.max(-1, ...form.options.map((o) => o.value ?? 0)) + 1 }) };
     const options = [...form.options];
     const at = after === undefined ? options.length : after + 1;
     options.splice(at, 0, opt);
@@ -377,7 +402,7 @@ function QuestionEditor({ form, setForm, saving, error, onCancel, onSave, editor
       {form.type !== "divider" ? (
         <div>
           <RichTextEditor key={editorKey} value={form.prompt_json} onChange={(json) => set("prompt_json", json)}
-            placeholder={form.type === "passage" ? tr("The text students read…") : tr("Type the question…")} />
+            placeholder={form.type === "passage" ? tr("The text to read…") : tr("Type the question…")} />
         </div>
       ) : (
         <p className="text-sm text-gray-500">{tr("A section break shows a line between questions. Use sections (below) for titled groups.")}</p>
@@ -392,10 +417,19 @@ function QuestionEditor({ form, setForm, saving, error, onCancel, onSave, editor
         </div>
       )}
 
-      {isChoice && (
+      {isScale && (
+        <div className="flex flex-wrap items-center gap-1.5 text-xs">
+          <span className="text-gray-500 mr-1">{tr("Ready-made answers:")}</span>
+          {SCALE_SETS.map((s) => (
+            <button key={s.label} type="button" onClick={() => set("options", scaleOptions(s))}
+              className="px-2.5 py-1 rounded-full border border-gray-200 bg-white font-semibold text-gray-600 hover:border-gray-400">{s.label}</button>
+          ))}
+        </div>
+      )}
+      {(isChoice || isScale) && (
         <div>
           <p className="text-xs text-gray-500 mb-2">
-            {form.type === "multiple_select" ? tr("Tick every right answer.") : tr("Click the circle next to the right answer.")}
+            {isScale ? tr("Nobody is wrong here. The number is what each answer adds; only you see it.") : form.type === "multiple_select" ? tr("Tick every right answer.") : tr("Click the circle next to the right answer.")}
             <span className="text-gray-400">{" "}{tr("Press Enter in an answer to add another.")}</span>
           </p>
           <div className="space-y-1.5">
@@ -403,12 +437,12 @@ function QuestionEditor({ form, setForm, saving, error, onCancel, onSave, editor
               const ok = form.correct.includes(opt.id);
               return (
                 <div key={opt.id} className={`flex items-center gap-2 rounded-lg border px-2 py-1 transition ${ok ? "border-green-400 bg-green-50" : "border-gray-200"}`}>
-                  <button type="button" onClick={() => toggleCorrect(opt.id)}
+                  {!isScale && <button type="button" onClick={() => toggleCorrect(opt.id)}
                     title={ok ? tr("Right answer") : tr("Mark as right answer")}
                     aria-label={tr("Mark answer {0} as correct", String.fromCharCode(65 + i))}
                     className={`w-6 h-6 shrink-0 flex items-center justify-center border-2 transition ${form.type === "multiple_select" ? "rounded-md" : "rounded-full"} ${ok ? "border-green-500 bg-green-500 text-white" : "border-gray-300 text-transparent hover:border-green-400 hover:text-green-300"}`}>
                     ✓
-                  </button>
+                  </button>}
                   <span className="w-5 text-xs font-bold text-gray-400 text-center">{String.fromCharCode(65 + i)}</span>
                   <input
                     ref={(el) => { optionRefs.current[i] = el; }}
@@ -423,8 +457,11 @@ function QuestionEditor({ form, setForm, saving, error, onCancel, onSave, editor
                       }
                     }}
                     placeholder={tr("Answer {0}", String.fromCharCode(65 + i))}
-                    className="flex-1 bg-transparent text-sm py-1 focus:outline-none"
+                    className="flex-1 min-w-0 bg-transparent text-sm py-1 focus:outline-none"
                   />
+                  {isScale && <input type="number" min={-1000} max={1000} value={opt.value ?? 0} aria-label={tr("Number for answer {0}", String.fromCharCode(65 + i))}
+                    onChange={(e) => { const o = [...form.options]; o[i] = { ...o[i], value: parseInt(e.target.value) || 0 }; set("options", o); }}
+                    className="w-16 h-8 border border-gray-300 rounded-lg text-center text-sm tabular-nums" />}
                   {form.options.length > 2 && (
                     <button type="button" onClick={() => setForm({ ...form, options: form.options.filter((_, j) => j !== i), correct: form.correct.filter((c) => c !== opt.id) })}
                       className="text-gray-300 hover:text-red-500 px-1" aria-label={tr("Remove answer")}>✕</button>
@@ -434,6 +471,17 @@ function QuestionEditor({ form, setForm, saving, error, onCancel, onSave, editor
             })}
           </div>
           {form.options.length < 26 && <button type="button" onClick={() => addOption()} className="mt-2 text-xs font-semibold text-amber-700 hover:underline">{"＋ "}{tr("Add answer")}</button>}
+          {isScale && <button type="button" className="mt-2 ml-4 text-xs font-semibold text-gray-500 hover:text-amber-700"
+            title={tr("For a sentence that says the opposite, like “I never get tired”")}
+            onClick={() => { const v = form.options.map((o) => o.value ?? 0).reverse(); set("options", form.options.map((o, i) => ({ ...o, value: v[i] }))); }}>{"⇅ "}{tr("Reverse the numbers")}</button>}
+          {isScale && form.options.length > 5 && <p className="text-xs text-gray-500 mt-2">{tr("On paper, answer sheets read up to 5 answers.")}</p>}
+        </div>
+      )}
+      {isScale && (
+        <div>
+          <label className="label" htmlFor="area">{tr("Adds up to")}{" "}<span className="font-normal text-gray-400">{tr("optional")}</span></label>
+          <input id="area" value={form.area} maxLength={80} onChange={(e) => set("area", e.target.value)} className="input w-full max-w-sm" placeholder={tr("e.g. Teamwork, Anxiety, Service")} />
+          <p className="text-xs text-gray-400 mt-1">{tr("Questions with the same word here are added together, one total for each person. People answering don't see it.")}</p>
         </div>
       )}
 
@@ -461,16 +509,16 @@ function QuestionEditor({ form, setForm, saving, error, onCancel, onSave, editor
         </div>
       )}
       {form.type === "long_text" && (
-        <p className="text-xs text-gray-500 bg-gray-50 rounded-lg px-3 py-2">{tr("Students write freely. You'll grade their answers on the Results page.")}</p>
+        <p className="text-xs text-gray-500 bg-gray-50 rounded-lg px-3 py-2">{form.points ? tr("People write freely. You'll grade their answers on the Results page. With 0 points it's a comment: nothing to grade.") : tr("A comment: people write freely and nobody has to grade it.")}</p>
       )}
 
-      {info.answerable && (
+      {isGraded(form.type) && (
         <div className="flex items-end gap-4 flex-wrap">
           <div>
             <label className="label">{tr("Points")}</label>
             <div className="flex items-center">
-              <button type="button" onClick={() => set("points", Math.max(1, form.points - 1))} className="w-8 h-9 border border-gray-300 rounded-l-lg text-gray-500 hover:bg-gray-50">−</button>
-              <input type="number" min={1} value={form.points} onChange={(e) => set("points", Math.max(1, parseInt(e.target.value) || 1))}
+              <button type="button" onClick={() => set("points", Math.max(minPoints, form.points - 1))} className="w-8 h-9 border border-gray-300 rounded-l-lg text-gray-500 hover:bg-gray-50">−</button>
+              <input type="number" min={minPoints} value={form.points} aria-label={tr("Points")} onChange={(e) => set("points", Math.max(minPoints, parseInt(e.target.value) || minPoints))}
                 className="w-12 h-9 border-y border-gray-300 text-center text-sm focus:outline-none" />
               <button type="button" onClick={() => set("points", form.points + 1)} className="w-8 h-9 border border-gray-300 rounded-r-lg text-gray-500 hover:bg-gray-50">+</button>
             </div>
@@ -482,7 +530,7 @@ function QuestionEditor({ form, setForm, saving, error, onCancel, onSave, editor
         </div>
       )}
 
-      {info.answerable && (form.showExplanation ? (
+      {isGraded(form.type) && (form.showExplanation ? (
         <div>
           <label className="label">{tr("Explanation")}{" "}<span className="font-normal text-gray-400">{tr("shown after answering, when feedback is on")}</span></label>
           <RichTextEditor key={editorKey + 1000} value={form.explanation_json} onChange={(json) => set("explanation_json", json)} placeholder={tr("Why this is the right answer…")} />
@@ -516,6 +564,7 @@ function validate(form: QForm): string {
     const right = form.correct.filter((id) => filled.some((o) => o.id === id));
     if (!right.length) return form.type === "multiple_select" ? tr("Tick at least one right answer.") : tr("Mark the right answer — click its circle.");
   }
+  if (form.type === "scale" && form.options.filter((o) => o.text.trim()).length < 2) return tr("Give at least two answers to choose from.");
   if (form.type === "true_false" && !form.correct.length) return tr("Choose whether the answer is True or False.");
   return "";
 }
@@ -771,6 +820,11 @@ export default function TestForm({ testId }: { testId?: string }) {
       payload.options = opts;
       const right = f.correct.filter((c) => opts.some((o) => o.id === c));
       payload.correct_answer = f.type === "multiple_select" ? right : right[0] ?? null;
+    } else if (f.type === "scale") {
+      const opts = f.options.filter((o) => o.text.trim());
+      payload.options = opts.map(({ id: oid, text }) => ({ id: oid, text }));
+      payload.correct_answer = { area: f.area.trim(), values: Object.fromEntries(opts.map((o) => [o.id, o.value ?? 0])) };
+      payload.points = 1; payload.explanation_json = undefined;
     } else if (f.type === "true_false") {
       payload.options = [{ id: "true", text: "True" }, { id: "false", text: "False" }];
       payload.correct_answer = f.correct[0] ?? null;
@@ -783,7 +837,7 @@ export default function TestForm({ testId }: { testId?: string }) {
     try {
       if (f.editingId) {
         const res = await api.put(`/questions/${f.editingId}`, payload);
-        if (res.data.regraded) toast(tr("Grades corrected for {0}", plural(res.data.regraded, "student")));
+        if (res.data.regraded) toast(tr("Grades corrected for {0}", plural(res.data.regraded, "person", "people")));
         updateBlocks((prev) => prev.map((b, i) => i !== f.blockIdx ? b : {
           ...b, questions: b.questions.map((q) => q.question_id === f.editingId ? { ...q, data: res.data } : q),
         }));
@@ -793,7 +847,7 @@ export default function TestForm({ testId }: { testId?: string }) {
           ...b, questions: [...b.questions, { question_id: res.data.id, data: res.data }],
         }));
       }
-      if (addAnother) { setEditorKey((k) => k + 1); setQForm({ ...emptyForm(f.blockIdx, f.type), points: f.points }); scrollToForm(); }
+      if (addAnother) { setEditorKey((k) => k + 1); setQForm({ ...emptyForm(f.blockIdx, f.type), points: f.points, ...(f.type === "scale" && { options: f.options, area: f.area }) }); scrollToForm(); }
       else setQForm(null);
     } catch (e: any) {
       const d = e?.response?.data?.detail;
@@ -903,7 +957,7 @@ export default function TestForm({ testId }: { testId?: string }) {
       if (!(await saveNow())) return;
       const r = await api.post(`/tests/${latest.current.id}/publish`);
       setMeta({ published_at: r.data.published_at, link_token: r.data.link_token });
-      toast(tr("Open — students can take it now"));
+      toast(tr("Open — people can take it now"));
     } catch (e: any) { toast(e?.response?.data?.detail ?? tr("Could not open the test"), "error"); }
     finally { setPublishing(false); }
   }
@@ -913,7 +967,7 @@ export default function TestForm({ testId }: { testId?: string }) {
     try {
       const r = await api.post(`/tests/${latest.current.id}/unpublish`);
       setMeta({ published_at: r.data.published_at, link_token: r.data.link_token });
-      toast(tr("Closed — new students can't start it"), "success", { action: { label: tr("Undo"), run: () => publish() } });
+      toast(tr("Closed — nobody new can start it"), "success", { action: { label: tr("Undo"), run: () => publish() } });
     } catch (e: any) { toast(e?.response?.data?.detail ?? tr("Could not close the test"), "error"); }
     finally { setClosing(false); }
   }
@@ -947,7 +1001,7 @@ export default function TestForm({ testId }: { testId?: string }) {
       const res = await api.get(`/tests/${latest.current.id}/export`, { responseType: "blob" });
       const isZip = String(res.headers["content-type"]).includes("zip");
       download(res.data, `quizbuilder_${slug(settings.title)}.${isZip ? "zip" : "json"}`);
-      toast(what === "app" ? tr("Downloaded — send it to students to open in the app") : tr("Backup downloaded"));
+      toast(what === "app" ? tr("Downloaded — send it to anyone who has the app") : tr("Backup downloaded"));
     } catch { toast(tr("Download failed"), "error"); }
   }
 
@@ -988,7 +1042,7 @@ export default function TestForm({ testId }: { testId?: string }) {
 
   const total = blocks.reduce((n, b) => n + b.questions.length, 0);
   const answerable = blocks.reduce((n, b) => n + b.questions.filter((q) => typeInfo(q.data.type).answerable).length, 0);
-  const totalPoints = blocks.reduce((n, b) => n + b.questions.reduce((m, q) => m + (typeInfo(q.data.type).answerable ? q.data.points : 0), 0), 0);
+  const totalPoints = blocks.reduce((n, b) => n + b.questions.reduce((m, q) => m + (isGraded(q.data.type) ? q.data.points : 0), 0), 0);
   const playable = blocks.reduce((n, b) => n + b.questions.filter((q) => ["multiple_choice", "true_false"].includes(q.data.type)).length, 0);
   const simple = blocks.length === 1 && !blocks[0].title && !blocks[0].context_json;
   const published = !!meta.published_at;
@@ -1025,7 +1079,7 @@ export default function TestForm({ testId }: { testId?: string }) {
             {statusText}
             {saveState === "error" && <button onClick={() => saveNow()} className="ml-1.5 underline font-semibold">{tr("Retry")}</button>}
           </span>
-          <button onClick={openPreview} disabled={!total} className="btn-outline shrink-0" title={tr("See it as a student")}><Icon name="eye" className="w-4 h-4" /><span className="sr-only sm:not-sr-only">{tr("Preview")}</span></button>
+          <button onClick={openPreview} disabled={!total} className="btn-outline shrink-0" title={tr("See it as they will")}><Icon name="eye" className="w-4 h-4" /><span className="sr-only sm:not-sr-only">{tr("Preview")}</span></button>
           {id && (
             <Menu button={() => <DotsButton />}>
               <MenuItem onClick={duplicateTest} label={tr("Duplicate")} />
@@ -1040,7 +1094,7 @@ export default function TestForm({ testId }: { testId?: string }) {
             const disabled = !id && t.key !== "questions";
             const badge =
               t.key === "questions" ? <span className="text-gray-400 font-normal">{total}</span>
-              : t.key === "share" && published ? <span className="w-1.5 h-1.5 rounded-full bg-green-500" title={tr("Open to students")} />
+              : t.key === "share" && published ? <span className="w-1.5 h-1.5 rounded-full bg-green-500" title={tr("Open now")} />
               : t.key === "results" && toGrade > 0 ? <span className="text-[10px] font-bold text-white px-1.5 leading-4 rounded-full shadow-glow" style={{ backgroundImage: "var(--honey)" }}>{toGrade}</span>
               : t.key === "practice" && settings.practice_enabled ? <span className="w-1.5 h-1.5 rounded-full bg-teal-500" title={tr("On the practice app")} />
               : null;
@@ -1064,8 +1118,8 @@ export default function TestForm({ testId }: { testId?: string }) {
           {total > 0 && (
             <div className="flex items-center justify-between text-xs text-gray-500">
               <span>
-                {plural(answerable, "question")} · {plural(totalPoints, "point")}
-                {drawCount > 0 && <span className="text-amber-700">{" · "}{tr("each student gets {0}", plural(drawCount, "random section"))}</span>}
+                {plural(answerable, "question")}{totalPoints > 0 && ` · ${plural(totalPoints, "point")}`}
+                {drawCount > 0 && <span className="text-amber-700">{" · "}{tr("each person gets {0}", plural(drawCount, "random section"))}</span>}
               </span>
               <span className="flex items-center gap-3">
                 <button onClick={() => setPasting(true)} className="hover:text-amber-700">{tr("Paste questions")}</button>
@@ -1131,7 +1185,7 @@ export default function TestForm({ testId }: { testId?: string }) {
                                           </button>
                                           <span className="text-[11px] text-gray-400 shrink-0 hidden md:inline">{info.icon} {info.label}</span>
                                           <span className={`text-[11px] shrink-0 max-w-[4.5rem] sm:max-w-none sm:w-24 truncate text-right ${answerSummary(bq.data) === tr("No answer set") ? "text-red-600 font-semibold" : "text-green-700"}`}>{answerSummary(bq.data)}</span>
-                                          {info.answerable && <span className="text-[11px] text-gray-400 shrink-0 w-10 text-right hidden sm:inline">{plural(bq.data.points, "pt")}</span>}
+                                          {isGraded(bq.data.type, bq.data.points) && <span className="text-[11px] text-gray-400 shrink-0 w-10 text-right hidden sm:inline">{plural(bq.data.points, "pt")}</span>}
                                           <span className="flex items-center gap-0.5 shrink-0 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition">
                                             <button onClick={() => duplicateQuestion(bi, bq.data)} className="text-gray-400 hover:text-gray-700 px-1.5 py-0.5 rounded hover:bg-gray-100 text-sm" title={tr("Duplicate")}>⧉</button>
                                             <button onClick={() => removeQuestion(bi, bq.question_id)} className="text-gray-400 hover:text-red-600 px-1.5 py-0.5 rounded hover:bg-red-50 text-sm" title={tr("Remove")}>✕</button>
@@ -1183,7 +1237,7 @@ export default function TestForm({ testId }: { testId?: string }) {
           {total > 0 && (
             <div className="flex items-center gap-3 text-xs text-gray-500">
               <button onClick={() => updateBlocks((prev) => [...prev, emptyBlock()])} className="font-semibold text-gray-600 hover:text-amber-700 whitespace-nowrap">{"＋ "}{tr("Add section")}</button>
-              {simple && <span className="text-gray-400">{tr("Sections group questions — for example a reading text with its questions. They also let each student get a random selection.")}</span>}
+              {simple && <span className="text-gray-400">{tr("Sections group questions — for example a reading text with its questions, or a trivia round. They also let each person get a random selection.")}</span>}
             </div>
           )}
 
@@ -1238,11 +1292,11 @@ export default function TestForm({ testId }: { testId?: string }) {
           )}
 
           <div className="grid sm:grid-cols-2 gap-4">
-            <UseCard i={0} tile="tile-honey" icon="link" title={tr("Share with students")}
+            <UseCard i={0} tile="tile-honey" icon="link" title={tr("Share")}
               blurb={tr("They take it on their own devices with a code or link, and get a score.")}
               status={published
                 ? <span className="inline-flex items-center gap-1.5 text-green-700 font-medium"><span className="relative flex w-2 h-2"><span className="absolute inset-0 rounded-full bg-green-500 animate-ping opacity-60" /><span className="relative w-2 h-2 rounded-full bg-green-500" /></span>{tr("Open · code")}{" "}<span className="font-mono font-bold tracking-wider">{meta.link_token}</span></span>
-                : <span className="text-gray-400">{tr("Not open to students")}</span>}
+                : <span className="text-gray-400">{tr("Not open yet")}</span>}
               extra={activity && activity.submitted_count > 0 && (
                 <button onClick={() => setTab("results")} className="text-xs text-gray-600 hover:text-amber-700 text-left">
                   {tr("{0} handed in", activity.submitted_count)}{activity.avg_score_pct !== null && <>{" · "}{tr("avg {0}%", activity.avg_score_pct)}</>}
@@ -1250,20 +1304,20 @@ export default function TestForm({ testId }: { testId?: string }) {
                 </button>
               )}
               action={<button onClick={() => setTab("share")} className={`${published ? "btn-outline" : "btn-primary"} w-full justify-center !py-2`}>
-                {published ? tr("Show the code") : tr("Open it to students")}
+                {published ? tr("Show the code") : tr("Open it")}
               </button>} />
             <UseCard i={1} tile="tile-coral" icon="book" title={tr("On paper")}
               blurb={tr("Print it, then photograph the answer sheets with your phone to grade them.")}
-              status={<span className="text-gray-500">{activity?.paper_count ? tr("{0} of {1} graded", activity.paper_graded_count, activity.paper_count) : tr("No student devices needed")}</span>}
+              status={<span className="text-gray-500">{activity?.paper_count ? tr("{0} of {1} graded", activity.paper_graded_count, activity.paper_count) : tr("No devices needed to answer")}</span>}
               action={<button onClick={() => setTab("paper")} className="btn-outline w-full justify-center !py-2">{tr("Print and grade")}</button>} />
             <UseCard i={2} tile="tile-iris" icon="live" title={tr("Live game")}
-              blurb={tr("Play it in class on the big screen; students answer on their phones.")}
+              blurb={tr("Show it on the big screen; everybody answers on their phone.")}
               status={<span className="text-gray-500">{activity?.live_game_count
                 ? <>{tr("Played {0}", activity.live_game_count === 1 ? tr("once") : tr("{0} times", activity.live_game_count))}</>
                 : playable ? tr("{0} can be played", plural(playable, "question")) : tr("Needs multiple-choice or true/false questions")}</span>}
               action={<button onClick={() => setTab("live")} className="btn-outline w-full justify-center !py-2"><Icon name="play" className="w-3.5 h-3.5 text-violet-600" />{tr("Start a live game")}</button>} />
             <UseCard i={3} tile="tile-lagoon" icon="phone" title={tr("Practice app")}
-              blurb={tr("Students study it offline on their phones. Nothing is scored.")}
+              blurb={tr("Study it offline on a phone, alone or with a friend. Nothing is scored.")}
               status={settings.practice_enabled
                 ? <span className="inline-flex items-center gap-1.5 text-teal-700 font-medium"><span className="w-2 h-2 rounded-full bg-teal-500" />{tr("On the practice app")}</span>
                 : <span className="text-gray-400">{tr("Off")}</span>}
@@ -1281,8 +1335,8 @@ export default function TestForm({ testId }: { testId?: string }) {
             <div className="card space-y-4 border-green-200">
               <div className="flex items-center justify-between">
                 <p className="flex items-center gap-2 font-semibold text-gray-900">
-                  <span className="w-2 h-2 rounded-full bg-green-500" />{" "}{tr("Open — students can take it now")}</p>
-                <button onClick={closeToStudents} disabled={closing} className="btn-ghost text-sm" title={tr("New students can't start it; anyone already in can still hand it in")}>
+                  <span className="w-2 h-2 rounded-full bg-green-500" />{" "}{tr("Open — people can take it now")}</p>
+                <button onClick={closeToStudents} disabled={closing} className="btn-ghost text-sm" title={tr("Nobody new can start it; anyone already in can still hand it in")}>
                   {closing ? tr("Closing…") : tr("Close it")}
                 </button>
               </div>
@@ -1291,11 +1345,11 @@ export default function TestForm({ testId }: { testId?: string }) {
           ) : (
             <div className="card text-center py-8">
               <p className="text-3xl mb-2">🔗</p>
-              <p className="text-lg font-semibold text-gray-900">{tr("Share it with your students")}</p>
+              <p className="text-lg font-semibold text-gray-900">{tr("Share it")}</p>
               <p className="text-sm text-gray-500 mt-1 mb-5 max-w-md mx-auto">{tr("They open a link or type a short code, answer at their own pace, and their scores land in Results.{0}", meta.link_token && tr(" It was open before — opening it again keeps the same code."))}
               </p>
               <button onClick={publish} disabled={!answerable || publishing} className="btn-primary">
-                {publishing ? tr("Opening…") : tr("Open it to students")}
+                {publishing ? tr("Opening…") : tr("Open it")}
               </button>
               <p className="text-xs text-gray-400 mt-3">
                 {answerable ? tr("Check the settings below first — you can change them any time.") : tr("Add a question first.")}
@@ -1312,8 +1366,8 @@ export default function TestForm({ testId }: { testId?: string }) {
           <p className="text-xs font-semibold text-gray-400 uppercase tracking-wide pt-2">{tr("Settings")}</p>
           <SettingsCard title={tr("Who can take it")}>
             <Choice value={settings.access} onChange={(v) => setField("access", v)} options={[
-              { value: "open", label: tr("Anyone with the link"), hint: tr("Students enter their name or email") },
-              { value: "code", label: tr("With an access code"), hint: tr("You hand out one code per student") },
+              { value: "open", label: tr("Anyone with the link"), hint: tr("Each person types a name or email") },
+              { value: "code", label: tr("With an access code"), hint: tr("You hand out one code per person") },
               { value: "registered", label: tr("Signed-in users only"), hint: tr("Accounts you create under Users") },
             ]} />
             <div className="grid grid-cols-2 gap-4">
@@ -1344,7 +1398,7 @@ export default function TestForm({ testId }: { testId?: string }) {
               )}
             </div>
             <div className="flex items-center gap-6 flex-wrap">
-              <Toggle checked={settings.allow_multiple_attempts} onChange={(v) => setField("allow_multiple_attempts", v)} label={tr("Allow more than one attempt")} hint={tr("Students can take it again")} />
+              <Toggle checked={settings.allow_multiple_attempts} onChange={(v) => setField("allow_multiple_attempts", v)} label={tr("Allow more than one attempt")} hint={tr("It can be taken again")} />
               {settings.allow_multiple_attempts && (
                 <span className="flex items-center gap-2 text-sm text-gray-600">{tr("up to")}{" "}<input type="number" min={2} value={settings.max_attempts} placeholder="∞" onChange={(e) => setField("max_attempts", e.target.value)} className="input w-20 text-center" />{" "}{tr("attempts")}</span>
               )}
@@ -1353,15 +1407,15 @@ export default function TestForm({ testId }: { testId?: string }) {
 
           <SettingsCard title={tr("Question order")}>
             {drawCount === 0 && (
-              <Toggle checked={settings.randomize_questions} onChange={(v) => setField("randomize_questions", v)} label={tr("Shuffle the questions")} hint={tr("Each student gets them in a different order")} />
+              <Toggle checked={settings.randomize_questions} onChange={(v) => setField("randomize_questions", v)} label={tr("Shuffle the questions")} hint={tr("Each person gets them in a different order")} />
             )}
-            <Toggle checked={settings.randomize_options} onChange={(v) => setField("randomize_options", v)} label={tr("Shuffle the answer choices")} hint={tr("A, B, C, D come in a different order for each student")} />
+            <Toggle checked={settings.randomize_options} onChange={(v) => setField("randomize_options", v)} label={tr("Shuffle the answer choices")} hint={tr("A, B, C, D come in a different order for each person")} />
             <div>
               <Toggle
                 checked={drawCount > 0}
                 onChange={(v) => setField("draw_count", v ? Math.max(1, Math.min(blocks.length - 1, 1)) : "")}
-                label={tr("Give each student a random selection")}
-                hint={blocks.length > 1 ? tr("Pick some of the {0} sections at random for every student", blocks.length) : tr("Split your questions into two or more sections to use this")}
+                label={tr("Give each person a random selection")}
+                hint={blocks.length > 1 ? tr("Pick some of the {0} sections at random for every person", blocks.length) : tr("Split your questions into two or more sections to use this")}
               />
               {drawCount > 0 && (
                 <p className="flex items-center gap-2 text-sm text-gray-600 ml-12 mt-1">
@@ -1379,7 +1433,7 @@ export default function TestForm({ testId }: { testId?: string }) {
                   <input type="number" min={0} max={100} value={settings.passing_score_pct} onChange={(e) => setField("passing_score_pct", e.target.value)} className="input w-20 text-center" />{" "}{tr("% to pass")}</span>
               )}
             </div>
-            <Toggle checked={settings.show_score === "at_end"} onChange={(v) => setField("show_score", v ? "at_end" : "never")} label={tr("Show students their score")} hint={tr("Right after they submit")} />
+            <Toggle checked={settings.show_score === "at_end"} onChange={(v) => setField("show_score", v ? "at_end" : "never")} label={tr("Show people their score")} hint={tr("Right after they submit")} />
             <div>
               <p className="label">{tr("Show the right answers")}</p>
               <Choice value={settings.show_correct_answers} onChange={(v) => setField("show_correct_answers", v)} options={[
@@ -1415,8 +1469,8 @@ export default function TestForm({ testId }: { testId?: string }) {
       {tab === "live" && id && (
         <div className="card text-center py-8">
           <p className="text-3xl mb-2">🎮</p>
-          <p className="text-lg font-semibold text-gray-900">{tr("Play it live in class")}</p>
-          <p className="text-sm text-gray-500 mt-1 max-w-md mx-auto">{tr("You show the questions on the big screen. Students join on their phones with a PIN and race for points. You don't need to open it to students first.")}</p>
+          <p className="text-lg font-semibold text-gray-900">{tr("Play it live")}</p>
+          <p className="text-sm text-gray-500 mt-1 max-w-md mx-auto">{tr("You show the questions on a TV or projector. Everybody joins on their phone with a PIN and races for points. You don't need to open it first.")}</p>
           {playable === 0 ? (
             <p className="text-sm text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-4 py-3 mt-5 max-w-md mx-auto">{tr("Live games use multiple-choice and true/false questions, and this test has none yet.")}{" "}
               <button onClick={() => setTab("questions")} className="underline font-semibold">{tr("Add one")}</button>
@@ -1454,10 +1508,10 @@ export default function TestForm({ testId }: { testId?: string }) {
               <span className="text-3xl">📱</span>
               <div className="flex-1">
                 <p className="text-lg font-semibold text-gray-900">{tr("Study it on the practice app")}</p>
-                <p className="text-sm text-gray-500 mt-1">{tr("Students download the test to the QuizBuilder app and practise offline as often as they like. Nothing is scored or sent back to you.")}</p>
+                <p className="text-sm text-gray-500 mt-1">{tr("Download the test to the QuizBuilder app and practise offline as often as you like. Nothing is scored or sent back.")}</p>
                 <div className="mt-4">
                   <Toggle checked={settings.practice_enabled} onChange={(v) => setField("practice_enabled", v)}
-                    label={tr("Let students download it to the app")} hint={tr("Turn it off any time to stop new downloads")} />
+                    label={tr("Let people download it to the app")} hint={tr("Turn it off any time to stop new downloads")} />
                 </div>
               </div>
             </div>
@@ -1470,7 +1524,7 @@ export default function TestForm({ testId }: { testId?: string }) {
               {saveState === "dirty" || saveState === "saving"
                 ? <p className="text-sm text-gray-400">{tr("Saving…")}</p>
                 : <PracticeQr testId={id} />}
-              <p className="text-xs text-gray-500 border-t border-gray-100 pt-3">{tr("No network at school?")}{" "}<button onClick={() => downloadTest("app")} className="text-amber-700 font-semibold hover:underline">{tr("Download the file")}</button>{" "}{tr("and send it to students; they open it with")}{" "}<strong>{tr("Open file")}</strong>{" "}{tr("in the app.")}</p>
+              <p className="text-xs text-gray-500 border-t border-gray-100 pt-3">{tr("No network at school?")}{" "}<button onClick={() => downloadTest("app")} className="text-amber-700 font-semibold hover:underline">{tr("Download the file")}</button>{" "}{tr("and send it; it opens with")}{" "}<strong>{tr("Open file")}</strong>{" "}{tr("in the app.")}</p>
             </SettingsCard>
           )}
         </div>

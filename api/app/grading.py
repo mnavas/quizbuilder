@@ -10,7 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.models.core import Answer, Question, Session, SessionQuestion, Test
-from app.scoring import INFO_TYPES, score_answer
+from app.scoring import is_graded, score_answer
 
 # Late saves can still be on their way when the clock reaches zero.
 GRACE = timedelta(seconds=30)
@@ -48,7 +48,7 @@ def total_up(session: Session, test: Test, questions: dict[str, Question], answe
     if any(a.needs_review for a in answers):
         session.review_status, session.score_pct, session.passed = "awaiting_review", None, None
         return
-    graded = {qid: q for qid, q in questions.items() if q.type not in INFO_TYPES}
+    graded = {qid: q for qid, q in questions.items() if is_graded(q)}
     total = sum(q.points for q in graded.values())
     earned = sum(
         (a.manual_score if a.manual_score is not None else a.auto_score or 0)

@@ -11,7 +11,7 @@ import { tr } from "@/lib/i18n";
 
 const NAV = [
   { href: "/tests",    label: tr("Tests"),    icon: "tests"    },
-  { href: "/classes",  label: tr("Classes"),  icon: "people"   },
+  { href: "/classes",  label: tr("Groups"),  icon: "people"   },
   { href: "/results",  label: tr("Results"),  icon: "results"  },
   { href: "/users",    label: tr("Users"),    icon: "users"    },
   { href: "/settings", label: tr("Settings"), icon: "settings" },

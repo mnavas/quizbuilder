@@ -43,7 +43,7 @@ function ResultsInner() {
     <div className="max-w-5xl">
       <div className="mb-5">
         <h1 className="page-title">{tr("Results")}</h1>
-        <p className="text-sm text-gray-500">{tr("Every test students have taken on their own. Click one to see its students and grade answers.")}</p>
+        <p className="text-sm text-gray-500">{tr("Every test people have taken. Click one to see who took it and grade answers.")}</p>
       </div>
 
       {err && <div className="card text-gray-700">{err}</div>}
@@ -53,7 +53,7 @@ function ResultsInner() {
       ) : !withActivity.length ? (
         <div className="text-center py-16 border-2 border-dashed border-gray-200 rounded-2xl bg-white">
           <p className="text-gray-800 font-semibold mb-1">{tr("No results yet")}</p>
-          <p className="text-sm text-gray-500 mb-4">{tr("When students hand in a test, their scores show up here.")}</p>
+          <p className="text-sm text-gray-500 mb-4">{tr("When somebody hands in a test, the results show up here.")}</p>
           <Link href="/tests" className="btn-primary">{tr("Go to your tests")}</Link>
         </div>
       ) : (

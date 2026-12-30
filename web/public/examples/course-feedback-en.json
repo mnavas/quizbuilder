@@ -1,0 +1,130 @@
+{
+ "quizbuilder_version": "1",
+ "test": {
+  "title": "How was the course?",
+  "description": "Two minutes. Your name isn't needed.",
+  "show_score": "never",
+  "blocks": [
+   {
+    "title": "",
+    "questions": [
+     {
+      "type": "scale",
+      "prompt": "How useful was what you learned?",
+      "options": [
+       "Poor",
+       "Fair",
+       "Good",
+       "Very good",
+       "Excellent"
+      ],
+      "correct_answer": {
+       "area": "Content",
+       "values": {
+        "a": 1,
+        "b": 2,
+        "c": 3,
+        "d": 4,
+        "e": 5
+       }
+      }
+     },
+     {
+      "type": "scale",
+      "prompt": "How clear were the explanations?",
+      "options": [
+       "Poor",
+       "Fair",
+       "Good",
+       "Very good",
+       "Excellent"
+      ],
+      "correct_answer": {
+       "area": "Content",
+       "values": {
+        "a": 1,
+        "b": 2,
+        "c": 3,
+        "d": 4,
+        "e": 5
+       }
+      }
+     },
+     {
+      "type": "scale",
+      "prompt": "How was the pace?",
+      "options": [
+       "Poor",
+       "Fair",
+       "Good",
+       "Very good",
+       "Excellent"
+      ],
+      "correct_answer": {
+       "area": "Organisation",
+       "values": {
+        "a": 1,
+        "b": 2,
+        "c": 3,
+        "d": 4,
+        "e": 5
+       }
+      }
+     },
+     {
+      "type": "scale",
+      "prompt": "How were the place and the materials?",
+      "options": [
+       "Poor",
+       "Fair",
+       "Good",
+       "Very good",
+       "Excellent"
+      ],
+      "correct_answer": {
+       "area": "Organisation",
+       "values": {
+        "a": 1,
+        "b": 2,
+        "c": 3,
+        "d": 4,
+        "e": 5
+       }
+      }
+     },
+     {
+      "type": "scale",
+      "prompt": "I would recommend this course.",
+      "options": [
+       "Strongly disagree",
+       "Disagree",
+       "Neither",
+       "Agree",
+       "Strongly agree"
+      ],
+      "correct_answer": {
+       "area": "Overall",
+       "values": {
+        "a": 1,
+        "b": 2,
+        "c": 3,
+        "d": 4,
+        "e": 5
+       }
+      }
+     },
+     {
+      "type": "long_text",
+      "prompt": "What did you like most?",
+      "points": 0
+     },
+     {
+      "type": "long_text",
+      "prompt": "What would you change?",
+      "points": 0
+     }
+    ]
+   }
+  ]
+ }
+}

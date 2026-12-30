@@ -9,10 +9,10 @@ import { tr } from "@/lib/i18n";
 type User = { id: string; email: string; role: string; is_active: boolean };
 
 const ROLES = [
-  { value: "manager", label: tr("Teacher"), hint: tr("Makes tests, runs them and grades them") },
+  { value: "manager", label: tr("Makes tests"), hint: tr("Makes tests, runs them and grades them") },
   { value: "reviewer", label: tr("Grader"), hint: tr("Sees results and grades written answers") },
-  { value: "candidate", label: tr("Student with an account"), hint: tr("Only takes tests. Most students don't need one: they join with a code") },
-  { value: "admin", label: tr("Administrator"), hint: tr("Everything a teacher can do, plus this page") },
+  { value: "candidate", label: tr("Takes tests, with an account"), hint: tr("Only takes tests. Most people don't need one: they join with a code") },
+  { value: "admin", label: tr("Administrator"), hint: tr("Makes tests too, and looks after this page") },
 ];
 const roleName = (r: string) => ROLES.find((x) => x.value === r)?.label ?? r;
 
@@ -61,7 +61,7 @@ export default function UsersPage() {
   return (
     <div className="max-w-3xl">
       <div className="flex items-center justify-between gap-4 mb-6">
-        <div><h1 className="page-title">{tr("Users")}</h1><p className="text-sm text-gray-500 mt-1">{tr("Teachers who share this QuizBuilder. Students don't need an account.")}</p></div>
+        <div><h1 className="page-title">{tr("Users")}</h1><p className="text-sm text-gray-500 mt-1">{tr("The people who make tests on this QuizBuilder. Nobody needs an account to take one.")}</p></div>
         <button onClick={() => { setError(""); setForm({ email: "", password: newPassword(), role: "manager" }); }} className="btn-primary shrink-0">＋ {tr("Add a person")}</button>
       </div>
       {!users ? <SkeletonCard /> : (

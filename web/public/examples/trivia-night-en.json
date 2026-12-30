@@ -1,0 +1,171 @@
+{
+ "quizbuilder_version": "1",
+ "test": {
+  "title": "Trivia night",
+  "description": "Three rounds of five questions.",
+  "blocks": [
+   {
+    "title": "Around the world",
+    "questions": [
+     {
+      "type": "multiple_choice",
+      "prompt": "What is the capital of Australia?",
+      "options": [
+       "Sydney",
+       "Melbourne",
+       "Canberra",
+       "Perth"
+      ],
+      "correct_answer": "Canberra"
+     },
+     {
+      "type": "multiple_choice",
+      "prompt": "Which is the largest ocean?",
+      "options": [
+       "The Atlantic",
+       "The Pacific",
+       "The Indian",
+       "The Arctic"
+      ],
+      "correct_answer": "The Pacific"
+     },
+     {
+      "type": "multiple_choice",
+      "prompt": "Which country is shaped like a boot?",
+      "options": [
+       "Portugal",
+       "Greece",
+       "Norway",
+       "Italy"
+      ],
+      "correct_answer": "Italy"
+     },
+     {
+      "type": "multiple_choice",
+      "prompt": "How many colours does the flag of Japan have?",
+      "options": [
+       "2",
+       "1",
+       "3",
+       "4"
+      ],
+      "correct_answer": "2"
+     },
+     {
+      "type": "true_false",
+      "prompt": "The Galápagos Islands belong to Ecuador.",
+      "correct_answer": "true"
+     }
+    ]
+   },
+   {
+    "title": "Animals and nature",
+    "questions": [
+     {
+      "type": "multiple_choice",
+      "prompt": "How many hearts does an octopus have?",
+      "options": [
+       "1",
+       "2",
+       "3",
+       "8"
+      ],
+      "correct_answer": "3"
+     },
+     {
+      "type": "multiple_choice",
+      "prompt": "What do pandas mostly eat?",
+      "options": [
+       "Bamboo",
+       "Fish",
+       "Fruit",
+       "Insects"
+      ],
+      "correct_answer": "Bamboo"
+     },
+     {
+      "type": "multiple_choice",
+      "prompt": "Which is the largest animal that has ever lived?",
+      "options": [
+       "The elephant",
+       "The blue whale",
+       "The giant squid",
+       "The white shark"
+      ],
+      "correct_answer": "The blue whale"
+     },
+     {
+      "type": "multiple_choice",
+      "prompt": "What do bees make honey from?",
+      "options": [
+       "Wax",
+       "Pollen",
+       "Water",
+       "Nectar"
+      ],
+      "correct_answer": "Nectar"
+     },
+     {
+      "type": "true_false",
+      "prompt": "Penguins live at the North Pole.",
+      "correct_answer": "false"
+     }
+    ]
+   },
+   {
+    "title": "Film, music and games",
+    "questions": [
+     {
+      "type": "multiple_choice",
+      "prompt": "How many strings does a standard guitar have?",
+      "options": [
+       "4",
+       "6",
+       "5",
+       "8"
+      ],
+      "correct_answer": "6"
+     },
+     {
+      "type": "multiple_choice",
+      "prompt": "Who directed Jurassic Park (1993)?",
+      "options": [
+       "James Cameron",
+       "George Lucas",
+       "Steven Spielberg",
+       "Ridley Scott"
+      ],
+      "correct_answer": "Steven Spielberg"
+     },
+     {
+      "type": "multiple_choice",
+      "prompt": "How many squares does a chessboard have?",
+      "options": [
+       "64",
+       "48",
+       "81",
+       "100"
+      ],
+      "correct_answer": "64"
+     },
+     {
+      "type": "multiple_choice",
+      "prompt": "Which instrument has 88 keys?",
+      "options": [
+       "The accordion",
+       "The harp",
+       "The organ",
+       "The piano"
+      ],
+      "correct_answer": "The piano"
+     },
+     {
+      "type": "true_false",
+      "prompt": "In football, a goalkeeper can score a goal.",
+      "correct_answer": "true"
+     }
+    ]
+   }
+  ]
+ }
+}

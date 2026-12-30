@@ -17,7 +17,7 @@ router = APIRouter()
 ALLOWED_TYPES = {
     # Phase 1
     "multiple_choice", "multiple_select", "true_false",
-    "short_text", "long_text",
+    "short_text", "long_text", "scale",
     "passage", "divider",
     # Phase 2
     "audio_prompt", "video_prompt",

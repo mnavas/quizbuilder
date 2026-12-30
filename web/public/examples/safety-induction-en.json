@@ -1,0 +1,120 @@
+{
+ "quizbuilder_version": "1",
+ "test": {
+  "title": "Safety induction",
+  "description": "You need 80% to pass, and you can take it again.",
+  "passing_score_pct": 80,
+  "allow_multiple_attempts": true,
+  "show_correct_answers": "at_end",
+  "randomize_options": true,
+  "blocks": [
+   {
+    "title": "",
+    "questions": [
+     {
+      "type": "multiple_choice",
+      "prompt": "You see a wet floor in a corridor. What do you do first?",
+      "options": [
+       "Walk around it",
+       "Warn others and mark the place",
+       "Leave it for the cleaning staff"
+      ],
+      "correct_answer": "Warn others and mark the place",
+      "explanation_json": {
+       "type": "doc",
+       "content": [
+        {
+         "type": "paragraph",
+         "content": [
+          {
+           "type": "text",
+           "text": "The next person may not see it."
+          }
+         ]
+        }
+       ]
+      }
+     },
+     {
+      "type": "multiple_choice",
+      "prompt": "The alarm sounds. What do you do?",
+      "options": [
+       "Finish what you were doing",
+       "Take the lift",
+       "Leave by the nearest exit, without stopping for your things"
+      ],
+      "correct_answer": "Leave by the nearest exit, without stopping for your things",
+      "explanation_json": {
+       "type": "doc",
+       "content": [
+        {
+         "type": "paragraph",
+         "content": [
+          {
+           "type": "text",
+           "text": "In a fire a lift can stop between floors."
+          }
+         ]
+        }
+       ]
+      }
+     },
+     {
+      "type": "multiple_choice",
+      "prompt": "How do you lift a heavy box from the floor?",
+      "options": [
+       "Bending your knees, with your back straight",
+       "Bending your back, with straight legs",
+       "Quickly, in one pull"
+      ],
+      "correct_answer": "Bending your knees, with your back straight"
+     },
+     {
+      "type": "multiple_choice",
+      "prompt": "A machine makes a strange noise. What do you do?",
+      "options": [
+       "Keep going until the shift ends",
+       "Open it to have a look",
+       "Stop it and tell the person in charge"
+      ],
+      "correct_answer": "Stop it and tell the person in charge"
+     },
+     {
+      "type": "multiple_choice",
+      "prompt": "When do you report a small accident with nobody hurt?",
+      "options": [
+       "Only if somebody asks",
+       "Always",
+       "Never"
+      ],
+      "correct_answer": "Always",
+      "explanation_json": {
+       "type": "doc",
+       "content": [
+        {
+         "type": "paragraph",
+         "content": [
+          {
+           "type": "text",
+           "text": "It shows where the next one could happen."
+          }
+         ]
+        }
+       ]
+      }
+     },
+     {
+      "type": "true_false",
+      "prompt": "It is fine to block an emergency exit for a few minutes.",
+      "correct_answer": "false"
+     },
+     {
+      "type": "true_false",
+      "prompt": "A damaged cable should be taken out of use.",
+      "correct_answer": "true"
+     }
+    ]
+   }
+  ]
+ }
+}

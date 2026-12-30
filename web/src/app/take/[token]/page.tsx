@@ -7,7 +7,7 @@ import { useParams } from "next/navigation";
 import { api, API_BASE } from "@/lib/api";
 import RichTextViewer, { tiptapToText } from "@/components/RichTextViewer";
 import { LanguageSwitch } from "@/components/Language";
-import { typeInfo, plural } from "@/lib/questionTypes";
+import { typeInfo, plural, isGraded } from "@/lib/questionTypes";
 import { locale, tr } from "@/lib/i18n";
 
 /*
@@ -70,7 +70,7 @@ function Confetti() {
     </div>
   );
 }
-const CHOICE = ["multiple_choice", "multiple_select"];
+const CHOICE = ["multiple_choice", "multiple_select", "scale"];
 
 /** True/false answers are "true"/"false"; older questions stored option ids "A"/"B". */
 function tfWord(raw: any): string {
@@ -260,7 +260,7 @@ export default function TakePage() {
       try { setInfo((await api.get(`/sessions/take/${code}/info`)).data); }
       catch (e: any) {
         setInfoError(e?.response?.status === 404
-          ? tr("There's no test with the code {0}. Check the code with your teacher.", code)
+          ? tr("There's no test with the code {0}. Check it with whoever gave it to you.", code)
           : tr("Can't reach the test right now. Check your internet connection and reload the page."));
       }
       setBooting(false);
@@ -424,7 +424,7 @@ export default function TakePage() {
 
   if (booting) return <Shell><p className="text-center text-gray-400 py-6">{tr("Loading…")}</p></Shell>;
 
-  if (result) return <ResultScreen result={result} notice={notice} />;
+  if (result) return <ResultScreen result={result} notice={notice} onNext={() => { localStorage.removeItem(storeKey(code)); window.location.reload(); }} />;
 
   if (!session) {
     if (infoError) return (
@@ -460,7 +460,7 @@ export default function TakePage() {
           </p>
         ) : info.access === "registered" ? (
           <form className="mt-5 space-y-2.5" onSubmit={(e) => { e.preventDefault(); login(); }}>
-            <p className="text-sm font-medium text-gray-700">{tr("Sign in with the account your teacher gave you")}</p>
+            <p className="text-sm font-medium text-gray-700">{tr("Sign in with the account you were given")}</p>
             <input type="email" value={loginEmail} onChange={(e) => setLoginEmail(e.target.value)} placeholder={tr("Email")} autoComplete="username" className="input w-full" />
             <input type="password" value={loginPassword} onChange={(e) => setLoginPassword(e.target.value)} placeholder={tr("Password")} autoComplete="current-password" className="input w-full" />
             {error && <p className="text-sm text-red-700 bg-red-50 rounded-lg px-3 py-2">{error}</p>}
@@ -469,13 +469,13 @@ export default function TakePage() {
         ) : (
           <form className="mt-5 space-y-3" onSubmit={(e) => { e.preventDefault(); start(); }}>
             <div>
-              <label className="label" htmlFor="name">{tr("Your name or email")}</label>
-              <input id="name" value={name} onChange={(e) => setName(e.target.value)} placeholder={tr("So your teacher knows it's you")} autoComplete="name" className="input w-full" autoFocus={info.access !== "code"} />
+              <label className="label" htmlFor="name">{tr("Your name or email")}{info.access !== "code" && <>{" "}<span className="font-normal text-gray-400">{tr("optional")}</span></>}</label>
+              <input id="name" value={name} onChange={(e) => setName(e.target.value)} placeholder={tr("So they know it's you")} autoComplete="name" className="input w-full" autoFocus={info.access !== "code"} />
             </div>
             {info.access === "code" && (
               <div>
                 <label className="label" htmlFor="code">{tr("Access code")}</label>
-                <input id="code" value={accessCode} onChange={(e) => setAccessCode(e.target.value.toUpperCase())} placeholder={tr("From your teacher")}
+                <input id="code" value={accessCode} onChange={(e) => setAccessCode(e.target.value.toUpperCase())} placeholder={tr("From whoever gave you the test")}
                   autoCapitalize="characters" autoComplete="off" spellCheck={false} autoFocus
                   className="input w-full font-mono tracking-widest uppercase" />
               </div>
@@ -567,7 +567,7 @@ export default function TakePage() {
           <BlockContext context_json={q.context_json} />
 
           <p className="text-xs font-semibold text-amber-700 mb-3 flex items-center gap-2">
-            {qNumber ? <><span className="inline-flex items-center rounded-full bg-amber-100 px-2.5 py-0.5">{tr("Question {0} of {1}", qNumber, answerable.length)}</span><span className="text-gray-400 font-medium">{plural(q.points, "point")}</span></> : info2.label}
+            {qNumber ? <><span className="inline-flex items-center rounded-full bg-amber-100 px-2.5 py-0.5">{tr("Question {0} of {1}", qNumber, answerable.length)}</span>{isGraded(q.type, q.points) && <span className="text-gray-400 font-medium">{plural(q.points, "point")}</span>}</> : info2.label}
             {q.type === "multiple_select" && <span className="ml-2 text-gray-600 font-medium">{tr("Choose all that apply")}</span>}
           </p>
 
@@ -590,7 +590,7 @@ export default function TakePage() {
                 const sel = answers[q.id]?.selected;
                 const chosen = Array.isArray(sel) ? sel.includes(opt.id) : sel === opt.id;
                 const right = fb && !fb.needs_review && correctIds(fb.correct_answer).includes(String(opt.id));
-                const wrong = fb && !fb.needs_review && chosen && !right;
+                const wrong = fb && !fb.needs_review && chosen && !right && isGraded(q.type);
                 return (
                   <button key={opt.id} type="button" onClick={() => pick(q, opt.id)}
                     role={q.type === "multiple_select" ? "checkbox" : "radio"} aria-checked={chosen}
@@ -640,9 +640,9 @@ export default function TakePage() {
           )}
 
           {/* Feedback after each question */}
-          {perQuestion && needsAnswer(q) && (fb ? (
+          {perQuestion && needsAnswer(q) && isGraded(q.type, q.points) && (fb ? (
             <div className={`mt-4 rounded-xl px-4 py-3 text-sm font-semibold ${fb.needs_review ? "bg-gray-50 text-gray-700" : fb.is_correct ? "bg-green-50 text-green-800" : "bg-red-50 text-red-700"}`}>
-              {fb.needs_review ? tr("Saved — your teacher will grade this one.") : fb.is_correct ? tr("✓ Correct!") : tr("✗ Not quite.")}
+              {fb.needs_review ? tr("Saved — this one is graded by a person.") : fb.is_correct ? tr("✓ Correct!") : tr("✗ Not quite.")}
               {!fb.needs_review && fb.explanation_json && <RichTextViewer content={fb.explanation_json} className="font-normal mt-1.5 text-gray-800" />}
               {!fb.needs_review && !fb.is_correct && q.type === "short_text" && fb.correct_answer?.text && (
                 <span className="font-normal">{" "}{tr("The answer is")}{" "}<strong>{fb.correct_answer.text}</strong>.</span>
@@ -681,9 +681,9 @@ export default function TakePage() {
 
 // ── Result ────────────────────────────────────────────────────────────────────
 
-function ResultScreen({ result, notice }: { result: Result; notice: string }) {
+function ResultScreen({ result, notice, onNext }: { result: Result; notice: string; onNext: () => void }) {
   const review = result.show_correct_answers !== "never" && result.answers.some((a) => a.options_json || a.correct_answer);
-  const graded = result.answers.filter((a) => !a.needs_review && typeInfo(a.type).answerable);
+  const graded = result.answers.filter((a) => !a.needs_review && isGraded(a.type));
   const correct = graded.filter((a) => a.is_correct).length;
   const waiting = result.answers.filter((a) => a.needs_review).length;
   const pct = result.score_pct;
@@ -723,9 +723,9 @@ function ResultScreen({ result, notice }: { result: Result; notice: string }) {
             <p className="text-xl font-bold text-gray-900 mt-2">{tr("Thanks — your answers are in.")}</p>
           )}
           {waiting > 0 && (
-            <p className="text-sm text-gray-500 mt-3">{tr("Your teacher still has to grade {0}.{1}", plural(waiting, "answer"), result.show_score ? tr(" Your final score will be ready after that.") : "")}</p>
+            <p className="text-sm text-gray-500 mt-3">{tr("Still to be graded by a person: {0}.{1}", plural(waiting, "answer"), result.show_score ? tr(" Your final score will be ready after that.") : "")}</p>
           )}
-          {!result.show_score && !waiting && <p className="text-sm text-gray-500 mt-2">{tr("Your teacher will share the results.")}</p>}
+          {!result.show_score && !waiting && <p className="text-sm text-gray-500 mt-2">{tr("Whoever gave you this test has your answers.")}</p>}
         </div>
 
         {review && (
@@ -741,7 +741,7 @@ function ResultScreen({ result, notice }: { result: Result; notice: string }) {
                     <span className="text-xs font-semibold text-gray-400">{tr("Question {0}", i + 1)}</span>
                     {a.is_correct === true && <span className="text-xs font-bold text-green-700">{"✓ "}{tr("Right")}</span>}
                     {a.is_correct === false && <span className="text-xs font-bold text-red-600">{tr("✗ Wrong")}</span>}
-                    {a.needs_review && <span className="text-xs font-bold text-gray-500">{tr("Waiting for your teacher")}</span>}
+                    {a.needs_review && <span className="text-xs font-bold text-gray-500">{tr("Waiting to be graded")}</span>}
                   </div>
                   <RichTextViewer content={a.prompt_json} className="text-[15px] text-gray-900" />
                   {Array.isArray(a.options_json) && a.type !== "true_false" && (
@@ -750,10 +750,10 @@ function ResultScreen({ result, notice }: { result: Result; notice: string }) {
                         const right = a.correct_answer != null && isRight(o.id);
                         const mine = picked(o.id);
                         return (
-                          <div key={o.id} className={`flex items-center gap-2 px-3 py-2 rounded-lg border text-sm ${right ? "border-green-300 bg-green-50" : mine ? "border-red-300 bg-red-50" : "border-gray-100 text-gray-500"}`}>
+                          <div key={o.id} className={`flex items-center gap-2 px-3 py-2 rounded-lg border text-sm ${right ? "border-green-300 bg-green-50" : mine && a.type === "scale" ? "border-amber-300 bg-amber-50 text-gray-900" : mine ? "border-red-300 bg-red-50" : "border-gray-100 text-gray-500"}`}>
                             <span className="w-5 text-xs font-bold text-gray-400">{LETTERS[j]}</span>
                             <RichTextViewer content={o.content_json} className="flex-1" />
-                            {mine && <span className={`text-xs font-semibold ${right ? "text-green-700" : "text-red-600"}`}>{tr("your answer")}</span>}
+                            {mine && <span className={`text-xs font-semibold ${right ? "text-green-700" : a.type === "scale" ? "text-amber-800" : "text-red-600"}`}>{tr("your answer")}</span>}
                           </div>
                         );
                       })}
@@ -770,13 +770,15 @@ function ResultScreen({ result, notice }: { result: Result; notice: string }) {
                     </div>
                   )}
                   {a.explanation_json && <div className="text-sm bg-amber-50/70 rounded-lg px-3 py-2 text-gray-800"><RichTextViewer content={a.explanation_json} /></div>}
-                  {a.comment && <p className="text-sm text-gray-700"><strong>{tr("Your teacher:")}</strong> {a.comment}</p>}
+                  {a.comment && <p className="text-sm text-gray-700"><strong>{tr("Comment:")}</strong> {a.comment}</p>}
                 </div>
               );
             })}
           </div>
         )}
 
+        {/* A shared tablet, a consultation, one computer at home: clears this result from the screen */}
+        <p className="text-center"><button type="button" onClick={onNext} className="btn-outline">{tr("Next person on this device")}</button></p>
         <p className="text-center text-xs text-gray-400">{tr("You can close this page.")}{" "}<Link href="/join" className="underline hover:text-gray-600">{tr("Take another test")}</Link>
         </p>
       </div>

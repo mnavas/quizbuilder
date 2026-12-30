@@ -14,7 +14,7 @@ import { ToastProvider } from "@/components/Toast";
 
 export const metadata: Metadata = {
   title: "QuizBuilder",
-  description: "Tests for your class: on screens, live or on paper",
+  description: "Questions for anything: practise, play, test, ask",
   icons: {
     icon: [
       { url: "/icon-32.png", sizes: "32x32", type: "image/png" },
@@ -25,7 +25,7 @@ export const metadata: Metadata = {
   },
   openGraph: {
     title: "QuizBuilder",
-    description: "Tests for your class: on screens, live or on paper",
+    description: "Questions for anything: practise, play, test, ask",
     images: [{ url: "/logo-1200.png", width: 1200, height: 628 }],
   },
 };

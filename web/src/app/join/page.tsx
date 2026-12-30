@@ -30,7 +30,7 @@ export default function JoinPage() {
 
         <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-8 text-center">
           <h1 className="text-xl font-bold text-gray-900 mb-1">{tr("Enter your test code")}</h1>
-          <p className="text-sm text-gray-500 mb-6">{tr("Your instructor wrote a code on the board — type it below.")}</p>
+          <p className="text-sm text-gray-500 mb-6">{tr("Type the code you were given.")}</p>
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <input

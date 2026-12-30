@@ -1,6 +1,6 @@
 # QuizBuilder — Overview
 
-QuizBuilder is a self-hosted, multi-tenant online assessment platform. Admins build tests with rich content (text, formulas, images, audio, video), publish them via a shareable link, and collect graded results — without any data leaving the host infrastructure.
+QuizBuilder is a self-hosted tool for anything made of questions: exam practice, class and course tests, staff training, trivia nights, surveys, 360 reviews and questionnaires. Questions are written once (text, formulas, images, audio, video) and used through a link, as a live game, on paper read from photos, or offline in the practice app. No data leaves the host.
 
 ---
 
@@ -44,7 +44,8 @@ QuizBuilder is a self-hosted, multi-tenant online assessment platform. Admins bu
 | **Test** | A collection of ordered Blocks, each holding Questions. |
 | **Block** | A group of questions with optional shared context (passage, audio, image). |
 | **Question** | A reusable item — prompt, options, correct answer, explanation, points. |
-| **Class / Student** | A list of names with a grade book. Students are not user accounts. |
+| **Class / Student** | A list of names with a grade book, called a *group* on screen. They are not user accounts. |
+| **Area** | What `scale` questions add up to: one total per person, no percentage. |
 | **Session** | One attempt by one taker on one test, on screen or on paper. |
 | **PaperSheet** | One printed answer sheet: whose it is, its version, its photo and what was read. |
 | **Answer** | A taker's response to one question within a session. |

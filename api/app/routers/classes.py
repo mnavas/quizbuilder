@@ -69,7 +69,7 @@ async def get_class(class_id: str, tenant_id: str, db: AsyncSession) -> SchoolCl
         SchoolClass.id == class_id, SchoolClass.tenant_id == tenant_id, SchoolClass.deleted_at.is_(None)
     ))).scalar_one_or_none()
     if not c:
-        raise HTTPException(status_code=404, detail="Class not found")
+        raise HTTPException(status_code=404, detail="Group not found")
     return c
 
 
@@ -130,7 +130,7 @@ async def restore_class(class_id: str, user: User = Depends(staff), db: AsyncSes
     c = (await db.execute(select(SchoolClass).where(
         SchoolClass.id == class_id, SchoolClass.tenant_id == user.tenant_id))).scalar_one_or_none()
     if not c:
-        raise HTTPException(status_code=404, detail="Class not found")
+        raise HTTPException(status_code=404, detail="Group not found")
     c.deleted_at = None
     await db.commit()
     return await _detail(c, db)
@@ -159,7 +159,7 @@ async def add_students(class_id: str, body: NamesIn, user: User = Depends(staff)
             seen.add(name.casefold())
             names.append(name)
     if len(current) + len(names) > 500:
-        raise HTTPException(status_code=400, detail="A class can have up to 500 students")
+        raise HTTPException(status_code=400, detail="A group can have up to 500 people")
     db.add_all([Student(class_id=class_id, name=n, position=at + i) for i, n in enumerate(names)])
     await db.commit()
     return await _detail(c, db)
@@ -169,7 +169,7 @@ async def _student(class_id: str, student_id: str, tenant_id: str, db: AsyncSess
     await get_class(class_id, tenant_id, db)
     s = (await db.execute(select(Student).where(Student.id == student_id, Student.class_id == class_id))).scalar_one_or_none()
     if not s:
-        raise HTTPException(status_code=404, detail="Student not found")
+        raise HTTPException(status_code=404, detail="Person not found")
     return s
 
 

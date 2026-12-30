@@ -138,7 +138,7 @@ export default function LoginPage() {
             {loading ? tr("Signing in…") : tr("Sign in")}
           </button>
         </form>
-        <p className="text-xs text-gray-400 text-center mt-6">{tr("Students don't need an account — they join with a code.")}</p>
+        <p className="text-xs text-gray-400 text-center mt-6">{tr("Nobody needs an account to take a test — they join with a code.")}</p>
         <div className="text-center mt-4"><LanguageSwitch /></div>
       </div>
       </main>

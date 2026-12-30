@@ -14,7 +14,7 @@ from app.auth import require_role
 from app.db import get_db
 from app.grading import finish_overdue, hand_in, total_up
 from app.models.core import AccessCode, Answer, Question, Session, Test, TestBlock, User
-from app.scoring import INFO_TYPES
+from app.scoring import INFO_TYPES, SCALE, areas_of, is_graded, scale_area, scale_values
 
 router = APIRouter()
 
@@ -49,6 +49,51 @@ class SessionSummary(BaseModel):
     can_continue: bool = False     # unfinished, and there is still time
 
 
+class AreaTotal(BaseModel):
+    """What the questions without a right answer add up to, for one person."""
+    area: str
+    total: int
+    min: int
+    max: int
+    answered: int
+    questions: int
+
+
+class AreaMean(BaseModel):
+    area: str
+    mean: float
+    min: int
+    max: int
+    people: int                # who answered all of it
+
+
+class ScaleOption(BaseModel):
+    text: dict | None
+    value: int | None
+    count: int
+
+
+class ScaleQuestion(BaseModel):
+    question_id: str
+    prompt_json: dict
+    area: str
+    mean: float | None
+    options: list[ScaleOption]
+
+
+class Comments(BaseModel):
+    question_id: str
+    prompt_json: dict
+    texts: list[str]
+
+
+class ScaleSummary(BaseModel):
+    people: int
+    comments: list[Comments] = []
+    areas: list[AreaMean]
+    questions: list[ScaleQuestion]
+
+
 class AnswerDetail(BaseModel):
     question_id: str
     question_type: str
@@ -77,6 +122,7 @@ class SessionDetail(BaseModel):
     submitted_at: str | None
     source: str = "online"
     answers: list[AnswerDetail]
+    areas: list[AreaTotal] = []
 
 
 class GradeRequest(BaseModel):
@@ -187,7 +233,7 @@ async def question_stats(
     out = []
     for qid, answered, correct, waiting, graded in rows:
         q = questions.get(qid)
-        if not q or q.type in INFO_TYPES:
+        if not q or not is_graded(q):
             continue
         out.append(QuestionStat(
             question_id=qid, order=position.get(qid, 10_000), question_type=q.type,
@@ -196,6 +242,80 @@ async def question_stats(
         ))
     out.sort(key=lambda x: x.order)
     return out
+
+
+def _areas(session: Session, questions: dict[str, Question]) -> list[AreaTotal]:
+    asked = [questions[sq.question_id] for sq in sorted(session.session_questions, key=lambda x: x.order)
+             if sq.question_id in questions]
+    return [AreaTotal(**a) for a in areas_of(asked, {a.question_id: a.auto_score for a in session.answers})]
+
+
+async def _handed_in(test_id: str, db: AsyncSession) -> tuple[list[Session], dict[str, Question]]:
+    sessions = list((await db.execute(
+        select(Session).where(Session.test_id == test_id, Session.status == "submitted")
+        .options(selectinload(Session.answers), selectinload(Session.session_questions))
+        .order_by(Session.submitted_at)
+    )).scalars())
+    ids = {sq.question_id for s in sessions for sq in s.session_questions}
+    return sessions, {q.id: q for q in (await db.execute(select(Question).where(Question.id.in_(ids)))).scalars()}
+
+
+@router.get("/scales", response_model=ScaleSummary)
+async def scale_summary(
+    test_id: str = Query(...),
+    user: User = Depends(require_role("admin", "manager", "reviewer")),
+    db: AsyncSession = Depends(get_db),
+):
+    """Questions without a right answer: what people chose, and the average of each area.
+    An area counts somebody only if they answered all of it: half a scale isn't a low score."""
+    test = (await db.execute(
+        select(Test).where(Test.id == test_id, Test.tenant_id == user.tenant_id)
+        .options(selectinload(Test.blocks).selectinload(TestBlock.block_questions))
+    )).scalar_one_or_none()
+    if not test:
+        raise HTTPException(status_code=404, detail="Test not found")
+    await finish_overdue([test_id], db)
+    sessions, questions = await _handed_in(test_id, db)
+    if not any(q.type == SCALE or q.type == "long_text" and not q.points for q in questions.values()):
+        return ScaleSummary(people=0, areas=[], questions=[])
+
+    totals: dict[str, list[AreaTotal]] = {}
+    chosen: dict[str, list[str]] = {}
+    written: dict[str, list[str]] = {q.id: [] for q in questions.values() if q.type == "long_text" and not q.points}
+    for s in sessions:
+        for t in _areas(s, questions):
+            totals.setdefault(t.area, []).append(t)
+        for a in s.answers:
+            picked = (a.value_json or {}).get("selected")
+            text = str((a.value_json or {}).get("text") or "").strip()
+            if text and a.question_id in written:
+                written[a.question_id].append(text)
+            if isinstance(picked, str):
+                chosen.setdefault(a.question_id, []).append(picked.lower())
+    areas = []
+    for area, rows in totals.items():
+        whole = [r for r in rows if r.answered == r.questions]
+        # With random questions people get different maximums: compare only like with like
+        whole = [r for r in whole if (r.min, r.max) == (whole[0].min, whole[0].max)]
+        if whole:
+            areas.append(AreaMean(area=area, mean=round(sum(r.total for r in whole) / len(whole), 2),
+                                  min=whole[0].min, max=whole[0].max, people=len(whole)))
+
+    position = {bq.question_id: (b.order, bq.order) for b in test.blocks for bq in b.block_questions}
+    out = []
+    for q in sorted((q for q in questions.values() if q.type == SCALE), key=lambda q: position.get(q.id, (9999, 0))):
+        values, picks = scale_values(q), chosen.get(q.id, [])
+        numbers = [values[p] for p in picks if p in values]
+        out.append(ScaleQuestion(
+            question_id=q.id, prompt_json=q.prompt_json, area=scale_area(q),
+            mean=round(sum(numbers) / len(numbers), 2) if numbers else None,
+            options=[ScaleOption(text=o.get("content_json"), value=values.get(str(o.get("id")).lower()),
+                                 count=picks.count(str(o.get("id")).lower()))
+                     for o in q.options_json or [] if isinstance(o, dict)],
+        ))
+    comments = [Comments(question_id=i, prompt_json=questions[i].prompt_json, texts=written[i])
+                for i in sorted(written, key=lambda i: position.get(i, (9999, 0)))]
+    return ScaleSummary(people=len(sessions), areas=areas, questions=out, comments=comments)
 
 
 @router.get("", response_model=list[SessionSummary])
@@ -266,9 +386,13 @@ async def export_csv(
     writer = csv.writer(output)
     names = {q.id: q for q in (await db.execute(select(Question).where(Question.id.in_(q_order)))).scalars()}
     q_order = [q for q in q_order if q in names and names[q].type not in INFO_TYPES]
+    # What each area adds up to, for the questions without a right answer
+    area_rows = {s.id: {a.area: a for a in _areas(s, names)} for s in sessions}
+    area_names = list(dict.fromkeys(a for row in area_rows.values() for a in row))
     writer.writerow(
         ["taker", "score_pct", "passed", "review_status", "started_at", "submitted_at"]
         + [f"Q{i + 1}" for i in range(len(q_order))]
+        + [csv_text(a or "Total") for a in area_names]
         + ["session_id"]
     )
     for s in sessions:
@@ -280,8 +404,13 @@ async def export_csv(
                 cells.append("")
             elif a.needs_review:
                 cells.append("to grade")
+            elif names[qid].type == SCALE:
+                cells.append("" if a.auto_score is None else a.auto_score)
             else:
                 cells.append(a.manual_score if a.manual_score is not None else (a.auto_score or 0))
+        # An unfinished area stays empty: half of it would look like a low one
+        row = area_rows[s.id]
+        cells += [row[a].total if a in row and row[a].answered == row[a].questions else "" for a in area_names]
         writer.writerow([
             csv_text(s.taker_email or "Anonymous"), s.score_pct if s.score_pct is not None else "",
             "" if s.passed is None else ("yes" if s.passed else "no"), s.review_status,
@@ -353,6 +482,7 @@ async def _session_detail(session: Session, test: Test, db: AsyncSession) -> Ses
         submitted_at=session.submitted_at.isoformat() if session.submitted_at else None,
         source=session.source,
         answers=answers_out,
+        areas=_areas(session, questions),
     )
 
 
@@ -373,6 +503,8 @@ async def grade_answer(
     if not answer:
         raise HTTPException(status_code=404, detail="Answer not found")
     q = (await db.execute(select(Question).where(Question.id == question_id))).scalar_one()
+    if not is_graded(q):
+        raise HTTPException(status_code=400, detail="This question has no right answer, so it isn't graded")
     if not 0 <= body.score <= q.points:
         raise HTTPException(status_code=422, detail=f"Score must be between 0 and {q.points}")
 

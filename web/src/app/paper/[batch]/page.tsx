@@ -5,7 +5,7 @@ import { useParams } from "next/navigation";
 import { api } from "@/lib/api";
 import AnswerSheet, { type Item, type Layout } from "@/components/AnswerSheet";
 import RichTextViewer, { tiptapToText } from "@/components/RichTextViewer";
-import { plural } from "@/lib/questionTypes";
+import { plural, isGraded } from "@/lib/questionTypes";
 import { tr } from "@/lib/i18n";
 
 type Q = { type: string; prompt_json: any; options_json: any; correct_answer: any; points: number };
@@ -51,22 +51,22 @@ function QuestionPaper({ b, version, name }: { b: Batch; version: string; name: 
         return (
           <div key={it.q}>
             {first && bl.title && <h2 className="font-display text-[12.5pt] font-bold mt-4 mb-1.5 keep-next">{bl.title}</h2>}
-            {first && bl.context_json && (media ? <p className="text-[10pt] italic mb-2 keep-next">{tr("Your teacher will play a recording.")}</p>
+            {first && bl.context_json && (media ? <p className="text-[10pt] italic mb-2 keep-next">{tr("A recording will be played.")}</p>
               : <div className="border border-gray-400 rounded p-3 mb-3 text-[10.5pt]"><RichTextViewer content={bl.context_json} /></div>)}
             {q.type === "divider" ? <hr className="border-gray-500 my-3" />
               : q.type === "passage" ? <div className="border border-gray-400 rounded p-3 mb-3 text-[10.5pt]"><RichTextViewer content={q.prompt_json} /></div>
-              : ["audio_prompt", "video_prompt"].includes(q.type) ? <p className="text-[10pt] italic mb-2 keep-next">{tr("Your teacher will play a recording.")}</p>
+              : ["audio_prompt", "video_prompt"].includes(q.type) ? <p className="text-[10pt] italic mb-2 keep-next">{tr("A recording will be played.")}</p>
               : (
                 <section className="paper-q mb-3.5 flex gap-2">
                   <strong className="w-6 text-right shrink-0 text-[11pt]">{it.n}.</strong>
                   <div className="flex-1 min-w-0">
                     <div className="flex gap-2 text-[11pt]"><RichTextViewer content={q.prompt_json} className="flex-1 min-w-0 [&_p]:!mb-1 [&_img]:max-h-[60mm]" />
-                      <span className="text-[8.5pt] text-gray-600 shrink-0">{plural(q.points, "point")}</span></div>
+                      {isGraded(q.type, q.points) && <span className="text-[8.5pt] text-gray-600 shrink-0">{plural(q.points, "point")}</span>}</div>
                     {it.type === "multiple_select" && <p className="text-[9pt] italic">{tr("There may be more than one right answer.")}</p>}
                     {["short_text", "long_text"].includes(it.type) ? (
                       <div>{Array.from({ length: it.type === "short_text" ? 1 : 6 }, (_, i) => <div key={i} className="border-b border-gray-500 h-[8.5mm]" />)}</div>
                     ) : <Options item={it} q={q} />}
-                    {["multiple_choice", "multiple_select"].includes(it.type) && !it.o.length && <p className="text-[9pt] italic mt-1">{tr("Circle the answer here, on this page.")}</p>}
+                    {["multiple_choice", "multiple_select", "scale"].includes(it.type) && !it.o.length && <p className="text-[9pt] italic mt-1">{tr("Circle the answer here, on this page.")}</p>}
                   </div>
                 </section>
               )}
@@ -78,6 +78,7 @@ function QuestionPaper({ b, version, name }: { b: Batch; version: string; name: 
 }
 
 function keyOf(it: Item, q: Q): string {
+  if (q.type === "scale") return "—";
   const ids = (Array.isArray(q.correct_answer) ? q.correct_answer : q.correct_answer == null || q.type === "short_text" ? [] : [q.correct_answer]).map((x: any) => String(x).toLowerCase());
   if (it.type === "true_false") return ids[0] === "true" || ids[0] === "a" ? tr("T") : ids[0] ? tr("F") : "—";
   if (it.o.length) return it.o.map((o, i) => (ids.includes(o.toLowerCase()) ? "ABCDE"[i] : "")).join("") || "—";
@@ -108,12 +109,12 @@ export default function PrintPage() {
         {bubbles && <label className="flex items-center gap-2"><input type="checkbox" checked={sheets} onChange={(e) => setSheets(e.target.checked)} />{plural(b.sheets.length, "answer sheet")}</label>}
         <label className="flex items-center gap-2">{tr("Question papers")}
           <select value={papers} onChange={(e) => setPapers(e.target.value as any)} className="input !py-1">
-            <option value="version">{tr("One of each version, to photocopy")}</option><option value="student">{tr("One for each student")}</option><option value="none">{tr("Don't print them")}</option>
+            <option value="version">{tr("One of each version, to photocopy")}</option><option value="student">{tr("One for each person")}</option><option value="none">{tr("Don't print them")}</option>
           </select></label>
         <label className="flex items-center gap-2"><input type="checkbox" checked={answers} onChange={(e) => setAnswers(e.target.checked)} />{tr("Answer key, for you")}</label>
         <button onClick={() => window.print()} className="btn-primary ml-auto">{tr("Print")}</button>
         <p className="w-full text-xs text-gray-500">
-          {papers === "version" && tr("Photocopies you need: {0}.", versions.map((v) => `${v} × ${copies(v)}`).join(", "))} {bubbles && tr("Print the answer sheets themselves; don't photocopy them. Each one belongs to one student.")} {tr("Use A4 or Letter paper.")}
+          {papers === "version" && tr("Photocopies you need: {0}.", versions.map((v) => `${v} × ${copies(v)}`).join(", "))} {bubbles && tr("Print the answer sheets themselves; don't photocopy them. Each one belongs to one person.")} {tr("Use A4 or Letter paper.")}
         </p>
       </div>
 

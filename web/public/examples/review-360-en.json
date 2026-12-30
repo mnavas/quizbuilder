@@ -1,0 +1,282 @@
+{
+ "quizbuilder_version": "1",
+ "test": {
+  "title": "360 review: Ana",
+  "description": "How do you see Ana's work? Your name isn't needed.",
+  "show_score": "never",
+  "blocks": [
+   {
+    "title": "",
+    "questions": [
+     {
+      "type": "scale",
+      "prompt": "Listens before answering.",
+      "options": [
+       "Poor",
+       "Fair",
+       "Good",
+       "Very good",
+       "Excellent"
+      ],
+      "correct_answer": {
+       "area": "Communication",
+       "values": {
+        "a": 1,
+        "b": 2,
+        "c": 3,
+        "d": 4,
+        "e": 5
+       }
+      }
+     },
+     {
+      "type": "scale",
+      "prompt": "Explains things so that others understand.",
+      "options": [
+       "Poor",
+       "Fair",
+       "Good",
+       "Very good",
+       "Excellent"
+      ],
+      "correct_answer": {
+       "area": "Communication",
+       "values": {
+        "a": 1,
+        "b": 2,
+        "c": 3,
+        "d": 4,
+        "e": 5
+       }
+      }
+     },
+     {
+      "type": "scale",
+      "prompt": "Says bad news in time.",
+      "options": [
+       "Poor",
+       "Fair",
+       "Good",
+       "Very good",
+       "Excellent"
+      ],
+      "correct_answer": {
+       "area": "Communication",
+       "values": {
+        "a": 1,
+        "b": 2,
+        "c": 3,
+        "d": 4,
+        "e": 5
+       }
+      }
+     },
+     {
+      "type": "scale",
+      "prompt": "Helps when a colleague is overloaded.",
+      "options": [
+       "Poor",
+       "Fair",
+       "Good",
+       "Very good",
+       "Excellent"
+      ],
+      "correct_answer": {
+       "area": "Teamwork",
+       "values": {
+        "a": 1,
+        "b": 2,
+        "c": 3,
+        "d": 4,
+        "e": 5
+       }
+      }
+     },
+     {
+      "type": "scale",
+      "prompt": "Shares what they know.",
+      "options": [
+       "Poor",
+       "Fair",
+       "Good",
+       "Very good",
+       "Excellent"
+      ],
+      "correct_answer": {
+       "area": "Teamwork",
+       "values": {
+        "a": 1,
+        "b": 2,
+        "c": 3,
+        "d": 4,
+        "e": 5
+       }
+      }
+     },
+     {
+      "type": "scale",
+      "prompt": "Handles disagreements with respect.",
+      "options": [
+       "Poor",
+       "Fair",
+       "Good",
+       "Very good",
+       "Excellent"
+      ],
+      "correct_answer": {
+       "area": "Teamwork",
+       "values": {
+        "a": 1,
+        "b": 2,
+        "c": 3,
+        "d": 4,
+        "e": 5
+       }
+      }
+     },
+     {
+      "type": "scale",
+      "prompt": "Does what they said they would do.",
+      "options": [
+       "Poor",
+       "Fair",
+       "Good",
+       "Very good",
+       "Excellent"
+      ],
+      "correct_answer": {
+       "area": "Results",
+       "values": {
+        "a": 1,
+        "b": 2,
+        "c": 3,
+        "d": 4,
+        "e": 5
+       }
+      }
+     },
+     {
+      "type": "scale",
+      "prompt": "Decides what matters most when everything is urgent.",
+      "options": [
+       "Poor",
+       "Fair",
+       "Good",
+       "Very good",
+       "Excellent"
+      ],
+      "correct_answer": {
+       "area": "Results",
+       "values": {
+        "a": 1,
+        "b": 2,
+        "c": 3,
+        "d": 4,
+        "e": 5
+       }
+      }
+     },
+     {
+      "type": "scale",
+      "prompt": "Looks after the quality of the work.",
+      "options": [
+       "Poor",
+       "Fair",
+       "Good",
+       "Very good",
+       "Excellent"
+      ],
+      "correct_answer": {
+       "area": "Results",
+       "values": {
+        "a": 1,
+        "b": 2,
+        "c": 3,
+        "d": 4,
+        "e": 5
+       }
+      }
+     },
+     {
+      "type": "scale",
+      "prompt": "Gives credit to others.",
+      "options": [
+       "Poor",
+       "Fair",
+       "Good",
+       "Very good",
+       "Excellent"
+      ],
+      "correct_answer": {
+       "area": "Leadership",
+       "values": {
+        "a": 1,
+        "b": 2,
+        "c": 3,
+        "d": 4,
+        "e": 5
+       }
+      }
+     },
+     {
+      "type": "scale",
+      "prompt": "Gives feedback that helps.",
+      "options": [
+       "Poor",
+       "Fair",
+       "Good",
+       "Very good",
+       "Excellent"
+      ],
+      "correct_answer": {
+       "area": "Leadership",
+       "values": {
+        "a": 1,
+        "b": 2,
+        "c": 3,
+        "d": 4,
+        "e": 5
+       }
+      }
+     },
+     {
+      "type": "scale",
+      "prompt": "Learns from mistakes, their own included.",
+      "options": [
+       "Poor",
+       "Fair",
+       "Good",
+       "Very good",
+       "Excellent"
+      ],
+      "correct_answer": {
+       "area": "Leadership",
+       "values": {
+        "a": 1,
+        "b": 2,
+        "c": 3,
+        "d": 4,
+        "e": 5
+       }
+      }
+     }
+    ]
+   },
+   {
+    "title": "In your own words",
+    "questions": [
+     {
+      "type": "long_text",
+      "prompt": "What should Ana keep doing?",
+      "points": 0
+     },
+     {
+      "type": "long_text",
+      "prompt": "What one change would help Ana most?",
+      "points": 0
+     }
+    ]
+   }
+  ]
+ }
+}

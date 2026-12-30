@@ -8,6 +8,7 @@ so the database holds exactly one canonical shape per type:
 - multiple_choice / true_false : plain option-id string, e.g. "b"
 - multiple_select              : plain list of option-id strings, e.g. ["a", "c"]
 - short_text                   : {"text": "expected answer"}  (or None for manual review)
+- scale                        : {"values": {option_id: number}, "area": "Teamwork"}
 - everything else              : None
 
 Historically the web editor stored a wrapped envelope ({"value": "b"} / {"values": [...]}),
@@ -58,6 +59,16 @@ def normalize_correct_answer(qtype: str, correct_answer: Any) -> Any:
             text = correct_answer.strip()
             return {"text": text} if text else None
         return correct_answer
+
+    if qtype == "scale":
+        ca = correct_answer if isinstance(correct_answer, dict) else {}
+        values = {}
+        for k, v in (ca.get("values") or {}).items() if isinstance(ca.get("values"), dict) else []:
+            try:
+                values[str(k).strip().lower()] = max(-1000, min(1000, int(v)))
+            except (TypeError, ValueError):
+                continue
+        return {"values": values, "area": " ".join(str(ca.get("area") or "").split())[:80]}
 
     # long_text, file_upload, passage, audio_prompt, video_prompt, divider, unknown
     return None

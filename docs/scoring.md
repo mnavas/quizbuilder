@@ -20,7 +20,8 @@ passed    = score_pct >= passing_score_pct  (if a threshold is set)
 | `true_false` | `true`/`false` match → full points. Older questions that stored an option id (`A`/`B`) as the answer are resolved through the option text | No |
 | `short_text` (with `correct_answer.text`) | Compared with `text` and every spelling in `also`, ignoring capitals, extra spaces and a final full stop (and accents, with `ignore_accents`) → full points | No |
 | `short_text` (no `correct_answer`) | Score = null | Yes |
-| `long_text` | Score = null | Yes |
+| `long_text` | Score = null | Yes; no when it is worth 0 points (a comment) |
+| `scale` | The number of the chosen option; null when blank. Added up by area, not part of the total. A test with only scales has no `score_pct` | No |
 | `file_upload` | Score = null | Yes |
 | `audio_prompt`, `video_prompt`, `passage`, `divider` | Not scored, and not part of the total | No |
 | Unknown type | Score = null | Yes |

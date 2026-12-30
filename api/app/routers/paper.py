@@ -47,7 +47,7 @@ router = APIRouter()
 staff = require_role("admin", "manager")
 
 CODE_CHARS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
-BUBBLE_TYPES = {"multiple_choice", "multiple_select", "true_false"}
+BUBBLE_TYPES = {"multiple_choice", "multiple_select", "true_false", "scale"}
 WRITTEN_TYPES = {"short_text", "long_text"}
 # "All of the above" stops making sense when the answers are shuffled
 FIXED_ORDER = re.compile(
@@ -170,7 +170,7 @@ def _items(test: Test, version: int, seed: str, shuffle_options: bool) -> list[d
             rng.shuffle(qs)
         for q in qs:
             ids = _option_ids(q)
-            if (version and shuffle_options and ids and q.type != "true_false"
+            if (version and shuffle_options and ids and q.type not in ("true_false", "scale")
                     and not any(FIXED_ORDER.search(_text(o.get("content_json"))) for o in q.options_json or [])):
                 rng.shuffle(ids)
             if q.type in BUBBLE_TYPES | WRITTEN_TYPES:
@@ -202,7 +202,7 @@ async def print_sheets(test_id: str, body: PrintIn, user: User = Depends(staff),
         await get_class(body.class_id, user.tenant_id, db)
         people = list(await class_students(body.class_id, db))
         if not people:
-            raise HTTPException(status_code=400, detail="This class has no students yet")
+            raise HTTPException(status_code=400, detail="This group has nobody in it yet")
     taken: set[str] = set()
     for i, s in enumerate(people):
         v = i % body.versions
