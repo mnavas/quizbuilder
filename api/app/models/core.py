@@ -188,6 +188,8 @@ class Test(Base):
     draw_count: Mapped[int | None] = mapped_column(Integer, nullable=True)
     # practice mode: if True, public bundle endpoint is available for the mobile app
     practice_enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    # the questions can be answered from memory: False hides Flashcard in the app
+    flashcards: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True, server_default="true")
     # shareable link token (set on publish)
     link_token: Mapped[str | None] = mapped_column(String(100), unique=True, nullable=True)
     published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

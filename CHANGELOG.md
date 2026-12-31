@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.7.2 — 2026-12-30
+
+- **Turning on the practice app asks if the questions work without their choices.** A flashcard shows only the question, and "Which of these…?" makes no sense that way. If you say no, the phone app (1.1.0) doesn't offer Flashcard. You can change it later in the Practice app tab. The mark goes with the test when you export, import or duplicate it.
+
 ## 0.7.1 — 2026-12-30
 
 ### Fixed

@@ -127,6 +127,7 @@ Create a test.
   "show_score": "at_end",
   "show_correct_answers": "never",
   "draw_count": null,
+  "flashcards": true,
   "blocks": [
     {
       "title": "Section 1",
@@ -204,7 +205,7 @@ Create a test from a CSV file (`multipart/form-data`, field `file`). The filenam
 Export just the questions as a portable `questions.json` file.
 
 ### `GET /tests/{id}/practice-bundle`
-Public endpoint — returns the test as a practice-bundle JSON for the mobile app. Only available when `practice_enabled` is `true` on the test (404 otherwise).
+Public endpoint — returns the test as a practice-bundle JSON for the mobile app. Only available when `practice_enabled` is `true` on the test (404 otherwise). `flashcards: false` means the questions need their choices, so the app doesn't offer Flashcard.
 
 ---
 

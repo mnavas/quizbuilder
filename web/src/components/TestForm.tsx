@@ -103,6 +103,7 @@ const defaultSettings = {
   passing_score_pct: "" as string | number, multiple_select_scoring: "all_or_nothing",
   draw_count: "" as string | number, available_from: "", available_until: "",
   practice_enabled: false,
+  flashcards: true,
 };
 
 const CHOICE_TYPES = ["multiple_choice", "multiple_select"];
@@ -590,6 +591,7 @@ export default function TestForm({ testId }: { testId?: string }) {
   const [saveState, setSaveState] = useState<SaveState>("idle");
   const [saveError, setSaveError] = useState("");
   const [preview, setPreview] = useState(false);
+  const [askFlashcards, setAskFlashcards] = useState(false);
   const [publishing, setPublishing] = useState(false);
 
   const [qForm, setQForm] = useState<QForm | null>(null);
@@ -660,6 +662,7 @@ export default function TestForm({ testId }: { testId?: string }) {
         available_from: toLocalInput(t.available_from),
         available_until: toLocalInput(t.available_until),
         practice_enabled: t.practice_enabled ?? false,
+        flashcards: t.flashcards ?? true,
       });
       setMeta({ published_at: t.published_at, link_token: t.link_token });
       setBlocks(t.blocks.length
@@ -778,6 +781,13 @@ export default function TestForm({ testId }: { testId?: string }) {
 
   function setField<K extends keyof Settings>(key: K, value: Settings[K]) {
     setSettings((s) => ({ ...s, [key]: value }));
+    touch();
+  }
+
+  /** Turning the practice app on always asks this first: nobody notices a switch. */
+  function publishPractice(flashcards: boolean) {
+    setSettings((s) => ({ ...s, practice_enabled: true, flashcards }));
+    setAskFlashcards(false);
     touch();
   }
 
@@ -1513,8 +1523,23 @@ export default function TestForm({ testId }: { testId?: string }) {
                 <p className="text-lg font-semibold text-gray-900">{tr("Study it on the practice app")}</p>
                 <p className="text-sm text-gray-500 mt-1">{tr("Download the test to the QuizBuilder app and practise offline as often as you like. Nothing is scored or sent back.")}</p>
                 <div className="mt-4">
-                  <Toggle checked={settings.practice_enabled} onChange={(v) => setField("practice_enabled", v)}
+                  <Toggle checked={settings.practice_enabled || askFlashcards}
+                    onChange={(v) => { if (v) setAskFlashcards(true); else { setAskFlashcards(false); if (settings.practice_enabled) setField("practice_enabled", false); } }}
                     label={tr("Let people download it to the app")} hint={tr("Turn it off any time to stop new downloads")} />
+                  {askFlashcards && (
+                    <div role="group" aria-labelledby="ask-flashcards" className="mt-3 rounded-xl border border-amber-300 bg-amber-50 p-4">
+                      <p id="ask-flashcards" className="font-semibold text-gray-900">{tr("Can people answer these questions without seeing the choices?")}</p>
+                      <p className="text-sm text-gray-600 mt-1">{tr("The app has flashcards, which show only the question. “What is the capital of Peru?” works. “Which of these is a fruit?” doesn't.")}</p>
+                      <div className="flex flex-wrap gap-2 mt-3">
+                        <button className="btn-primary" onClick={() => publishPractice(true)}>{tr("Yes, offer flashcards")}</button>
+                        <button className="btn-outline" onClick={() => publishPractice(false)}>{tr("No, they need the choices")}</button>
+                      </div>
+                    </div>
+                  )}
+                  {settings.practice_enabled && (
+                    <Toggle checked={settings.flashcards} onChange={(v) => setField("flashcards", v)}
+                      label={tr("Works as flashcards")} hint={tr("A flashcard shows the question without its choices. Turn it off if people need to see them, as in “Which of these…?”, and the app won't offer Flashcard.")} />
+                  )}
                 </div>
               </div>
             </div>

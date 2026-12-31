@@ -76,6 +76,7 @@ class TestIn(BaseModel):
     available_from: datetime | None = None
     available_until: datetime | None = None
     practice_enabled: bool = False
+    flashcards: bool = True
     blocks: list[BlockIn] = []
 
 
@@ -112,6 +113,7 @@ class TestOut(BaseModel):
     available_from: str | None
     available_until: str | None
     practice_enabled: bool
+    flashcards: bool
     link_token: str | None
     published_at: str | None
     blocks: list[BlockOut]
@@ -296,6 +298,7 @@ def _test_out(test: Test) -> TestOut:
         available_from=test.available_from.isoformat() if test.available_from else None,
         available_until=test.available_until.isoformat() if test.available_until else None,
         practice_enabled=test.practice_enabled,
+        flashcards=test.flashcards,
         link_token=test.link_token,
         published_at=test.published_at.isoformat() if test.published_at else None,
         blocks=[_block_out(b) for b in sorted(test.blocks, key=lambda x: x.order)],
@@ -323,6 +326,7 @@ def _test_out_detail(test: Test) -> TestDetailOut:
         available_from=test.available_from.isoformat() if test.available_from else None,
         available_until=test.available_until.isoformat() if test.available_until else None,
         practice_enabled=test.practice_enabled,
+        flashcards=test.flashcards,
         link_token=test.link_token,
         published_at=test.published_at.isoformat() if test.published_at else None,
         blocks=[_block_out_detail(b) for b in sorted(test.blocks, key=lambda x: x.order)],
@@ -495,6 +499,7 @@ async def create_test(
         available_from=body.available_from,
         available_until=body.available_until,
         practice_enabled=body.practice_enabled,
+        flashcards=body.flashcards,
         blocks=[],
     )
     db.add(test)
@@ -529,6 +534,7 @@ async def update_test(
     test.available_from = body.available_from
     test.available_until = body.available_until
     test.practice_enabled = body.practice_enabled
+    test.flashcards = body.flashcards
     await _apply_blocks(test, body.blocks, user.tenant_id, db)
     await db.commit()
     return _test_out(await _load_test(test_id, user.tenant_id, db))
@@ -637,6 +643,7 @@ async def clone_test(
         available_from=source.available_from,
         available_until=source.available_until,
         practice_enabled=source.practice_enabled,
+        flashcards=source.flashcards,
         blocks=[],
     )
     db.add(new_test)
@@ -1035,6 +1042,7 @@ def _to_practice_bundle(test: Test, questions_map: dict[str, Question]) -> dict:
         "randomize_questions": test.randomize_questions,
         "randomize_options": test.randomize_options,
         "draw_count": test.draw_count,
+        "flashcards": test.flashcards,
         "blocks": blocks_out,
     }
 
@@ -1088,6 +1096,7 @@ def _test_export_payload(test: Test, questions_map: dict[str, Question]) -> dict
             "passing_score_pct": test.passing_score_pct,
             "multiple_select_scoring": test.multiple_select_scoring,
             "draw_count": test.draw_count,
+            "flashcards": test.flashcards,
             "blocks": blocks_data,
         },
     }
@@ -1287,6 +1296,7 @@ async def import_test(
         passing_score_pct=test_data.get("passing_score_pct"),
         multiple_select_scoring=test_data.get("multiple_select_scoring", "all_or_nothing"),
         draw_count=test_data.get("draw_count"),
+        flashcards=test_data.get("flashcards") is not False,
         practice_enabled=bool(test_data.get("practice_enabled", False)),
         blocks=[],
     )
@@ -1424,6 +1434,7 @@ async def import_test_bundle(
         passing_score_pct=test_data.get("passing_score_pct"),
         multiple_select_scoring=test_data.get("multiple_select_scoring", "all_or_nothing"),
         draw_count=test_data.get("draw_count"),
+        flashcards=test_data.get("flashcards") is not False,
         blocks=[],
     )
     db.add(test)

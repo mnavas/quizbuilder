@@ -190,7 +190,7 @@ Practice mode is a separate delivery context — not a graded session. Designed 
 
 | Mode | How it works |
 |---|---|
-| **Flashcard** | Question shown; taker taps to reveal answer. Self-rated (correct / incorrect). No input required. |
+| **Flashcard** | Only the question is shown, without its choices; taker taps to reveal answer. Hidden when the test isn't marked “Works as flashcards”. Self-rated (correct / incorrect). No input required. |
 | **Self-check** | Taker answers; immediately told if correct. Explanation shown if configured. |
 | **Partner mode** | Partner's screen shows the correct answer as soon as the question appears. Taker answers verbally; partner confirms. Useful for language drills and oral exam prep. |
 

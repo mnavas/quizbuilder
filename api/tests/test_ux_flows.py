@@ -195,3 +195,27 @@ async def test_draw_questions_from_one_section_and_all_of_the_above(client, admi
     a = await make(client, admin_token, [mc() | {"options": ["x", "y", "z", "All of the above"], "prompt": f"a{i}"} for i in range(12)], randomize_options=True)
     s = (await client.post(f"/api/v1/sessions/take/{a['link_token']}", json={"taker_email": "x"})).json()
     assert all([o["id"] for o in q["options_json"]] == ["A", "B", "C", "D"] for q in s["questions"])
+
+
+async def test_a_test_that_needs_its_choices_says_no_flashcards(client, admin_token):
+    h = auth(admin_token)
+    q = [{"type": "multiple_choice", "prompt": "Which of these is a fruit?", "options": ["Pear", "Chair"], "correct_answer": "Pear"}]
+
+    async def imported(**extra):
+        return (await client.post("/api/v1/tests/import", headers=h, json={"test": {"title": "F", "practice_enabled": True, "questions": q, **extra}})).json()
+
+    assert (await imported())["flashcards"] is True  # files from before keep working
+    t = await imported(flashcards=False)
+    assert t["flashcards"] is False
+    assert (await client.get(f"/api/v1/tests/{t['id']}/practice-bundle")).json()["flashcards"] is False
+    # It travels with the file and with a copy
+    file = (await client.get(f"/api/v1/tests/{t['id']}/export", headers=h)).json()
+    assert file["test"]["flashcards"] is False
+    assert (await client.post("/api/v1/tests/import", headers=h, json=file)).json()["flashcards"] is False
+    assert (await client.post(f"/api/v1/tests/{t['id']}/clone", headers=h)).json()["flashcards"] is False
+    # The editor turns it back on
+    full = (await client.get(f"/api/v1/tests/{t['id']}", headers=h)).json()
+    body = {**full, "flashcards": True, "blocks": [{"title": b["title"], "context_json": None, "question_ids": [x["question_id"] for x in b["questions"]]} for b in full["blocks"]]}
+    r = await client.put(f"/api/v1/tests/{t['id']}", headers=h, json=body)
+    assert r.status_code == 200, r.text
+    assert r.json()["flashcards"] is True
