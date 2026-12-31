@@ -1,0 +1,254 @@
+{
+ "quizbuilder_version": "1",
+ "test": {
+  "title": "Práctica de habilidades: palabras, números, orden y detalle",
+  "description": "Unos 15 minutos, de 10 a 12 años. Un ejercicio para conversar sobre fortalezas; no mide la inteligencia. Usa un código si prefieres no poner el nombre.",
+  "show_score": "never",
+  "blocks": [
+   {
+    "title": "Palabras",
+    "questions": [
+     {
+      "type": "multiple_choice",
+      "prompt": "Pájaro es a nido como abeja es a…",
+      "options": [
+       "miel",
+       "flor",
+       "colmena",
+       "ala"
+      ],
+      "correct_answer": "colmena",
+      "tags": [
+       "Palabras"
+      ]
+     },
+     {
+      "type": "multiple_choice",
+      "prompt": "¿Cuál no pertenece: silla, mesa, lámpara, manzana?",
+      "options": [
+       "manzana",
+       "silla",
+       "mesa",
+       "lámpara"
+      ],
+      "correct_answer": "manzana",
+      "tags": [
+       "Palabras"
+      ]
+     },
+     {
+      "type": "multiple_choice",
+      "prompt": "Lo contrario de «escaso» es…",
+      "options": [
+       "pequeño",
+       "caro",
+       "raro",
+       "abundante"
+      ],
+      "correct_answer": "abundante",
+      "tags": [
+       "Palabras"
+      ]
+     },
+     {
+      "type": "multiple_choice",
+      "prompt": "«Se le hizo agua la boca» significa que…",
+      "options": [
+       "tenía sed",
+       "se le antojó",
+       "se mojó",
+       "le dolía"
+      ],
+      "correct_answer": "se le antojó",
+      "tags": [
+       "Palabras"
+      ]
+     }
+    ]
+   },
+   {
+    "title": "Números",
+    "questions": [
+     {
+      "type": "multiple_choice",
+      "prompt": "¿Qué sigue? 2, 5, 8, 11, …",
+      "options": [
+       "12",
+       "14",
+       "13",
+       "15"
+      ],
+      "correct_answer": "14",
+      "tags": [
+       "Números"
+      ]
+     },
+     {
+      "type": "multiple_choice",
+      "prompt": "¿Qué sigue? 1, 2, 4, 8, …",
+      "options": [
+       "10",
+       "12",
+       "14",
+       "16"
+      ],
+      "correct_answer": "16",
+      "tags": [
+       "Números"
+      ]
+     },
+     {
+      "type": "multiple_choice",
+      "prompt": "Tres lápices cuestan 60. ¿Cuánto cuestan cinco?",
+      "options": [
+       "100",
+       "90",
+       "80",
+       "120"
+      ],
+      "correct_answer": "100",
+      "tags": [
+       "Números"
+      ]
+     },
+     {
+      "type": "multiple_choice",
+      "prompt": "La mitad de un número es 9. ¿Cuál es el número?",
+      "options": [
+       "4,5",
+       "11",
+       "18",
+       "27"
+      ],
+      "correct_answer": "18",
+      "tags": [
+       "Números"
+      ]
+     }
+    ]
+   },
+   {
+    "title": "Orden",
+    "questions": [
+     {
+      "type": "multiple_choice",
+      "prompt": "Ana es más alta que Luis. Luis es más alto que Eva. ¿Quién es la persona más baja?",
+      "options": [
+       "Eva",
+       "Ana",
+       "Luis",
+       "No se puede saber"
+      ],
+      "correct_answer": "Eva",
+      "tags": [
+       "Orden"
+      ]
+     },
+     {
+      "type": "multiple_choice",
+      "prompt": "Si todos los lumos son rojos y esto es un lumo, entonces esto es…",
+      "options": [
+       "azul",
+       "no es un lumo",
+       "rojo",
+       "quizás rojo"
+      ],
+      "correct_answer": "rojo",
+      "tags": [
+       "Orden"
+      ]
+     },
+     {
+      "type": "multiple_choice",
+      "prompt": "Hoy es martes. ¿Qué día será en 10 días?",
+      "options": [
+       "jueves",
+       "viernes",
+       "sábado",
+       "miércoles"
+      ],
+      "correct_answer": "viernes",
+      "tags": [
+       "Orden"
+      ]
+     },
+     {
+      "type": "multiple_choice",
+      "prompt": "¿Qué haces primero para enviar una carta?",
+      "options": [
+       "enviarla",
+       "pegar la estampilla",
+       "cerrar el sobre",
+       "escribirla"
+      ],
+      "correct_answer": "escribirla",
+      "tags": [
+       "Orden"
+      ]
+     }
+    ]
+   },
+   {
+    "title": "Atención al detalle",
+    "questions": [
+     {
+      "type": "multiple_choice",
+      "prompt": "¿Cuántas letras «a» hay en «banana salada»?",
+      "options": [
+       "4",
+       "5",
+       "7",
+       "6"
+      ],
+      "correct_answer": "6",
+      "tags": [
+       "Atención al detalle"
+      ]
+     },
+     {
+      "type": "multiple_choice",
+      "prompt": "¿Qué número es igual a 48173?",
+      "options": [
+       "48713",
+       "48173",
+       "84173",
+       "48137"
+      ],
+      "correct_answer": "48173",
+      "tags": [
+       "Atención al detalle"
+      ]
+     },
+     {
+      "type": "multiple_choice",
+      "prompt": "¿Qué par es distinto?",
+      "options": [
+       "ttlk – ttlk",
+       "rmmn – rmmn",
+       "bnqd – bnpd",
+       "xoxo – xoxo"
+      ],
+      "correct_answer": "bnqd – bnpd",
+      "tags": [
+       "Atención al detalle"
+      ]
+     },
+     {
+      "type": "multiple_choice",
+      "prompt": "¿Cuántas veces hay un 7 en 7 17 71 27 70?",
+      "options": [
+       "5",
+       "4",
+       "6",
+       "3"
+      ],
+      "correct_answer": "5",
+      "tags": [
+       "Atención al detalle"
+      ]
+     }
+    ]
+   }
+  ]
+ }
+}

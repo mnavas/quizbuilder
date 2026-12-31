@@ -2,7 +2,7 @@
 
 How to write questions, put them in front of people, and see what they answered. The word "test" here also covers a trivia night, a survey or a practice bank.
 
-**In a hurry?** **Tests → Examples** opens a ready-made one: trivia night, exam practice, course feedback, safety induction, team survey, or "How well do you know…?". Change it as you like.
+**In a hurry?** **Tests → Examples** opens a ready-made one: trivia night, exam practice, course feedback, safety induction, team survey, observation form, skills practice, or "How well do you know…?". Change it as you like.
 
 | I want to… | Read |
 |---|---|
@@ -54,7 +54,7 @@ Write one accepted answer per line. Capitals, extra spaces and a final full stop
 For surveys, course feedback and questionnaires. Choose **Opinion or scale**:
 
 - Pick ready-made answers (agreement, how often, how well, yes / no) or write your own. Each answer has a **number**; people answering don't see it.
-- **＋ “I can't tell”** adds an answer without a number, for people who haven't seen it. It isn't counted in the average. Any answer whose number you erase works the same way.
+- **＋ “I can't tell”** adds an answer without a number, for people who haven't seen it. It isn't counted in the average. Any answer whose number you erase works the same way. A question with no numbers at all, like "Who are you to the child?", only shows how many chose each answer.
 - **Reverse the numbers** for a sentence that says the opposite of the others, like "I never get tired".
 - **Adds up to** is the area, for example *Teamwork* or *Anxiety*. Questions with the same word are added into one total per person. **Save & add another** keeps the answers and the area, so a long list goes fast.
 - For open comments use an **Essay** with **0 points**: nobody has to grade it, and all the comments appear together in Results.
@@ -63,6 +63,8 @@ These questions never count in a percentage. You can mix them with ordinary ones
 
 **A questionnaire in an interview or consultation.** Three ways, with the same questions: they fill it in on their phone; they fill in the paper sheet and you photograph it; or you open the link yourself, type their name or a code, and mark the answers as you talk. Then press **Next person on this device**: it clears the screen for the next one. QuizBuilder adds up the numbers you gave it. It doesn't interpret them or compare with a norm, and published questionnaires often need a licence: use the ones you have the right to use.
 
+**Use a code instead of the name.** When the answers are about someone's health, learning or behaviour, give each person a code, like *LT-07*, and keep the list of who is who somewhere else, on paper for example. People type the code where it asks for the name. If several people answer about the same child, add who is answering: *LT-07 mother*, *LT-07 tutor*. The **Observation form** example is written this way. QuizBuilder gives you the tools: what you ask, whose permission you need, who sees the answers and when you delete them is up to you.
+
 ### Corrected the key?
 
 Change the right answer or the points at any time: grades already given are corrected, and you're told how many.
@@ -70,6 +72,10 @@ Change the right answer or the points at any time: grades already given are corr
 ### Sections
 
 **＋ Add section** groups questions. A section can have a title and a shared reading text, audio or video shown above every question in it. Sections are also what **Give each person a random selection** picks from (Share → Question order).
+
+### A score for each skill
+
+Give the questions a **tag** with the skill, like *Vocabulary* or *Fractions*. In Results each person gets a score for each one, and you see the average of everybody. Two people with the same grade can need very different help. Without tags, the titles of the sections are used. A skill needs at least two questions, and a test can have from 2 to 12 skills. People taking the test don't see it. The **Skills practice** example shows how it looks.
 
 **Preview** shows the test as people will see it, with the right answers highlighted.
 
@@ -150,13 +156,16 @@ A test's **📊 Results** tab (the sidebar's **Results** lists every test with a
 - **People** — everyone's score or totals. Filter to **To grade**, click a person and give points to each open answer (pick 0, 1, 2, …), with an optional comment. **J / K** move to the next / previous person. When every answer is graded, the score and pass/fail are final. **Change points** overrides any automatic score.
 - **Opinions and scales** — the average of each area, for example 3.8 out of 5, how many chose each answer, and every comment. Each person counts by what they answered. When the questions of an area have different numbers (1 to 5 and yes / no), you see the total instead, from those who answered all of it.
 - **Questions** — how each question went. One that most people got wrong may be unclear.
-- **Download spreadsheet (.csv)** — one row per person, one column per question (comments included), and the total and the average of each area.
+- **Download spreadsheet (.csv)** — one row per person, one column per question (comments included), the total and the average of each area, and the percentage in each skill.
 
 The **⋮** next to a person:
 
 - **Continue on another device** — a link that opens their unfinished attempt, answers included, when a phone dies.
 - **Hand it in for them** — closes it with the answers saved so far.
 - **Set aside, so they can try again** — it stops counting. **Bring it back** undoes it.
+- **Delete for good** — erases the name, the answers and the photo of the sheet. It can't be undone. Backups you made before still have them, so delete those too if someone asks you to erase their data.
+
+**What a person can see afterwards.** With **Show correct answers** on, the page at the end shows their answers, and it opens again on that device without a password. For anything private leave it off: then that page doesn't receive the questions or the answers.
 
 Blank essays are scored 0 automatically, so they never wait for you.
 

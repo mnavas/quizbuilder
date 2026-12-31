@@ -1,0 +1,254 @@
+{
+ "quizbuilder_version": "1",
+ "test": {
+  "title": "Skills practice: words, numbers, order and care",
+  "description": "About 15 minutes, for ages 10 to 12. An exercise to talk about strengths, not a measure of intelligence. Use a code if you'd rather not write a name.",
+  "show_score": "never",
+  "blocks": [
+   {
+    "title": "Words",
+    "questions": [
+     {
+      "type": "multiple_choice",
+      "prompt": "Bird is to nest as bee is to…",
+      "options": [
+       "honey",
+       "flower",
+       "hive",
+       "wing"
+      ],
+      "correct_answer": "hive",
+      "tags": [
+       "Words"
+      ]
+     },
+     {
+      "type": "multiple_choice",
+      "prompt": "Which word doesn't belong: chair, table, lamp, apple?",
+      "options": [
+       "apple",
+       "chair",
+       "table",
+       "lamp"
+      ],
+      "correct_answer": "apple",
+      "tags": [
+       "Words"
+      ]
+     },
+     {
+      "type": "multiple_choice",
+      "prompt": "The opposite of “scarce” is…",
+      "options": [
+       "small",
+       "expensive",
+       "strange",
+       "plentiful"
+      ],
+      "correct_answer": "plentiful",
+      "tags": [
+       "Words"
+      ]
+     },
+     {
+      "type": "multiple_choice",
+      "prompt": "“He got cold feet” means he…",
+      "options": [
+       "was cold",
+       "was afraid to do it",
+       "ran fast",
+       "lost his shoes"
+      ],
+      "correct_answer": "was afraid to do it",
+      "tags": [
+       "Words"
+      ]
+     }
+    ]
+   },
+   {
+    "title": "Numbers",
+    "questions": [
+     {
+      "type": "multiple_choice",
+      "prompt": "What comes next? 2, 5, 8, 11, …",
+      "options": [
+       "12",
+       "14",
+       "13",
+       "15"
+      ],
+      "correct_answer": "14",
+      "tags": [
+       "Numbers"
+      ]
+     },
+     {
+      "type": "multiple_choice",
+      "prompt": "What comes next? 1, 2, 4, 8, …",
+      "options": [
+       "10",
+       "12",
+       "14",
+       "16"
+      ],
+      "correct_answer": "16",
+      "tags": [
+       "Numbers"
+      ]
+     },
+     {
+      "type": "multiple_choice",
+      "prompt": "Three pencils cost 60. What do five cost?",
+      "options": [
+       "100",
+       "90",
+       "80",
+       "120"
+      ],
+      "correct_answer": "100",
+      "tags": [
+       "Numbers"
+      ]
+     },
+     {
+      "type": "multiple_choice",
+      "prompt": "Half of a number is 9. What is the number?",
+      "options": [
+       "4.5",
+       "11",
+       "18",
+       "27"
+      ],
+      "correct_answer": "18",
+      "tags": [
+       "Numbers"
+      ]
+     }
+    ]
+   },
+   {
+    "title": "Order",
+    "questions": [
+     {
+      "type": "multiple_choice",
+      "prompt": "Ana is taller than Luis. Luis is taller than Eva. Who is shortest?",
+      "options": [
+       "Eva",
+       "Ana",
+       "Luis",
+       "You can't know"
+      ],
+      "correct_answer": "Eva",
+      "tags": [
+       "Order"
+      ]
+     },
+     {
+      "type": "multiple_choice",
+      "prompt": "If all lums are red and this is a lum, then this is…",
+      "options": [
+       "blue",
+       "not a lum",
+       "red",
+       "maybe red"
+      ],
+      "correct_answer": "red",
+      "tags": [
+       "Order"
+      ]
+     },
+     {
+      "type": "multiple_choice",
+      "prompt": "Today is Tuesday. What day is it in 10 days?",
+      "options": [
+       "Thursday",
+       "Friday",
+       "Saturday",
+       "Wednesday"
+      ],
+      "correct_answer": "Friday",
+      "tags": [
+       "Order"
+      ]
+     },
+     {
+      "type": "multiple_choice",
+      "prompt": "What do you do first to send a letter?",
+      "options": [
+       "post it",
+       "put on the stamp",
+       "close the envelope",
+       "write it"
+      ],
+      "correct_answer": "write it",
+      "tags": [
+       "Order"
+      ]
+     }
+    ]
+   },
+   {
+    "title": "Care with detail",
+    "questions": [
+     {
+      "type": "multiple_choice",
+      "prompt": "How many letters “a” are in “banana salad”?",
+      "options": [
+       "3",
+       "4",
+       "6",
+       "5"
+      ],
+      "correct_answer": "5",
+      "tags": [
+       "Care with detail"
+      ]
+     },
+     {
+      "type": "multiple_choice",
+      "prompt": "Which number is the same as 48173?",
+      "options": [
+       "48713",
+       "48173",
+       "84173",
+       "48137"
+      ],
+      "correct_answer": "48173",
+      "tags": [
+       "Care with detail"
+      ]
+     },
+     {
+      "type": "multiple_choice",
+      "prompt": "Which pair is different?",
+      "options": [
+       "ttlk – ttlk",
+       "rmmn – rmmn",
+       "bnqd – bnpd",
+       "xoxo – xoxo"
+      ],
+      "correct_answer": "bnqd – bnpd",
+      "tags": [
+       "Care with detail"
+      ]
+     },
+     {
+      "type": "multiple_choice",
+      "prompt": "How many times is there a 7 in 7 17 71 27 70?",
+      "options": [
+       "5",
+       "4",
+       "6",
+       "3"
+      ],
+      "correct_answer": "5",
+      "tags": [
+       "Care with detail"
+      ]
+     }
+    ]
+   }
+  ]
+ }
+}

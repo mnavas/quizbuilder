@@ -1,0 +1,409 @@
+{
+ "quizbuilder_version": "1",
+ "test": {
+  "title": "Ficha de observación: en casa y en clase",
+  "description": "Para quien conoce a la niña o el niño: familia, tutoría o psicología. Piensa en el último mes. Describe lo que ves; no es un diagnóstico. Usa el código, no el nombre.",
+  "show_score": "never",
+  "allow_multiple_attempts": true,
+  "blocks": [
+   {
+    "title": "Quién contesta",
+    "questions": [
+     {
+      "type": "scale",
+      "prompt": "¿Cuál es tu relación con la niña o el niño?",
+      "options": [
+       "Madre, padre o representante",
+       "Tutoría o instructor",
+       "Psicología o terapia"
+      ],
+      "correct_answer": {
+       "area": "",
+       "values": {}
+      }
+     }
+    ]
+   },
+   {
+    "title": null,
+    "questions": [
+     {
+      "type": "scale",
+      "prompt": "Pierde el hilo de las instrucciones con varios pasos.",
+      "options": [
+       "Nunca",
+       "A veces",
+       "Muchas veces",
+       "Casi siempre",
+       "No puedo opinar"
+      ],
+      "correct_answer": {
+       "area": "Atención",
+       "values": {
+        "a": 0,
+        "b": 1,
+        "c": 2,
+        "d": 3
+       }
+      }
+     },
+     {
+      "type": "scale",
+      "prompt": "Se levanta cuando los demás siguen sentados.",
+      "options": [
+       "Nunca",
+       "A veces",
+       "Muchas veces",
+       "Casi siempre",
+       "No puedo opinar"
+      ],
+      "correct_answer": {
+       "area": "Movimiento e impulso",
+       "values": {
+        "a": 0,
+        "b": 1,
+        "c": 2,
+        "d": 3
+       }
+      }
+     },
+     {
+      "type": "scale",
+      "prompt": "Le cuesta entrar en un juego que ya empezó.",
+      "options": [
+       "Nunca",
+       "A veces",
+       "Muchas veces",
+       "Casi siempre",
+       "No puedo opinar"
+      ],
+      "correct_answer": {
+       "area": "Relación con los demás",
+       "values": {
+        "a": 0,
+        "b": 1,
+        "c": 2,
+        "d": 3
+       }
+      }
+     },
+     {
+      "type": "scale",
+      "prompt": "Le molestan mucho los ruidos, las etiquetas o las texturas.",
+      "options": [
+       "Nunca",
+       "A veces",
+       "Muchas veces",
+       "Casi siempre",
+       "No puedo opinar"
+      ],
+      "correct_answer": {
+       "area": "Sentidos y rutinas",
+       "values": {
+        "a": 0,
+        "b": 1,
+        "c": 2,
+        "d": 3
+       }
+      }
+     },
+     {
+      "type": "scale",
+      "prompt": "Evita leer en voz alta.",
+      "options": [
+       "Nunca",
+       "A veces",
+       "Muchas veces",
+       "Casi siempre",
+       "No puedo opinar"
+      ],
+      "correct_answer": {
+       "area": "Lectura y escritura",
+       "values": {
+        "a": 0,
+        "b": 1,
+        "c": 2,
+        "d": 3
+       }
+      }
+     },
+     {
+      "type": "scale",
+      "prompt": "Tiene curiosidad y hace preguntas.",
+      "options": [
+       "Nunca",
+       "A veces",
+       "Muchas veces",
+       "Casi siempre",
+       "No puedo opinar"
+      ],
+      "correct_answer": {
+       "area": "Fortalezas",
+       "values": {
+        "a": 0,
+        "b": 1,
+        "c": 2,
+        "d": 3
+       }
+      }
+     },
+     {
+      "type": "scale",
+      "prompt": "Deja tareas a medias, incluso las que eligió.",
+      "options": [
+       "Nunca",
+       "A veces",
+       "Muchas veces",
+       "Casi siempre",
+       "No puedo opinar"
+      ],
+      "correct_answer": {
+       "area": "Atención",
+       "values": {
+        "a": 0,
+        "b": 1,
+        "c": 2,
+        "d": 3
+       }
+      }
+     },
+     {
+      "type": "scale",
+      "prompt": "Responde antes de que termine la pregunta.",
+      "options": [
+       "Nunca",
+       "A veces",
+       "Muchas veces",
+       "Casi siempre",
+       "No puedo opinar"
+      ],
+      "correct_answer": {
+       "area": "Movimiento e impulso",
+       "values": {
+        "a": 0,
+        "b": 1,
+        "c": 2,
+        "d": 3
+       }
+      }
+     },
+     {
+      "type": "scale",
+      "prompt": "No entiende las bromas o las toma al pie de la letra.",
+      "options": [
+       "Nunca",
+       "A veces",
+       "Muchas veces",
+       "Casi siempre",
+       "No puedo opinar"
+      ],
+      "correct_answer": {
+       "area": "Relación con los demás",
+       "values": {
+        "a": 0,
+        "b": 1,
+        "c": 2,
+        "d": 3
+       }
+      }
+     },
+     {
+      "type": "scale",
+      "prompt": "Se altera cuando un plan cambia sin aviso.",
+      "options": [
+       "Nunca",
+       "A veces",
+       "Muchas veces",
+       "Casi siempre",
+       "No puedo opinar"
+      ],
+      "correct_answer": {
+       "area": "Sentidos y rutinas",
+       "values": {
+        "a": 0,
+        "b": 1,
+        "c": 2,
+        "d": 3
+       }
+      }
+     },
+     {
+      "type": "scale",
+      "prompt": "Cambia u omite letras más que otros de su edad.",
+      "options": [
+       "Nunca",
+       "A veces",
+       "Muchas veces",
+       "Casi siempre",
+       "No puedo opinar"
+      ],
+      "correct_answer": {
+       "area": "Lectura y escritura",
+       "values": {
+        "a": 0,
+        "b": 1,
+        "c": 2,
+        "d": 3
+       }
+      }
+     },
+     {
+      "type": "scale",
+      "prompt": "Es amable cuando alguien se siente mal.",
+      "options": [
+       "Nunca",
+       "A veces",
+       "Muchas veces",
+       "Casi siempre",
+       "No puedo opinar"
+      ],
+      "correct_answer": {
+       "area": "Fortalezas",
+       "values": {
+        "a": 0,
+        "b": 1,
+        "c": 2,
+        "d": 3
+       }
+      }
+     },
+     {
+      "type": "scale",
+      "prompt": "Sigue en una actividad tranquila hasta terminarla.",
+      "options": [
+       "Nunca",
+       "A veces",
+       "Muchas veces",
+       "Casi siempre",
+       "No puedo opinar"
+      ],
+      "correct_answer": {
+       "area": "Atención",
+       "values": {
+        "a": 3,
+        "b": 2,
+        "c": 1,
+        "d": 0
+       }
+      }
+     },
+     {
+      "type": "scale",
+      "prompt": "Espera su turno.",
+      "options": [
+       "Nunca",
+       "A veces",
+       "Muchas veces",
+       "Casi siempre",
+       "No puedo opinar"
+      ],
+      "correct_answer": {
+       "area": "Movimiento e impulso",
+       "values": {
+        "a": 3,
+        "b": 2,
+        "c": 1,
+        "d": 0
+       }
+      }
+     },
+     {
+      "type": "scale",
+      "prompt": "Comparte lo que le interesa y pregunta por los demás.",
+      "options": [
+       "Nunca",
+       "A veces",
+       "Muchas veces",
+       "Casi siempre",
+       "No puedo opinar"
+      ],
+      "correct_answer": {
+       "area": "Relación con los demás",
+       "values": {
+        "a": 3,
+        "b": 2,
+        "c": 1,
+        "d": 0
+       }
+      }
+     },
+     {
+      "type": "scale",
+      "prompt": "Repite el mismo movimiento o tema por mucho tiempo.",
+      "options": [
+       "Nunca",
+       "A veces",
+       "Muchas veces",
+       "Casi siempre",
+       "No puedo opinar"
+      ],
+      "correct_answer": {
+       "area": "Sentidos y rutinas",
+       "values": {
+        "a": 0,
+        "b": 1,
+        "c": 2,
+        "d": 3
+       }
+      }
+     },
+     {
+      "type": "scale",
+      "prompt": "Escribe lo que puede explicar hablando.",
+      "options": [
+       "Nunca",
+       "A veces",
+       "Muchas veces",
+       "Casi siempre",
+       "No puedo opinar"
+      ],
+      "correct_answer": {
+       "area": "Lectura y escritura",
+       "values": {
+        "a": 3,
+        "b": 2,
+        "c": 1,
+        "d": 0
+       }
+      }
+     },
+     {
+      "type": "scale",
+      "prompt": "Sigue intentando cuando algo es difícil.",
+      "options": [
+       "Nunca",
+       "A veces",
+       "Muchas veces",
+       "Casi siempre",
+       "No puedo opinar"
+      ],
+      "correct_answer": {
+       "area": "Fortalezas",
+       "values": {
+        "a": 0,
+        "b": 1,
+        "c": 2,
+        "d": 3
+       }
+      }
+     }
+    ]
+   },
+   {
+    "title": "Con tus palabras",
+    "questions": [
+     {
+      "type": "long_text",
+      "prompt": "¿En qué destaca especialmente?",
+      "points": 0
+     },
+     {
+      "type": "long_text",
+      "prompt": "¿Cuándo ves más dificultad y qué ayuda?",
+      "points": 0
+     }
+    ]
+   }
+  ]
+ }
+}

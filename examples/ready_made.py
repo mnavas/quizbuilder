@@ -174,6 +174,68 @@ T["admission-practice"] = {"en": dict(title="Admission practice: numbers", descr
     "El promedio de cuatro números es 16. Tres de ellos son 12, 15 y 19. ¿Cuál es el cuarto?",
     "Con un descuento del 25%, una camisa cuesta 60. ¿Cuánto costaba antes?", "¿Cuánto es (x + 3)(x − 3)?"]))])}
 
+# ── Observation form and skills practice ─────────────────────────────────────
+# Every sentence is our own: nothing comes from a published test. No norms, no diagnosis.
+# In the observation form a (sentence, 1) counts the other way round.
+OBSERVE = {"en":("Observation form: at home and at school","For whoever knows the child: family, tutor or psychologist. Think of the last month. It describes what you see; it isn't a diagnosis. Use the child's code, not their name.",
+ ["Never","Sometimes","Often","Almost always"],"I can't tell","Who is answering","Who are you to the child?",["Mother, father or guardian","Tutor or instructor","Psychologist or therapist"],
+ {"Attention":["Loses track of instructions with several steps.","Leaves tasks half done, even ones they chose.",("Stays with a quiet activity until it's finished.",1)],
+  "Movement and impulse":["Gets up when others stay seated.","Answers before the question is over.",("Waits for their turn.",1)],
+  "Being with others":["Finds it hard to join a game already under way.","Misses jokes or takes them literally.",("Shares what interests them and asks about others.",1)],
+  "Senses and routines":["Is very bothered by noises, labels or textures.","Gets upset when a plan changes without warning.","Repeats the same movement or topic for a long time."],
+  "Reading and writing":["Avoids reading aloud.","Swaps or skips letters more than others their age.",("Writes down what they can explain out loud.",1)],
+  "Strengths":["Is curious and asks questions.","Is kind when somebody feels bad.","Keeps trying when something is hard."]},
+ "In your own words",["What is this child especially good at?","When do you see the most difficulty, and what helps?"]),
+"es":("Ficha de observación: en casa y en clase","Para quien conoce a la niña o el niño: familia, tutoría o psicología. Piensa en el último mes. Describe lo que ves; no es un diagnóstico. Usa el código, no el nombre.",
+ ["Nunca","A veces","Muchas veces","Casi siempre"],"No puedo opinar","Quién contesta","¿Cuál es tu relación con la niña o el niño?",["Madre, padre o representante","Tutoría o instructor","Psicología o terapia"],
+ {"Atención":["Pierde el hilo de las instrucciones con varios pasos.","Deja tareas a medias, incluso las que eligió.",("Sigue en una actividad tranquila hasta terminarla.",1)],
+  "Movimiento e impulso":["Se levanta cuando los demás siguen sentados.","Responde antes de que termine la pregunta.",("Espera su turno.",1)],
+  "Relación con los demás":["Le cuesta entrar en un juego que ya empezó.","No entiende las bromas o las toma al pie de la letra.",("Comparte lo que le interesa y pregunta por los demás.",1)],
+  "Sentidos y rutinas":["Le molestan mucho los ruidos, las etiquetas o las texturas.","Se altera cuando un plan cambia sin aviso.","Repite el mismo movimiento o tema por mucho tiempo."],
+  "Lectura y escritura":["Evita leer en voz alta.","Cambia u omite letras más que otros de su edad.",("Escribe lo que puede explicar hablando.",1)],
+  "Fortalezas":["Tiene curiosidad y hace preguntas.","Es amable cuando alguien se siente mal.","Sigue intentando cuando algo es difícil."]},
+ "Con tus palabras",["¿En qué destaca especialmente?","¿Cuándo ves más dificultad y qué ayuda?"])}
+
+
+def observation(title, about, words, cant, who_title, who, whos, areas, end_title, ends):
+    """The areas are mixed, one sentence of each at a time. "Who are you?" has no numbers, so it isn't added up."""
+    def q(p, area):
+        p, turned = p if isinstance(p, tuple) else (p, 0)
+        x = scale(words, area, p, lowest=0, reverse=bool(turned))[0]
+        return {**x, "options": [*words, cant]}
+    return dict(title=title, description=about, show_score="never", allow_multiple_attempts=True, blocks=[
+        block(who_title, [{"type": "scale", "prompt": who, "options": whos, "correct_answer": {"area": "", "values": {}}}]),
+        block(None, [q(sentences[i], area) for i in range(3) for area, sentences in areas.items()]),
+        block(end_title, [open_q(p) for p in ends])])
+
+
+T["observation-form"] = {lang: observation(*x) for lang, x in OBSERVE.items()}
+
+SKILLS = {"en":("Skills practice: words, numbers, order and care","About 15 minutes, for ages 10 to 12. An exercise to talk about strengths, not a measure of intelligence. Use a code if you'd rather not write a name.",[
+ ("Words",[("Bird is to nest as bee is to…","hive",["honey","flower","wing"]),("Which word doesn't belong: chair, table, lamp, apple?","apple",["chair","table","lamp"]),("The opposite of “scarce” is…","plentiful",["small","expensive","strange"]),("“He got cold feet” means he…","was afraid to do it",["was cold","ran fast","lost his shoes"])]),
+ ("Numbers",[("What comes next? 2, 5, 8, 11, …","14",["12","13","15"]),("What comes next? 1, 2, 4, 8, …","16",["10","12","14"]),("Three pencils cost 60. What do five cost?","100",["90","80","120"]),("Half of a number is 9. What is the number?","18",["4.5","11","27"])]),
+ ("Order",[("Ana is taller than Luis. Luis is taller than Eva. Who is shortest?","Eva",["Ana","Luis","You can't know"]),("If all lums are red and this is a lum, then this is…","red",["blue","not a lum","maybe red"]),("Today is Tuesday. What day is it in 10 days?","Friday",["Thursday","Saturday","Wednesday"]),("What do you do first to send a letter?","write it",["post it","put on the stamp","close the envelope"])]),
+ ("Care with detail",[("How many letters “a” are in “banana salad”?","5",["3","4","6"]),("Which number is the same as 48173?","48173",["48713","84173","48137"]),("Which pair is different?","bnqd – bnpd",["ttlk – ttlk","rmmn – rmmn","xoxo – xoxo"]),("How many times is there a 7 in 7 17 71 27 70?","5",["4","6","3"])])]),
+"es":("Práctica de habilidades: palabras, números, orden y detalle","Unos 15 minutos, de 10 a 12 años. Un ejercicio para conversar sobre fortalezas; no mide la inteligencia. Usa un código si prefieres no poner el nombre.",[
+ ("Palabras",[("Pájaro es a nido como abeja es a…","colmena",["miel","flor","ala"]),("¿Cuál no pertenece: silla, mesa, lámpara, manzana?","manzana",["silla","mesa","lámpara"]),("Lo contrario de «escaso» es…","abundante",["pequeño","caro","raro"]),("«Se le hizo agua la boca» significa que…","se le antojó",["tenía sed","se mojó","le dolía"])]),
+ ("Números",[("¿Qué sigue? 2, 5, 8, 11, …","14",["12","13","15"]),("¿Qué sigue? 1, 2, 4, 8, …","16",["10","12","14"]),("Tres lápices cuestan 60. ¿Cuánto cuestan cinco?","100",["90","80","120"]),("La mitad de un número es 9. ¿Cuál es el número?","18",["4,5","11","27"])]),
+ ("Orden",[("Ana es más alta que Luis. Luis es más alto que Eva. ¿Quién es la persona más baja?","Eva",["Ana","Luis","No se puede saber"]),("Si todos los lumos son rojos y esto es un lumo, entonces esto es…","rojo",["azul","no es un lumo","quizás rojo"]),("Hoy es martes. ¿Qué día será en 10 días?","viernes",["jueves","sábado","miércoles"]),("¿Qué haces primero para enviar una carta?","escribirla",["enviarla","pegar la estampilla","cerrar el sobre"])]),
+ ("Atención al detalle",[("¿Cuántas letras «a» hay en «banana salada»?","6",["4","5","7"]),("¿Qué número es igual a 48173?","48173",["48713","84173","48137"]),("¿Qué par es distinto?","bnqd – bnpd",["ttlk – ttlk","rmmn – rmmn","xoxo – xoxo"]),("¿Cuántas veces hay un 7 en 7 17 71 27 70?","5",["4","6","3"])])])}
+
+
+def skills(title, about, sections):
+    """The tag of each question is its skill: that's what gives a score by skill."""
+    n, blocks = 0, []
+    for name, questions in sections:
+        blocks.append(block(name, []))
+        for prompt, right, wrong in questions:
+            blocks[-1]["questions"].append({**mc(prompt, right, *wrong, at=int("2031130202133120"[n])), "tags": [name]})
+            n += 1
+    return dict(title=title, description=about, show_score="never", blocks=blocks)
+
+
+T["skills-practice"] = {lang: skills(*x) for lang, x in SKILLS.items()}
+
 for name, langs in T.items():
     for lang, test in langs.items():
         (OUT / f"{name}-{lang}.json").write_text(json.dumps({"quizbuilder_version": "1", "test": test}, ensure_ascii=False, indent=1) + "\n")

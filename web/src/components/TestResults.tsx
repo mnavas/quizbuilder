@@ -26,8 +26,11 @@ type AnswerDetail = {
   value: any; auto_score: number | null; manual_score: number | null; needs_review: boolean;
   points: number; reviewer_comment: string | null; reviewed_at: string | null;
 };
-type Area = { area: string; total: number; min: number; max: number; answered: number; questions: number };
-type Detail = Attempt & { test_title: string; answers: AnswerDetail[]; areas: Area[] };
+type Area = { area: string; total: number; min: number; max: number; answered: number; questions: number; average: number | null };
+type Detail = Attempt & { test_title: string; answers: AnswerDetail[]; areas: Area[]; skills: Skill[] };
+/** One skill of a test with right answers: its tag or its section. */
+type Skill = { skill: string; earned: number; points: number; pct: number | null };
+type SkillMean = { skill: string; pct: number; people: number; questions: number };
 type Scales = {
   people: number;
   areas: { area: string; mean: number; min: number; max: number; people: number; by_question: boolean }[];
@@ -95,6 +98,18 @@ function AreaBar({ name, value, min, max, note, outOf }: { name: string; value: 
       </div>
       <div className="h-2 rounded-full bg-gray-100 overflow-hidden mt-1"><span className="block h-full rounded-full bg-amber-500" style={{ width: `${value === null ? 0 : along(value, min, max)}%` }} /></div>
       {note && <p className="text-[11px] text-gray-500 mt-1">{note}</p>}
+    </div>
+  );
+}
+
+function SkillBar({ name, pct, detail }: { name: string; pct: number | null; detail: string }) {
+  return (
+    <div>
+      <div className="flex items-baseline justify-between gap-3 text-sm">
+        <span className="font-semibold text-gray-900 min-w-0 break-words">{name}</span>
+        <span className="text-gray-500 text-xs shrink-0"><strong className="text-base text-gray-900 tabular-nums">{pct === null ? "—" : `${pct}%`}</strong>{" "}{detail}</span>
+      </div>
+      <div className="h-2 rounded-full bg-gray-100 overflow-hidden mt-1"><span className="block h-full rounded-full bg-amber-500" style={{ width: `${pct ?? 0}%` }} /></div>
     </div>
   );
 }
@@ -266,7 +281,13 @@ function AttemptDrawer({ id, onClose, onChanged, onStep, position }: {
           {d && d.areas.length > 0 && (
             <div className="rounded-xl border border-gray-200 bg-white p-4 space-y-4">
               {d.areas.map((a) => <AreaBar key={a.area} name={areaName(a.area)} value={a.answered ? a.total : null} min={a.min} max={a.max}
-                note={a.answered < a.questions ? tr("Unfinished: {0} of {1} answered", a.answered, a.questions) : undefined} />)}
+                note={a.answered < a.questions ? `${tr("Unfinished: {0} of {1} answered", a.answered, a.questions)}${a.average !== null ? ` · ${tr("average {0}", num(a.average))}` : ""}` : undefined} />)}
+            </div>
+          )}
+          {d && d.skills.length > 0 && (
+            <div className="rounded-xl border border-gray-200 bg-white p-4 space-y-4">
+              <h3 className="text-sm font-bold text-gray-900">{tr("By skill")}</h3>
+              {d.skills.map((k) => <SkillBar key={k.skill} name={k.skill} pct={k.pct} detail={k.pct === null ? tr("Waiting to be graded") : tr("{0} of {1} points", k.earned, k.points)} />)}
             </div>
           )}
           {d?.answers.filter((a) => typeInfo(a.question_type).answerable).map((a, i) => (
@@ -290,6 +311,7 @@ export default function TestResults({ testId, title, token, gradeFirst = false, 
   const [attempts, setAttempts] = useState<Attempt[] | null>(null);
   const [stats, setStats] = useState<QStat[] | null>(null);
   const [scales, setScales] = useState<Scales | null>(null);
+  const [skills, setSkills] = useState<SkillMean[]>([]);
   const [tab, setTab] = useState<"students" | "questions" | "opinions">("students");
   const [filter, setFilter] = useState<"all" | "grade" | "active">(gradeFirst ? "grade" : "all");
   const [search, setSearch] = useState("");
@@ -311,8 +333,8 @@ export default function TestResults({ testId, title, token, gradeFirst = false, 
 
   const load = useCallback(async () => {
     try {
-      const [a, s, o] = await Promise.all([api.get(`/results?test_id=${testId}`), api.get(`/results/questions?test_id=${testId}`), api.get(`/results/scales?test_id=${testId}`)]);
-      setAttempts(a.data); setStats(s.data); setScales(o.data.questions.length || o.data.comments.length ? o.data : null); setErr("");
+      const [a, s, o, k] = await Promise.all([api.get(`/results?test_id=${testId}`), api.get(`/results/questions?test_id=${testId}`), api.get(`/results/scales?test_id=${testId}`), api.get(`/results/skills?test_id=${testId}`)]);
+      setAttempts(a.data); setStats(s.data); setSkills(k.data); setScales(o.data.questions.length || o.data.comments.length ? o.data : null); setErr("");
     } catch { setErr(tr("Could not load the results. Check your connection and try again.")); }
   }, [testId]);
   useEffect(() => { setAttempts(null); setStats(null); setScales(null); load(); }, [load]);
@@ -323,6 +345,12 @@ export default function TestResults({ testId, title, token, gradeFirst = false, 
       if (first) setOpen(first.id);
     }
   }, [gradeFirst, attempts]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  async function erase(a: Attempt) {
+    if (!window.confirm(tr("Delete the answers of {0} for good? This can't be undone. Backups you already made still have them.", who(a)))) return;
+    try { await api.delete(`/results/${a.id}`); setOpen(null); toast(tr("Deleted for good")); await load(); }
+    catch (e: any) { const d = e?.response?.data?.detail; toast(typeof d === "string" ? d : tr("Could not delete it"), "error"); }
+  }
 
   async function exportCsv() {
     try {
@@ -426,6 +454,7 @@ export default function TestResults({ testId, title, token, gradeFirst = false, 
                         {a.status === "active" && <MenuItem onClick={() => act(a, "hand-in", tr("Handed in with the answers saved so far"))} label={tr(tr("Hand it in for them"))} />}
                         {a.status !== "void" ? <MenuItem onClick={() => act(a, "set-aside", tr("Set aside: it doesn't count, and they can start again"))} label={tr(tr("Set aside, so they can try again"))} />
                           : <MenuItem onClick={() => act(a, "bring-back", tr("Back in the results"))} label={tr(tr("Bring it back"))} />}
+                        <MenuItem danger onClick={() => erase(a)} label={tr("Delete for good…")} />
                       </Menu>
                     </td>
                   </tr>
@@ -442,6 +471,12 @@ export default function TestResults({ testId, title, token, gradeFirst = false, 
       {tab === "questions" && (
         stats.length === 0 ? <p className="text-sm text-gray-500 py-8 text-center">{tr("Question statistics appear once someone hands in.")}</p> : (
           <div className="space-y-2">
+            {skills.length > 0 && (
+              <div className="card space-y-4 !mb-5">
+                <h3 className="text-sm font-bold text-gray-900">{tr("Average by skill")}</h3>
+                {skills.map((k) => <SkillBar key={k.skill} name={k.skill} pct={k.pct} detail={plural(k.questions, "question")} />)}
+              </div>
+            )}
             <p className="text-xs text-gray-500">{tr("How each question went. The ones most people got wrong are worth a second look — the question may be unclear.")}</p>
             {stats.map((s, i) => {
               const pct = s.correct_pct;

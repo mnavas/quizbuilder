@@ -169,7 +169,7 @@ async def _load_session(session_id: str, db: AsyncSession, lock: bool = False) -
         .options(selectinload(Session.session_questions), selectinload(Session.answers))
     )
     s = result.scalar_one_or_none()
-    if not s:
+    if not s or (await db.execute(select(Test.deleted_at).where(Test.id == s.test_id))).scalar_one_or_none():
         raise HTTPException(status_code=404, detail="Session not found")
     return s
 
@@ -570,6 +570,8 @@ async def get_result(
         session = await _load_session(session_id, db)
     if session.status in ("active", "expired"):
         raise HTTPException(status_code=400, detail="Session not yet submitted")
+    if session.status == "void":
+        raise HTTPException(status_code=404, detail="This attempt was set aside")
 
     test_result = await db.execute(select(Test).where(Test.id == session.test_id))
     test = test_result.scalar_one()
@@ -607,10 +609,11 @@ async def _build_result(session: Session, test: Test, db: AsyncSession | None = 
         answers_out.append(AnswerOut(
             question_id=answer.question_id,
             type=q.type if q else "unknown",
-            prompt_json=q.prompt_json if q else None,
+            # What the screen doesn't show isn't sent: this page needs no password
+            prompt_json=q.prompt_json if (q and show_correct) else None,
             options_json=q.options_json if (q and show_correct) else None,
             correct_answer=q.correct_answer if (q and show_correct and not scale) else None,
-            value=answer.value_json,
+            value=answer.value_json if show_correct else None,
             auto_score=answer.auto_score if show_score and not scale else None,
             needs_review=answer.needs_review,
             is_correct=is_correct,

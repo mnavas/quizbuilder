@@ -186,7 +186,7 @@ function answerSummary(q: QuestionData): string {
   if (q.type === "long_text") return q.points ? tr("Graded by you") : tr("Comment");
   if (q.type === "scale") {
     const v = Object.values(q.correct_answer?.values ?? {}).map(Number);
-    return !v.length ? tr("No numbers set") : q.correct_answer.area || `${Math.min(...v)}–${Math.max(...v)}`;
+    return !v.length ? tr("Doesn't count") : q.correct_answer.area || `${Math.min(...v)}–${Math.max(...v)}`;
   }
   if (!typeInfo(q.type).answerable || !Array.isArray(q.options_json)) return "";
   const ids: string[] = q.type === "multiple_select"
@@ -478,7 +478,7 @@ function QuestionEditor({ form, setForm, saving, error, onCancel, onSave, editor
           {isScale && form.options.every((o) => o.value != null) && <button type="button" className="mt-2 ml-4 text-xs font-semibold text-gray-500 hover:text-amber-700"
             title={tr("For people who haven't seen it. It isn't counted in the average.")}
             onClick={() => set("options", [...form.options.filter((o) => o.text.trim()), { id: nextOptionId(form.options), text: tr("I can't tell"), value: null }])}>{"＋ "}{tr("“I can't tell”")}</button>}
-          {isScale && form.options.some((o) => o.value == null) && <p className="text-xs text-gray-500 mt-2">{tr("An answer without a number isn't counted in the average.")}</p>}
+          {isScale && form.options.some((o) => o.value == null) && <p className="text-xs text-gray-500 mt-2">{form.options.every((o) => o.value == null) ? tr("No numbers: it only shows how many chose each answer, like “How old are you?”.") : tr("An answer without a number isn't counted in the average.")}</p>}
           {isScale && form.options.length > 5 && <p className="text-xs text-gray-500 mt-2">{tr("On paper, answer sheets read up to 5 answers.")}</p>}
         </div>
       )}
@@ -531,6 +531,7 @@ function QuestionEditor({ form, setForm, saving, error, onCancel, onSave, editor
           <div className="flex-1 min-w-[12rem]">
             <label className="label">{tr("Tags")}{" "}<span className="font-normal text-gray-400">{tr("optional")}</span></label>
             <input value={form.tags} onChange={(e) => set("tags", e.target.value)} className="input w-full" placeholder={tr("grammar, chapter 3")} />
+            {isGraded(form.type, form.points) && <p className="text-xs text-gray-400 mt-1">{tr("Questions with the same tag get a score of their own in Results.")}</p>}
           </div>
         </div>
       )}
@@ -570,7 +571,6 @@ function validate(form: QForm): string {
     if (!right.length) return form.type === "multiple_select" ? tr("Tick at least one right answer.") : tr("Mark the right answer — click its circle.");
   }
   if (form.type === "scale" && form.options.filter((o) => o.text.trim()).length < 2) return tr("Give at least two answers to choose from.");
-  if (form.type === "scale" && !form.options.some((o) => o.text.trim() && o.value != null)) return tr("Give a number to at least one answer.");
   if (form.type === "true_false" && !form.correct.length) return tr("Choose whether the answer is True or False.");
   return "";
 }

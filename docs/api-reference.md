@@ -279,7 +279,7 @@ Get immediate feedback for one answer. Only available when `show_correct_answers
 Submit the session. Runs scoring. Returns the full result.
 
 ### `GET /sessions/{id}/result`
-Re-fetch the result of a submitted session.
+Re-fetch the result of a submitted session. No sign-in: whoever has the session id can read it, so `prompt_json`, `value` and the right answers are only sent when the test shows them (`show_correct_answers`). `404` for an attempt that was set aside or deleted, or whose test was deleted.
 
 ---
 
@@ -301,11 +301,17 @@ Per-question statistics over submitted attempts. Query param: `test_id`. Each ro
 ### `GET /results/scales`
 Questions without a right answer. Query param: `test_id`. `people`; `areas` (`mean`, `min`, `max`, and `people` who answered all of that area: unfinished ones are left out); `questions` (how many chose each option, and the average); `comments` (texts of `long_text` questions worth 0 points).
 
+### `GET /results/skills`
+For tests with right answers. Query param: `test_id`. One row per skill: `skill`, `pct` (average of the people), `people`, `questions`. The skills are the questions' `tags` when they make 2 to 12 groups of at least two graded questions, otherwise the section titles under the same rule; if neither does, the list is empty.
+
 ### `GET /results/export/csv`
-Download submitted attempts for one test as CSV. Query param: `test_id` (required). Columns: `taker, score_pct, passed, review_status, started_at, submitted_at, Q1…Qn, session_id` — each `Q` column holds the points earned, or `to grade`; for `scale`, the number of the chosen option. One more column per area, empty when that person left part of it unanswered.
+Download submitted attempts for one test as CSV. Query param: `test_id` (required). Columns: `taker, score_pct, passed, review_status, started_at, submitted_at, Q1…Qn, session_id` — each `Q` column holds the points earned, or `to grade`; for `scale`, the number of the chosen option. One more column per area, empty when that person left part of it unanswered, and one per skill (`Words (%)`). A `scale` whose options have no numbers gives the text of the chosen one.
 
 ### `GET /results/{session_id}`
-One attempt with every answer in the order the taker saw them, including `points`, `manual_score`, `reviewer_comment` and `reviewed_at`.
+One attempt with every answer in the order the taker saw them, including `points`, `manual_score`, `reviewer_comment` and `reviewed_at`. `skills` has `earned`, `points` and `pct` for each skill (`pct` is null while something waits to be graded).
+
+### `DELETE /results/{session_id}`
+Erase an attempt for good: answers, name and the photo of a paper sheet. `admin` or `manager`. A printed sheet can be scanned again, and an access code gets its use back. `204`.
 
 ### `PUT /results/{session_id}/answers/{question_id}/grade`
 Award points to one answer: `{"score": 2, "comment": "optional"}` (0 … the question's points). Works for open answers and to override an automatic score. When no answer is left to grade, the attempt gets its final `score_pct` and `passed`, and `review_status` becomes `reviewed`. Returns the updated attempt.

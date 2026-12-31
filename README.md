@@ -15,7 +15,7 @@
 | [**Instructors**](https://mnavas.github.io/quizbuilder-page/for/teachers.html) | Games, spelling bees with sound, random questions each time, practice at home. And paper tests graded with your phone. |
 | [**Clubs, churches, libraries, NGOs, researchers**](https://mnavas.github.io/quizbuilder-page/for/surveys-and-field-work.html) | Olympiads, youth groups, field questionnaires where there is no signal. |
 
-**Start from an example:** trivia night, exam practice, course feedback, safety induction, team survey and a party game are inside, under **Tests → Examples**.
+**Start from an example:** trivia night, exam practice, course feedback, safety induction, team survey, observation form, skills practice and a party game are inside, under **Tests → Examples**.
 
 It runs on your own computer, for as many people and tests as you like, and works without internet on your own Wi-Fi. Names and answers never leave it.
 

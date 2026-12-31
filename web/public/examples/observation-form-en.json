@@ -1,0 +1,409 @@
+{
+ "quizbuilder_version": "1",
+ "test": {
+  "title": "Observation form: at home and at school",
+  "description": "For whoever knows the child: family, tutor or psychologist. Think of the last month. It describes what you see; it isn't a diagnosis. Use the child's code, not their name.",
+  "show_score": "never",
+  "allow_multiple_attempts": true,
+  "blocks": [
+   {
+    "title": "Who is answering",
+    "questions": [
+     {
+      "type": "scale",
+      "prompt": "Who are you to the child?",
+      "options": [
+       "Mother, father or guardian",
+       "Tutor or instructor",
+       "Psychologist or therapist"
+      ],
+      "correct_answer": {
+       "area": "",
+       "values": {}
+      }
+     }
+    ]
+   },
+   {
+    "title": null,
+    "questions": [
+     {
+      "type": "scale",
+      "prompt": "Loses track of instructions with several steps.",
+      "options": [
+       "Never",
+       "Sometimes",
+       "Often",
+       "Almost always",
+       "I can't tell"
+      ],
+      "correct_answer": {
+       "area": "Attention",
+       "values": {
+        "a": 0,
+        "b": 1,
+        "c": 2,
+        "d": 3
+       }
+      }
+     },
+     {
+      "type": "scale",
+      "prompt": "Gets up when others stay seated.",
+      "options": [
+       "Never",
+       "Sometimes",
+       "Often",
+       "Almost always",
+       "I can't tell"
+      ],
+      "correct_answer": {
+       "area": "Movement and impulse",
+       "values": {
+        "a": 0,
+        "b": 1,
+        "c": 2,
+        "d": 3
+       }
+      }
+     },
+     {
+      "type": "scale",
+      "prompt": "Finds it hard to join a game already under way.",
+      "options": [
+       "Never",
+       "Sometimes",
+       "Often",
+       "Almost always",
+       "I can't tell"
+      ],
+      "correct_answer": {
+       "area": "Being with others",
+       "values": {
+        "a": 0,
+        "b": 1,
+        "c": 2,
+        "d": 3
+       }
+      }
+     },
+     {
+      "type": "scale",
+      "prompt": "Is very bothered by noises, labels or textures.",
+      "options": [
+       "Never",
+       "Sometimes",
+       "Often",
+       "Almost always",
+       "I can't tell"
+      ],
+      "correct_answer": {
+       "area": "Senses and routines",
+       "values": {
+        "a": 0,
+        "b": 1,
+        "c": 2,
+        "d": 3
+       }
+      }
+     },
+     {
+      "type": "scale",
+      "prompt": "Avoids reading aloud.",
+      "options": [
+       "Never",
+       "Sometimes",
+       "Often",
+       "Almost always",
+       "I can't tell"
+      ],
+      "correct_answer": {
+       "area": "Reading and writing",
+       "values": {
+        "a": 0,
+        "b": 1,
+        "c": 2,
+        "d": 3
+       }
+      }
+     },
+     {
+      "type": "scale",
+      "prompt": "Is curious and asks questions.",
+      "options": [
+       "Never",
+       "Sometimes",
+       "Often",
+       "Almost always",
+       "I can't tell"
+      ],
+      "correct_answer": {
+       "area": "Strengths",
+       "values": {
+        "a": 0,
+        "b": 1,
+        "c": 2,
+        "d": 3
+       }
+      }
+     },
+     {
+      "type": "scale",
+      "prompt": "Leaves tasks half done, even ones they chose.",
+      "options": [
+       "Never",
+       "Sometimes",
+       "Often",
+       "Almost always",
+       "I can't tell"
+      ],
+      "correct_answer": {
+       "area": "Attention",
+       "values": {
+        "a": 0,
+        "b": 1,
+        "c": 2,
+        "d": 3
+       }
+      }
+     },
+     {
+      "type": "scale",
+      "prompt": "Answers before the question is over.",
+      "options": [
+       "Never",
+       "Sometimes",
+       "Often",
+       "Almost always",
+       "I can't tell"
+      ],
+      "correct_answer": {
+       "area": "Movement and impulse",
+       "values": {
+        "a": 0,
+        "b": 1,
+        "c": 2,
+        "d": 3
+       }
+      }
+     },
+     {
+      "type": "scale",
+      "prompt": "Misses jokes or takes them literally.",
+      "options": [
+       "Never",
+       "Sometimes",
+       "Often",
+       "Almost always",
+       "I can't tell"
+      ],
+      "correct_answer": {
+       "area": "Being with others",
+       "values": {
+        "a": 0,
+        "b": 1,
+        "c": 2,
+        "d": 3
+       }
+      }
+     },
+     {
+      "type": "scale",
+      "prompt": "Gets upset when a plan changes without warning.",
+      "options": [
+       "Never",
+       "Sometimes",
+       "Often",
+       "Almost always",
+       "I can't tell"
+      ],
+      "correct_answer": {
+       "area": "Senses and routines",
+       "values": {
+        "a": 0,
+        "b": 1,
+        "c": 2,
+        "d": 3
+       }
+      }
+     },
+     {
+      "type": "scale",
+      "prompt": "Swaps or skips letters more than others their age.",
+      "options": [
+       "Never",
+       "Sometimes",
+       "Often",
+       "Almost always",
+       "I can't tell"
+      ],
+      "correct_answer": {
+       "area": "Reading and writing",
+       "values": {
+        "a": 0,
+        "b": 1,
+        "c": 2,
+        "d": 3
+       }
+      }
+     },
+     {
+      "type": "scale",
+      "prompt": "Is kind when somebody feels bad.",
+      "options": [
+       "Never",
+       "Sometimes",
+       "Often",
+       "Almost always",
+       "I can't tell"
+      ],
+      "correct_answer": {
+       "area": "Strengths",
+       "values": {
+        "a": 0,
+        "b": 1,
+        "c": 2,
+        "d": 3
+       }
+      }
+     },
+     {
+      "type": "scale",
+      "prompt": "Stays with a quiet activity until it's finished.",
+      "options": [
+       "Never",
+       "Sometimes",
+       "Often",
+       "Almost always",
+       "I can't tell"
+      ],
+      "correct_answer": {
+       "area": "Attention",
+       "values": {
+        "a": 3,
+        "b": 2,
+        "c": 1,
+        "d": 0
+       }
+      }
+     },
+     {
+      "type": "scale",
+      "prompt": "Waits for their turn.",
+      "options": [
+       "Never",
+       "Sometimes",
+       "Often",
+       "Almost always",
+       "I can't tell"
+      ],
+      "correct_answer": {
+       "area": "Movement and impulse",
+       "values": {
+        "a": 3,
+        "b": 2,
+        "c": 1,
+        "d": 0
+       }
+      }
+     },
+     {
+      "type": "scale",
+      "prompt": "Shares what interests them and asks about others.",
+      "options": [
+       "Never",
+       "Sometimes",
+       "Often",
+       "Almost always",
+       "I can't tell"
+      ],
+      "correct_answer": {
+       "area": "Being with others",
+       "values": {
+        "a": 3,
+        "b": 2,
+        "c": 1,
+        "d": 0
+       }
+      }
+     },
+     {
+      "type": "scale",
+      "prompt": "Repeats the same movement or topic for a long time.",
+      "options": [
+       "Never",
+       "Sometimes",
+       "Often",
+       "Almost always",
+       "I can't tell"
+      ],
+      "correct_answer": {
+       "area": "Senses and routines",
+       "values": {
+        "a": 0,
+        "b": 1,
+        "c": 2,
+        "d": 3
+       }
+      }
+     },
+     {
+      "type": "scale",
+      "prompt": "Writes down what they can explain out loud.",
+      "options": [
+       "Never",
+       "Sometimes",
+       "Often",
+       "Almost always",
+       "I can't tell"
+      ],
+      "correct_answer": {
+       "area": "Reading and writing",
+       "values": {
+        "a": 3,
+        "b": 2,
+        "c": 1,
+        "d": 0
+       }
+      }
+     },
+     {
+      "type": "scale",
+      "prompt": "Keeps trying when something is hard.",
+      "options": [
+       "Never",
+       "Sometimes",
+       "Often",
+       "Almost always",
+       "I can't tell"
+      ],
+      "correct_answer": {
+       "area": "Strengths",
+       "values": {
+        "a": 0,
+        "b": 1,
+        "c": 2,
+        "d": 3
+       }
+      }
+     }
+    ]
+   },
+   {
+    "title": "In your own words",
+    "questions": [
+     {
+      "type": "long_text",
+      "prompt": "What is this child especially good at?",
+      "points": 0
+     },
+     {
+      "type": "long_text",
+      "prompt": "When do you see the most difficulty, and what helps?",
+      "points": 0
+     }
+    ]
+   }
+  ]
+ }
+}

@@ -17,6 +17,8 @@ const EXAMPLES: { id: string; icon: string; tile: string; name: string; hint: st
   { id: "safety-induction", icon: "grade", tile: "tile-coral", name: tr("Safety induction"), hint: tr("New staff, 80% to pass, can be repeated"), tab: "questions" },
   { id: "team-survey", icon: "link", tile: "tile-lagoon", name: tr("Team survey"), hint: tr("How work is going, no right or wrong"), tab: "questions" },
   { id: "how-well-do-you-know", icon: "live", tile: "tile-iris", name: tr("How well do you know…?"), hint: tr("Change the names: for weddings, birthdays, farewells"), tab: "questions" },
+  { id: "observation-form", icon: "eye", tile: "tile-leaf", name: tr("Observation form"), hint: tr("Family, tutor and psychologist describe the same child, by code"), tab: "questions" },
+  { id: "skills-practice", icon: "grade", tile: "tile-coral", name: tr("Skills practice"), hint: tr("Words, numbers, order and detail, with a score for each"), tab: "questions" },
 ];
 
 export default function Examples() {

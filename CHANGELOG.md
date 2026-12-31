@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.9.0 — 2026-12-31
+
+### A score for each skill
+- **Tag the questions with their skill** and each person gets a score for each one, with everybody's average above the questions in Results. Two people with 81% can need very different help. Without tags, the titles of the sections are used. It's in the spreadsheet too.
+- Two more examples: an **observation form** that family, tutor and psychologist fill in about the same child, and a **skills practice**. They are our own sentences, not a published test, and they don't diagnose anything.
+
+### Privacy
+- **Delete for good**, in the ⋮ next to each person: the name, the answers and the photo of the sheet.
+- **The page at the end only receives what it shows.** Someone with the address of an attempt could read its answers without signing in, even when the test hides them, and after the attempt was set aside or the test deleted. If your test shows the right answers at the end, that page still has them.
+- The guide explains how to use a code instead of a name.
+
+### Smaller things
+- A question whose answers have no numbers, like "Who are you to the child?", isn't added up. The spreadsheet has the answer in words.
+- When someone leaves part of an area unanswered, you also see the average of what they did answer.
+
 ## 0.8.0 — 2026-12-31
 
 ### Surveys that read well

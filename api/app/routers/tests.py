@@ -198,8 +198,8 @@ def _normalize_options_and_correct(
     """
     if not isinstance(options_json, list) or not options_json:
         return options_json, correct_answer
-    if q_type == "scale" and not (isinstance(correct_answer, dict) and correct_answer.get("values")):
-        # Written by hand: ["Never", "Sometimes", "Always"] counts 0, 1, 2
+    if q_type == "scale" and not (isinstance(correct_answer, dict) and "values" in correct_answer):
+        # Written by hand: ["Never", "Sometimes", "Always"] counts 0, 1, 2. An empty "values" means it doesn't count
         ids = [_OPTION_IDS[i] if isinstance(o, str) else str(o.get("id")) for i, o in enumerate(options_json[:16])]
         area = correct_answer.get("area") if isinstance(correct_answer, dict) else None
         correct_answer = {"area": area, "values": {x: i for i, x in enumerate(ids)}}

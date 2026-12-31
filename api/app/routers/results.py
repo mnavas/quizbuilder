@@ -1,22 +1,42 @@
 import csv
 import io
+import logging
 from datetime import datetime, timezone
+from pathlib import Path
 from urllib.parse import quote
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.auth import require_role
+from app.config import settings
 from app.db import get_db
 from app.grading import finish_overdue, hand_in, total_up
-from app.models.core import AccessCode, Answer, Question, Session, Test, TestBlock, User
-from app.scoring import INFO_TYPES, SCALE, areas_of, is_graded, scale_area, scale_values
+from app.models.core import (
+    AccessCode,
+    Answer,
+    PaperSheet,
+    Question,
+    Session,
+    SessionQuestion,
+    Test,
+    TestBlock,
+    TestBlockQuestion,
+    User,
+)
+from app.scoring import INFO_TYPES, SCALE, areas_of, is_graded, scale_area, scale_values, skills_of
 
 router = APIRouter()
+
+
+def plain_text(node: object) -> str:
+    if not isinstance(node, dict):
+        return ""
+    return str(node.get("text") or "") + "".join(plain_text(n) for n in node.get("content") or [])
 
 
 def csv_text(value: str) -> str:
@@ -98,6 +118,21 @@ class ScaleSummary(BaseModel):
     questions: list[ScaleQuestion]
 
 
+class SkillScore(BaseModel):
+    """One skill of one person: the points of its questions."""
+    skill: str
+    earned: int
+    points: int
+    pct: int | None            # None while something waits to be graded
+
+
+class SkillMean(BaseModel):
+    skill: str
+    pct: int                   # average of the people
+    people: int
+    questions: int
+
+
 class AnswerDetail(BaseModel):
     question_id: str
     question_type: str
@@ -127,6 +162,7 @@ class SessionDetail(BaseModel):
     source: str = "online"
     answers: list[AnswerDetail]
     areas: list[AreaTotal] = []
+    skills: list[SkillScore] = []
 
 
 class GradeRequest(BaseModel):
@@ -254,6 +290,36 @@ def _areas(session: Session, questions: dict[str, Question]) -> list[AreaTotal]:
     return [AreaTotal(**a) for a in areas_of(asked, {a.question_id: a.auto_score for a in session.answers})]
 
 
+async def _skill_groups(test_id: str, db: AsyncSession) -> dict[str, list[str]]:
+    rows = (await db.execute(
+        select(TestBlock.id, TestBlock.title, Question)
+        .join(TestBlockQuestion, TestBlockQuestion.block_id == TestBlock.id)
+        .join(Question, Question.id == TestBlockQuestion.question_id)
+        .where(TestBlock.test_id == test_id).order_by(TestBlock.order, TestBlockQuestion.order)
+    )).all()
+    sections: dict[str, tuple[str | None, list[Question]]] = {}
+    for block_id, title, q in rows:
+        sections.setdefault(block_id, (title, []))[1].append(q)
+    return skills_of(list(sections.values()))
+
+
+def _skills(session: Session, groups: dict[str, list[str]], questions: dict[str, Question]) -> list[SkillScore]:
+    """Counts the questions this person was asked; one left blank earns nothing."""
+    asked = {sq.question_id for sq in session.session_questions}
+    given = {a.question_id: a for a in session.answers}
+    out = []
+    for skill, ids in groups.items():
+        ids = [i for i in ids if i in asked and i in questions]
+        if not ids:
+            continue
+        answers = [given[i] for i in ids if i in given]
+        points = sum(questions[i].points for i in ids)
+        earned = sum(a.manual_score if a.manual_score is not None else (a.auto_score or 0) for a in answers)
+        out.append(SkillScore(skill=skill, earned=earned, points=points,
+                              pct=None if any(a.needs_review for a in answers) or not points else round(earned / points * 100)))
+    return out
+
+
 async def _handed_in(test_id: str, db: AsyncSession) -> tuple[list[Session], dict[str, Question]]:
     sessions = list((await db.execute(
         select(Session).where(Session.test_id == test_id, Session.status == "submitted")
@@ -363,6 +429,29 @@ async def list_sessions(
     ]
 
 
+@router.get("/skills", response_model=list[SkillMean])
+async def skill_summary(
+    test_id: str = Query(...),
+    user: User = Depends(require_role("admin", "manager", "reviewer")),
+    db: AsyncSession = Depends(get_db),
+):
+    """In a test with right answers, how people did in each skill (see skills_of)."""
+    test = (await db.execute(select(Test.id).where(Test.id == test_id, Test.tenant_id == user.tenant_id))).scalar_one_or_none()
+    if not test:
+        raise HTTPException(status_code=404, detail="Test not found")
+    groups = await _skill_groups(test_id, db)
+    if not groups:
+        return []
+    sessions, questions = await _handed_in(test_id, db)
+    each: dict[str, list[int]] = {}
+    for s in sessions:
+        for k in _skills(s, groups, questions):
+            if k.pct is not None:
+                each.setdefault(k.skill, []).append(k.pct)
+    return [SkillMean(skill=k, pct=round(sum(each[k]) / len(each[k])), people=len(each[k]), questions=len(ids))
+            for k, ids in groups.items() if each.get(k)]
+
+
 @router.get("/export/csv")
 async def export_csv(
     test_id: str = Query(...),
@@ -399,12 +488,14 @@ async def export_csv(
     # What each area adds up to, for the questions without a right answer
     area_rows = {s.id: {a.area: a for a in _areas(s, names)} for s in sessions}
     area_names = list(dict.fromkeys(a for row in area_rows.values() for a in row))
+    groups = await _skill_groups(test_id, db)
     averaged = [n for n in area_names if any(n in row and row[n].average is not None and row[n].questions > 1 for row in area_rows.values())]
     writer.writerow(
         ["taker", "score_pct", "passed", "review_status", "started_at", "submitted_at"]
         + [f"Q{i + 1}" for i in range(len(q_order))]
         + [csv_text(a or "Total") for a in area_names]
         + [csv_text(f"{a or 'Total'} (average)") for a in averaged]
+        + [csv_text(f"{k} (%)") for k in groups]
         + ["session_id"]
     )
     for s in sessions:
@@ -418,6 +509,11 @@ async def export_csv(
                 cells.append("to grade")
             elif names[qid].type == "long_text" and not names[qid].points:
                 cells.append(csv_text(str((a.value_json or {}).get("text") or "").strip()))   # a comment, not a grade
+            elif names[qid].type == SCALE and not scale_values(names[qid]):
+                # No numbers, like "Who are you to the child?": what they chose, in words
+                picked = str((a.value_json or {}).get("selected") or "").lower()
+                chosen: dict = next((o for o in names[qid].options_json or [] if str(o.get("id")).lower() == picked), {})
+                cells.append(csv_text(plain_text(chosen.get("content_json"))))
             elif names[qid].type == SCALE:
                 cells.append("" if a.auto_score is None else a.auto_score)
             else:
@@ -426,6 +522,8 @@ async def export_csv(
         row = area_rows[s.id]
         cells += [row[a].total if a in row and row[a].answered == row[a].questions else "" for a in area_names]
         cells += ["" if a not in row else "" if (mean := row[a].average) is None else mean for a in averaged]
+        by_skill = {k.skill: k.pct for k in _skills(s, groups, names)}
+        cells += ["" if (pct := by_skill.get(k)) is None else pct for k in groups]
         writer.writerow([
             csv_text(s.taker_email or "Anonymous"), s.score_pct if s.score_pct is not None else "",
             "" if s.passed is None else ("yes" if s.passed else "no"), s.review_status,
@@ -470,6 +568,10 @@ async def _session_detail(session: Session, test: Test, db: AsyncSession) -> Ses
     q_result = await db.execute(select(Question).where(Question.id.in_(q_ids)))
     questions = {q.id: q for q in q_result.scalars().all()}
 
+    groups = await _skill_groups(test.id, db)
+    in_groups = [i for ids in groups.values() for i in ids]
+    asked = {q.id: q for q in (await db.execute(select(Question).where(Question.id.in_(in_groups)))).scalars()} if in_groups else {}
+
     order = {sq.question_id: sq.order for sq in session.session_questions}
     answers_out = []
     for a in sorted(session.answers, key=lambda x: order.get(x.question_id, 0)):
@@ -498,6 +600,7 @@ async def _session_detail(session: Session, test: Test, db: AsyncSession) -> Ses
         source=session.source,
         answers=answers_out,
         areas=_areas(session, questions),
+        skills=_skills(session, groups, asked),
     )
 
 
@@ -552,6 +655,41 @@ async def hand_in_for_student(
     await db.commit()
     session, test = await _load_session_for(session_id, user, db)
     return await _session_detail(session, test, db)
+
+
+@router.delete("/{session_id}", status_code=204)
+async def delete_for_good(
+    session_id: str,
+    user: User = Depends(require_role("admin", "manager")),
+    db: AsyncSession = Depends(get_db),
+):
+    """Erase one person's attempt: answers, name, and the photo of the sheet. There is no undo."""
+    session, _ = await _load_session_for(session_id, user, db)
+    if session.access_code_id and session.status != "void":
+        code = await db.get(AccessCode, session.access_code_id)
+        if code and code.use_count > 0:
+            code.use_count -= 1
+    photos = []
+    for sheet in (await db.execute(select(PaperSheet).where(PaperSheet.session_id == session_id))).scalars().all():
+        if sheet.image_path:
+            photos.append(sheet.image_path)
+        if sheet.master_id:         # a photocopy exists only because of its photo
+            await db.delete(sheet)
+            continue
+        sheet.session_id = sheet.reading_json = sheet.image_path = sheet.photo_hash = sheet.scanned_at = None
+        sheet.state = "printed"
+        if sheet.blank_name:
+            sheet.name = sheet.student_id = None
+    await db.flush()
+    for table in (Answer, SessionQuestion):
+        await db.execute(delete(table).where(table.session_id == session_id))
+    await db.execute(delete(Session).where(Session.id == session_id))
+    await db.commit()
+    for path in photos:
+        try:
+            (Path(settings.media_root) / path).unlink(missing_ok=True)
+        except OSError:
+            logging.getLogger(__name__).exception("The answers were deleted, but not the photo %s", path)
 
 
 @router.post("/{session_id}/set-aside", status_code=204)

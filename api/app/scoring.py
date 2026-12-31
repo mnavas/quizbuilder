@@ -58,6 +58,28 @@ def areas_of(questions: list[Question], chosen: dict[str, int | None]) -> list[d
     return list(out.values())
 
 
+def skills_of(sections: list[tuple[str | None, list[Question]]]) -> dict[str, list[str]]:
+    """What gets a score of its own in a test with right answers: skill -> its question ids.
+    The tags when they group the questions, else the titles of the sections. A group of one
+    question says nothing about a skill, and more than 12 groups is a list of topics."""
+    tags: dict[str, list[str]] = {}
+    titles: dict[str, list[str]] = {}
+    for title, questions in sections:
+        for q in questions:
+            if not is_graded(q):
+                continue
+            for tag in dict.fromkeys(str(t).strip() for t in q.tags or []):
+                if tag:
+                    tags.setdefault(tag, []).append(q.id)
+            if (title or "").strip():
+                titles.setdefault((title or "").strip(), []).append(q.id)
+    for groups in (tags, titles):
+        groups = {name: ids for name, ids in groups.items() if len(ids) > 1}
+        if 2 <= len(groups) <= 12:
+            return groups
+    return {}
+
+
 def _plain(text: str, ignore_accents: bool) -> str:
     """How short answers are compared: no capitals, no double spaces, no final full stop."""
     text = unicodedata.normalize("NFC", " ".join(str(text).split())).rstrip(".").strip().casefold()
