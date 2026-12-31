@@ -1,4 +1,4 @@
-"""Questions without a right answer: surveys, 360 reviews, questionnaires."""
+"""Questions without a right answer: surveys, course feedback, questionnaires."""
 import csv
 import io
 
@@ -54,11 +54,47 @@ async def test_summary_counts_people_and_leaves_out_unfinished_areas(client, adm
             await answer(client, s, i, {"selected": x})
         await submit(client, s)
     r = (await client.get(f"{API}/results/scales?test_id={t['id']}", headers=auth(admin_token))).json()
-    assert r["people"] == 3 and r["areas"] == [{"area": "Trust", "mean": 2.5, "min": 0, "max": 4, "people": 2}]
+    assert r["people"] == 3 and r["areas"] == [{"area": "Trust", "mean": 1.5, "min": 0, "max": 2, "people": 3, "by_question": True}]
     assert [o["count"] for o in r["questions"][0]["options"]] == [1, 0, 2] and r["questions"][0]["mean"] == 1.33
     raw = (await client.get(f"{API}/results/export/csv?test_id={t['id']}", headers=auth(admin_token))).content.decode("utf-8-sig")
     rows = list(csv.DictReader(io.StringIO(raw), delimiter=";" if ";" in raw.splitlines()[0] else ","))
-    assert [(x["Q1"], x["Q2"], x["Trust"]) for x in rows] == [("2", "2", "4"), ("0", "1", "1"), ("2", "", "")]
+    assert [(x["Q1"], x["Q2"], x["Trust"], x["Trust (average)"]) for x in rows] == [("2", "2", "4", "2.0"), ("0", "1", "1", "0.5"), ("2", "", "", "2.0")]
+
+
+async def test_an_answer_without_a_number_never_counts(client, admin_token):
+    """ "I can't tell" is an answer, not a zero, and doesn't drop the person from the area."""
+    levels = {"options": ("Poor", "Good", "I can't tell"), "values": {"A": 1, "B": 5}}
+    t = await make(client, admin_token, [scale("Help", **levels), scale("Help", **levels)])
+    for picks in ("BB", "BC", "CC"):
+        s = await start(client, t, who=picks)
+        for i, x in enumerate(picks):
+            await answer(client, s, i, {"selected": x})
+        await submit(client, s)
+    r = (await client.get(f"{API}/results/scales?test_id={t['id']}", headers=auth(admin_token))).json()
+    assert r["areas"] == [{"area": "Help", "mean": 5, "min": 1, "max": 5, "people": 2, "by_question": True}]
+    assert [(o["value"], o["count"]) for o in r["questions"][1]["options"]] == [(1, 0), (5, 1), (None, 2)]
+
+
+async def test_questions_with_different_ranges_still_add_up(client, admin_token):
+    t = await make(client, admin_token, [scale("Mix"), scale("Mix", options=("No", "Yes"))])
+    for picks in ("CB", "C"):
+        s = await start(client, t, who=picks)
+        for i, x in enumerate(picks):
+            await answer(client, s, i, {"selected": x})
+        await submit(client, s)
+    r = (await client.get(f"{API}/results/scales?test_id={t['id']}", headers=auth(admin_token))).json()
+    assert r["areas"] == [{"area": "Mix", "mean": 3, "min": 0, "max": 3, "people": 1, "by_question": False}]
+
+
+async def test_comments_are_written_in_the_spreadsheet(client, admin_token):
+    t = await make(client, admin_token, [scale("Trust"), {"type": "long_text", "prompt": "Why?", "points": 0}])
+    for text in ("More light, please", "=1+1"):
+        s = await start(client, t, who=text[:4])
+        await answer(client, s, 1, {"text": text})
+        await submit(client, s)
+    raw = (await client.get(f"{API}/results/export/csv?test_id={t['id']}", headers=auth(admin_token))).content.decode("utf-8-sig")
+    rows = list(csv.DictReader(io.StringIO(raw), delimiter=";" if ";" in raw.splitlines()[0] else ","))
+    assert [x["Q2"] for x in rows] == ["More light, please", "'=1+1"]
 
 
 async def test_a_comment_worth_nothing_waits_for_nobody(client, admin_token):

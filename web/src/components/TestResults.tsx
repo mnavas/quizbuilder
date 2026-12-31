@@ -30,7 +30,7 @@ type Area = { area: string; total: number; min: number; max: number; answered: n
 type Detail = Attempt & { test_title: string; answers: AnswerDetail[]; areas: Area[] };
 type Scales = {
   people: number;
-  areas: { area: string; mean: number; min: number; max: number; people: number }[];
+  areas: { area: string; mean: number; min: number; max: number; people: number; by_question: boolean }[];
   questions: { question_id: string; prompt_json: any; area: string; mean: number | null; options: { text: any; value: number | null; count: number }[] }[];
   comments: { question_id: string; prompt_json: any; texts: string[] }[];
 };
@@ -86,12 +86,12 @@ const areaName = (a: string) => a || tr("Total");
 const along = (v: number, min: number, max: number) => (max > min ? Math.max(0, Math.min(100, ((v - min) / (max - min)) * 100)) : 0);
 const num = (v: number) => v.toLocaleString(locale, { maximumFractionDigits: 1 });
 
-function AreaBar({ name, value, min, max, note }: { name: string; value: number | null; min: number; max: number; note?: string }) {
+function AreaBar({ name, value, min, max, note, outOf }: { name: string; value: number | null; min: number; max: number; note?: string; outOf?: boolean }) {
   return (
     <div>
       <div className="flex items-baseline justify-between gap-3 text-sm">
         <span className="font-semibold text-gray-900">{name}</span>
-        <span className="text-gray-500 text-xs">{value === null ? "—" : <><strong className="text-base text-gray-900 tabular-nums">{num(value)}</strong>{" "}{tr("on a range of {0} to {1}", min, max)}</>}</span>
+        <span className="text-gray-500 text-xs">{value === null ? "—" : <><strong className="text-base text-gray-900 tabular-nums">{num(value)}</strong>{" "}{outOf && min === 1 ? tr("out of {0}", max) : tr("on a range of {0} to {1}", min, max)}</>}</span>
       </div>
       <div className="h-2 rounded-full bg-gray-100 overflow-hidden mt-1"><span className="block h-full rounded-full bg-amber-500" style={{ width: `${value === null ? 0 : along(value, min, max)}%` }} /></div>
       {note && <p className="text-[11px] text-gray-500 mt-1">{note}</p>}
@@ -117,9 +117,9 @@ function OpinionsTab({ s }: { s: Scales }) {
     <div className="space-y-5">
       {s.areas.length > 0 && (
         <div className="card space-y-4">
-          <h3 className="text-sm font-bold text-gray-900">{tr("Average of each total")}</h3>
-          {s.areas.map((a) => <AreaBar key={a.area} name={areaName(a.area)} value={a.mean} min={a.min} max={a.max}
-            note={a.people < s.people ? tr("From the {0} who answered all of it", plural(a.people, "person", "people")) : undefined} />)}
+          <h3 className="text-sm font-bold text-gray-900">{s.areas.every((a) => a.by_question) ? tr("Average of each area") : tr("Average of each total")}</h3>
+          {s.areas.map((a) => <AreaBar key={a.area} name={areaName(a.area)} value={a.mean} min={a.min} max={a.max} outOf={a.by_question}
+            note={a.people < s.people ? tr(a.by_question ? "From the {0} who answered" : "From the {0} who answered all of it", plural(a.people, "person", "people")) : undefined} />)}
         </div>
       )}
       <div className="space-y-2">

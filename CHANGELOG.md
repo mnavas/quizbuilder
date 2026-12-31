@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.8.0 — 2026-12-31
+
+### Surveys that read well
+- **The average of each area is out of what people chose from**, like "3.8 out of 5", instead of "11.3 on a range of 3 to 15". Each person counts by what they answered: leaving one out no longer drops them from the area.
+- **"I can't tell"**: one click adds an answer that isn't counted. Before, saving a question with an answer like that turned it into a zero.
+- **Comments come out in the spreadsheet.** They were a "0". There is also a column with each person's average by area.
+
+### Removed
+- The 360 review example. A fair 360 needs separate groups and real anonymity, and QuizBuilder doesn't have them. Tests you already made keep working.
+
 ## 0.7.3 — 2026-12-30
 
 - The Practice app tab links to the Android app: the newest version, straight from GitHub. The button next to it copies the link, to send it to whoever will practise.

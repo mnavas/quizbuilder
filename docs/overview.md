@@ -1,6 +1,6 @@
 # QuizBuilder — Overview
 
-QuizBuilder is a self-hosted tool for anything made of questions: exam practice, class and course tests, staff training, trivia nights, surveys, 360 reviews and questionnaires. Questions are written once (text, formulas, images, audio, video) and used through a link, as a live game, on paper read from photos, or offline in the practice app. No data leaves the host.
+QuizBuilder is a self-hosted tool for anything made of questions: exam practice, class and course tests, staff training, trivia nights, surveys and questionnaires. Questions are written once (text, formulas, images, audio, video) and used through a link, as a live game, on paper read from photos, or offline in the practice app. No data leaves the host.
 
 ---
 

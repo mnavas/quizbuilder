@@ -97,25 +97,6 @@ T["how-well-do-you-know"] = {"en": dict(title="How well do you know Ana and Luis
     mc("¿Quién se demora más en arreglarse?", "Luis", "Ana", at=0),
     tf("Tienen la misma película favorita.", False)])])}
 
-# ── 360 review ────────────────────────────────────────────────────────────────
-def r360(l, title, desc, areas, opens, sec):
-    return dict(title=title, description=desc, show_score="never", blocks=[
-        block("", [q for a, ps in areas for q in scale(WELL[l], a, *ps)]), block(sec, [open_q(p) for p in opens])])
-
-
-T["review-360"] = {"en": r360("en", "360 review: Ana", "How do you see Ana's work? Your name isn't needed.", [
-    ("Communication", ["Listens before answering.", "Explains things so that others understand.", "Says bad news in time."]),
-    ("Teamwork", ["Helps when a colleague is overloaded.", "Shares what they know.", "Handles disagreements with respect."]),
-    ("Results", ["Does what they said they would do.", "Decides what matters most when everything is urgent.", "Looks after the quality of the work."]),
-    ("Leadership", ["Gives credit to others.", "Gives feedback that helps.", "Learns from mistakes, their own included."])],
-    ["What should Ana keep doing?", "What one change would help Ana most?"], "In your own words"),
- "es": r360("es", "Evaluación 360: Ana", "¿Cómo ves el trabajo de Ana? No hace falta tu nombre.", [
-    ("Comunicación", ["Escucha antes de responder.", "Explica las cosas de forma que se entienden.", "Da las malas noticias a tiempo."]),
-    ("Trabajo en equipo", ["Ayuda cuando alguien está con demasiado trabajo.", "Comparte lo que sabe.", "Maneja los desacuerdos con respeto."]),
-    ("Resultados", ["Cumple lo que dijo que haría.", "Decide qué importa más cuando todo es urgente.", "Cuida la calidad del trabajo."]),
-    ("Liderazgo", ["Reconoce el mérito de los demás.", "Da comentarios que ayudan.", "Aprende de los errores, también de los propios."])],
-    ["¿Qué debería seguir haciendo Ana?", "¿Qué cambio le ayudaría más a Ana?"], "En tus palabras")}
-
 # ── Team survey ───────────────────────────────────────────────────────────────
 T["team-survey"] = {"en": dict(title="How is work going?", description="A short team survey. Names aren't needed.", show_score="never", blocks=[block("", [
     *scale(AGREE["en"], "My work", "I know what is expected of me.", "I have what I need to do my work well."),

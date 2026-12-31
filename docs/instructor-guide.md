@@ -2,14 +2,14 @@
 
 How to write questions, put them in front of people, and see what they answered. The word "test" here also covers a trivia night, a survey or a practice bank.
 
-**In a hurry?** **Tests → Examples** opens a ready-made one: trivia night, exam practice, course feedback, safety induction, 360 review, team survey, or "How well do you know…?". Change it as you like.
+**In a hurry?** **Tests → Examples** opens a ready-made one: trivia night, exam practice, course feedback, safety induction, team survey, or "How well do you know…?". Change it as you like.
 
 | I want to… | Read |
 |---|---|
 | play trivia at home, at work or in a bar | [Live game](#-live-game--play-it-together) |
 | study for an exam | [Practice](#-practice-app--study-offline) |
 | test a class, a course or new staff | [Share](#-share--they-take-it-on-their-own) or [On paper](#-on-paper--no-devices-needed-to-answer) |
-| run a survey, a 360 review or a questionnaire | [Opinions and scales](#opinions-and-scales-no-right-or-wrong-answer) |
+| run a survey, course feedback or a questionnaire | [Opinions and scales](#opinions-and-scales-no-right-or-wrong-answer) |
 
 ## 0. Make a group (optional)
 
@@ -51,16 +51,15 @@ Write one accepted answer per line. Capitals, extra spaces and a final full stop
 
 ### Opinions and scales: no right or wrong answer
 
-For surveys, 360 reviews, course feedback and questionnaires. Choose **Opinion or scale**:
+For surveys, course feedback and questionnaires. Choose **Opinion or scale**:
 
 - Pick ready-made answers (agreement, how often, how well, yes / no) or write your own. Each answer has a **number**; people answering don't see it.
+- **＋ “I can't tell”** adds an answer without a number, for people who haven't seen it. It isn't counted in the average. Any answer whose number you erase works the same way.
 - **Reverse the numbers** for a sentence that says the opposite of the others, like "I never get tired".
 - **Adds up to** is the area, for example *Teamwork* or *Anxiety*. Questions with the same word are added into one total per person. **Save & add another** keeps the answers and the area, so a long list goes fast.
 - For open comments use an **Essay** with **0 points**: nobody has to grade it, and all the comments appear together in Results.
 
 These questions never count in a percentage. You can mix them with ordinary ones.
-
-**A 360 review.** Make one test for each person reviewed (**⋮ → Duplicate**, then change the name). Open it and send the link to their manager, colleagues and team. Typing a name is optional. Results shows the average of each area. It doesn't separate the person's own view from the others': for that, make two copies.
 
 **A questionnaire in an interview or consultation.** Three ways, with the same questions: they fill it in on their phone; they fill in the paper sheet and you photograph it; or you open the link yourself, type their name or a code, and mark the answers as you talk. Then press **Next person on this device**: it clears the screen for the next one. QuizBuilder adds up the numbers you gave it. It doesn't interpret them or compare with a norm, and published questionnaires often need a licence: use the ones you have the right to use.
 
@@ -149,9 +148,9 @@ On the **Tests** page each test shows how it's being used: **🔗 Open** with ho
 A test's **📊 Results** tab (the sidebar's **Results** lists every test with attempts):
 
 - **People** — everyone's score or totals. Filter to **To grade**, click a person and give points to each open answer (pick 0, 1, 2, …), with an optional comment. **J / K** move to the next / previous person. When every answer is graded, the score and pass/fail are final. **Change points** overrides any automatic score.
-- **Opinions and scales** — the average of each area, how many chose each answer, and every comment.
+- **Opinions and scales** — the average of each area, for example 3.8 out of 5, how many chose each answer, and every comment. Each person counts by what they answered. When the questions of an area have different numbers (1 to 5 and yes / no), you see the total instead, from those who answered all of it.
 - **Questions** — how each question went. One that most people got wrong may be unclear.
-- **Download spreadsheet (.csv)** — one row per person, one column per question, and one for each area.
+- **Download spreadsheet (.csv)** — one row per person, one column per question (comments included), and the total and the average of each area.
 
 The **⋮** next to a person:
 

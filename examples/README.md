@@ -6,7 +6,7 @@ formats described in [../docs/question-types.md](../docs/question-types.md).
 ## Ready-made tests
 
 `ready_made.py` holds the texts, in English and Spanish, of the tests offered under **Tests → Examples**
-(trivia night, exam practice, course feedback, safety induction, 360 review, team survey, party game).
+(trivia night, exam practice, course feedback, safety induction, team survey, party game).
 Edit them there and run `python3 examples/ready_made.py`: it writes `web/public/examples/`.
 
 ## Import files

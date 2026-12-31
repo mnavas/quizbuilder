@@ -57,7 +57,7 @@ type QuestionData = {
 type BlockQuestion = { question_id: string; data: QuestionData };
 type Block = { key: string; title: string; context_json: any; questions: BlockQuestion[] };
 
-type Option = { id: string; text: string; value?: number };   // value: only in opinions and scales
+type Option = { id: string; text: string; value?: number | null };   // value: only in opinions and scales; null = doesn't count
 type QForm = {
   blockIdx: number;
   editingId: string | null;
@@ -161,7 +161,7 @@ function emptyForm(blockIdx: number, type = "multiple_choice"): QForm {
 }
 
 function questionToForm(blockIdx: number, q: QuestionData): QForm {
-  const opts: Option[] = Array.isArray(q.options_json) ? q.options_json.map((o: any) => ({ id: String(o.id), text: optionText(o), ...(q.type === "scale" && { value: q.correct_answer?.values?.[String(o.id).toLowerCase()] ?? 0 }) })) : [];
+  const opts: Option[] = Array.isArray(q.options_json) ? q.options_json.map((o: any) => ({ id: String(o.id), text: optionText(o), ...(q.type === "scale" && { value: q.correct_answer?.values?.[String(o.id).toLowerCase()] ?? null }) })) : [];
   const mediaRef = ["audio_prompt", "video_prompt"].includes(q.type) && !Array.isArray(q.options_json) ? q.options_json : null;
   let correct: string[] = [];
   if (q.type === "scale") correct = [];
@@ -460,8 +460,8 @@ function QuestionEditor({ form, setForm, saving, error, onCancel, onSave, editor
                     placeholder={tr("Answer {0}", String.fromCharCode(65 + i))}
                     className="flex-1 min-w-0 bg-transparent text-sm py-1 focus:outline-none"
                   />
-                  {isScale && <input type="number" min={-1000} max={1000} value={opt.value ?? 0} aria-label={tr("Number for answer {0}", String.fromCharCode(65 + i))}
-                    onChange={(e) => { const o = [...form.options]; o[i] = { ...o[i], value: parseInt(e.target.value) || 0 }; set("options", o); }}
+                  {isScale && <input type="number" min={-1000} max={1000} value={opt.value ?? ""} placeholder="—" title={opt.value == null ? tr("Doesn't count") : undefined} aria-label={tr("Number for answer {0}", String.fromCharCode(65 + i))}
+                    onChange={(e) => { const o = [...form.options]; o[i] = { ...o[i], value: e.target.value === "" ? null : parseInt(e.target.value) || 0 }; set("options", o); }}
                     className="w-16 h-8 border border-gray-300 rounded-lg text-center text-sm tabular-nums" />}
                   {form.options.length > 2 && (
                     <button type="button" onClick={() => setForm({ ...form, options: form.options.filter((_, j) => j !== i), correct: form.correct.filter((c) => c !== opt.id) })}
@@ -474,7 +474,11 @@ function QuestionEditor({ form, setForm, saving, error, onCancel, onSave, editor
           {form.options.length < 26 && <button type="button" onClick={() => addOption()} className="mt-2 text-xs font-semibold text-amber-700 hover:underline">{"＋ "}{tr("Add answer")}</button>}
           {isScale && <button type="button" className="mt-2 ml-4 text-xs font-semibold text-gray-500 hover:text-amber-700"
             title={tr("For a sentence that says the opposite, like “I never get tired”")}
-            onClick={() => { const v = form.options.map((o) => o.value ?? 0).reverse(); set("options", form.options.map((o, i) => ({ ...o, value: v[i] }))); }}>{"⇅ "}{tr("Reverse the numbers")}</button>}
+            onClick={() => { const v = form.options.filter((o) => o.value != null).map((o) => o.value).reverse(); set("options", form.options.map((o) => (o.value == null ? o : { ...o, value: v.shift() }))); }}>{"⇅ "}{tr("Reverse the numbers")}</button>}
+          {isScale && form.options.every((o) => o.value != null) && <button type="button" className="mt-2 ml-4 text-xs font-semibold text-gray-500 hover:text-amber-700"
+            title={tr("For people who haven't seen it. It isn't counted in the average.")}
+            onClick={() => set("options", [...form.options.filter((o) => o.text.trim()), { id: nextOptionId(form.options), text: tr("I can't tell"), value: null }])}>{"＋ "}{tr("“I can't tell”")}</button>}
+          {isScale && form.options.some((o) => o.value == null) && <p className="text-xs text-gray-500 mt-2">{tr("An answer without a number isn't counted in the average.")}</p>}
           {isScale && form.options.length > 5 && <p className="text-xs text-gray-500 mt-2">{tr("On paper, answer sheets read up to 5 answers.")}</p>}
         </div>
       )}
@@ -566,6 +570,7 @@ function validate(form: QForm): string {
     if (!right.length) return form.type === "multiple_select" ? tr("Tick at least one right answer.") : tr("Mark the right answer — click its circle.");
   }
   if (form.type === "scale" && form.options.filter((o) => o.text.trim()).length < 2) return tr("Give at least two answers to choose from.");
+  if (form.type === "scale" && !form.options.some((o) => o.text.trim() && o.value != null)) return tr("Give a number to at least one answer.");
   if (form.type === "true_false" && !form.correct.length) return tr("Choose whether the answer is True or False.");
   return "";
 }
@@ -833,7 +838,7 @@ export default function TestForm({ testId }: { testId?: string }) {
     } else if (f.type === "scale") {
       const opts = f.options.filter((o) => o.text.trim());
       payload.options = opts.map(({ id: oid, text }) => ({ id: oid, text }));
-      payload.correct_answer = { area: f.area.trim(), values: Object.fromEntries(opts.map((o) => [o.id, o.value ?? 0])) };
+      payload.correct_answer = { area: f.area.trim(), values: Object.fromEntries(opts.filter((o) => o.value != null).map((o) => [o.id, o.value])) };
       payload.points = 1; payload.explanation_json = undefined;
     } else if (f.type === "true_false") {
       payload.options = [{ id: "true", text: "True" }, { id: "false", text: "False" }];

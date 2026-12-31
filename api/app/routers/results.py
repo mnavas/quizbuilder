@@ -57,6 +57,9 @@ class AreaTotal(BaseModel):
     max: int
     answered: int
     questions: int
+    low: int | None = None     # the range of one question, when it's the same in all of them
+    high: int | None = None
+    average: float | None = None   # by question answered; None when the ranges differ
 
 
 class AreaMean(BaseModel):
@@ -64,7 +67,8 @@ class AreaMean(BaseModel):
     mean: float
     min: int
     max: int
-    people: int                # who answered all of it
+    people: int                # who counts here
+    by_question: bool = False  # mean, min and max are of one question, not of the total
 
 
 class ScaleOption(BaseModel):
@@ -267,7 +271,8 @@ async def scale_summary(
     db: AsyncSession = Depends(get_db),
 ):
     """Questions without a right answer: what people chose, and the average of each area.
-    An area counts somebody only if they answered all of it: half a scale isn't a low score."""
+    An area is the average of what each person answered. If its questions have different ranges
+    there's no fair average, so it's the total of those who answered all of it."""
     test = (await db.execute(
         select(Test).where(Test.id == test_id, Test.tenant_id == user.tenant_id)
         .options(selectinload(Test.blocks).selectinload(TestBlock.block_questions))
@@ -294,6 +299,11 @@ async def scale_summary(
                 chosen.setdefault(a.question_id, []).append(picked.lower())
     areas = []
     for area, rows in totals.items():
+        fair = [r for r in rows if r.average is not None]
+        if fair and len({(r.low, r.high) for r in rows}) == 1:
+            areas.append(AreaMean(area=area, mean=round(sum(r.average or 0 for r in fair) / len(fair), 2),
+                                  min=fair[0].low or 0, max=fair[0].high or 0, people=len(fair), by_question=True))
+            continue
         whole = [r for r in rows if r.answered == r.questions]
         # With random questions people get different maximums: compare only like with like
         whole = [r for r in whole if (r.min, r.max) == (whole[0].min, whole[0].max)]
@@ -389,10 +399,12 @@ async def export_csv(
     # What each area adds up to, for the questions without a right answer
     area_rows = {s.id: {a.area: a for a in _areas(s, names)} for s in sessions}
     area_names = list(dict.fromkeys(a for row in area_rows.values() for a in row))
+    averaged = [n for n in area_names if any(n in row and row[n].average is not None and row[n].questions > 1 for row in area_rows.values())]
     writer.writerow(
         ["taker", "score_pct", "passed", "review_status", "started_at", "submitted_at"]
         + [f"Q{i + 1}" for i in range(len(q_order))]
         + [csv_text(a or "Total") for a in area_names]
+        + [csv_text(f"{a or 'Total'} (average)") for a in averaged]
         + ["session_id"]
     )
     for s in sessions:
@@ -404,6 +416,8 @@ async def export_csv(
                 cells.append("")
             elif a.needs_review:
                 cells.append("to grade")
+            elif names[qid].type == "long_text" and not names[qid].points:
+                cells.append(csv_text(str((a.value_json or {}).get("text") or "").strip()))   # a comment, not a grade
             elif names[qid].type == SCALE:
                 cells.append("" if a.auto_score is None else a.auto_score)
             else:
@@ -411,6 +425,7 @@ async def export_csv(
         # An unfinished area stays empty: half of it would look like a low one
         row = area_rows[s.id]
         cells += [row[a].total if a in row and row[a].answered == row[a].questions else "" for a in area_names]
+        cells += ["" if a not in row else "" if (mean := row[a].average) is None else mean for a in averaged]
         writer.writerow([
             csv_text(s.taker_email or "Anonymous"), s.score_pct if s.score_pct is not None else "",
             "" if s.passed is None else ("yes" if s.passed else "no"), s.review_status,

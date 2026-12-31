@@ -40,13 +40,21 @@ def areas_of(questions: list[Question], chosen: dict[str, int | None]) -> list[d
         values = list(scale_values(q).values())
         if q.type != SCALE or not values:
             continue
-        a = out.setdefault(scale_area(q), {"area": scale_area(q), "total": 0, "min": 0, "max": 0, "answered": 0, "questions": 0})
+        a = out.setdefault(scale_area(q), {"area": scale_area(q), "total": 0, "min": 0, "max": 0, "answered": 0, "questions": 0, "ranges": set()})
         a["min"] += min(values)
         a["max"] += max(values)
         a["questions"] += 1
+        a["ranges"].add((min(values), max(values)))
         if chosen.get(q.id) is not None:
             a["total"] += chosen[q.id]
             a["answered"] += 1
+    for a in out.values():
+        # When every question goes from 1 to 5, "3.8 out of 5" says more than "11.3 out of 15",
+        # and it's fair to who left one out or chose an answer without a number ("I can't tell").
+        ranges = a.pop("ranges")
+        same = len(ranges) == 1
+        a["low"], a["high"] = next(iter(ranges)) if same else (None, None)
+        a["average"] = round(a["total"] / a["answered"], 2) if same and a["answered"] else None
     return list(out.values())
 
 
