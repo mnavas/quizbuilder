@@ -4,13 +4,14 @@ import { useEffect, useState, type ReactNode } from "react";
 import { useParams } from "next/navigation";
 import { api } from "@/lib/api";
 import AnswerSheet, { type Item, type Layout } from "@/components/AnswerSheet";
+import { Filled, PaperFields, PaperHeader, hasHeader, nameWord, type Top } from "@/components/PaperTop";
 import RichTextViewer, { tiptapToText } from "@/components/RichTextViewer";
 import { plural, isGraded } from "@/lib/questionTypes";
 import { tr } from "@/lib/i18n";
 
 type Q = { type: string; prompt_json: any; options_json: any; correct_answer: any; points: number };
 type Batch = {
-  title: string; description: string | null; test_id: string; class_name: string | null; look_alike: boolean; photocopy: boolean; layout: Layout;
+  title: string; description: string | null; test_id: string; class_name: string | null; top: Top | null; look_alike: boolean; photocopy: boolean; layout: Layout;
   versions: Record<string, Item[]>; questions: Record<string, Q>;
   blocks: Record<string, { id: string; title: string | null; context_json: any }>;
   sheets: { code: string; name: string | null; version: string }[];
@@ -33,17 +34,22 @@ function Options({ item, q }: { item: Item; q: Q }) {
 }
 
 /** One question paper: a version, for one student or to photocopy. */
-function QuestionPaper({ b, version, name, alike, code, under }: { b: Batch; version: string; name: string | null; alike?: boolean; code?: string; under?: ReactNode }) {
+function QuestionPaper({ b, version, name, alike, code, under, headed }: { b: Batch; version: string; name: string | null; alike?: boolean; code?: string; under?: ReactNode; headed?: boolean }) {
   let block = "";
+  const top = b.top, word = nameWord(top);
+  const note = top?.note.trim() && <p className="text-[9.5pt] whitespace-pre-line mb-3">{top.note}</p>;
   return (
     <article className={`paper-page paper-flow text-black ${alike ? "paper-set" : ""}`}>
+      {!headed && <PaperHeader top={top} />}
+      {under && !!top?.fields.length && <div className="mb-[3mm]"><PaperFields top={top} /></div>}
+      {under && note}
       {under && <div className="border-b border-dashed border-gray-400 mb-[5mm] pb-[4mm]">{under}</div>}
-      {under ? b.description && <p className="text-[9.5pt] whitespace-pre-line mb-3">{b.description}</p> : <header className="flex justify-between items-start border-b-2 border-black pb-2 mb-4">
+      {under ? <>{b.description && <p className="text-[9.5pt] whitespace-pre-line mb-3">{b.description}</p>}</> : <><header className={`border-b-2 border-black pb-2 mb-4 ${!headed && hasHeader(top) ? "border-t border-t-black pt-2" : ""}`}><div className="flex justify-between items-start">
         <div><h1 className="font-display text-[17pt] font-bold leading-tight">{b.title}</h1>
-          {b.description && <p className="text-[9.5pt] whitespace-pre-line mt-0.5">{b.description}</p>}
-          <p className="text-[10.5pt] mt-2">{tr("Name")}: {name ? <strong>{name}</strong> : "_".repeat(46)}</p></div>
-        <div className="text-right text-[9.5pt] shrink-0 pl-4">{b.class_name}{alike ? code && <p className="font-mono mt-1">{code}</p> : <p className="font-display text-[20pt] font-bold leading-none mt-1">{version}</p>}</div>
-      </header>}
+          {b.description && <p className="text-[9.5pt] whitespace-pre-line mt-0.5">{b.description}</p>}</div>
+        <div className="text-right text-[9.5pt] shrink-0 pl-4">{!top?.fields.some((f) => f.value === b.class_name) && b.class_name}{alike ? code && <p className="font-mono mt-1">{code}</p> : <p className="font-display text-[20pt] font-bold leading-none mt-1">{version}</p>}</div></div>
+        <div className="mt-2"><PaperFields top={headed ? null : top} first={word && <Filled label={word} value={name} />} /></div>
+      </header>{note}</>}
       {b.versions[version].map((it) => {
         const q = b.questions[it.q], bl = b.blocks[it.q];
         if (!q) return null;
@@ -108,7 +114,7 @@ export default function PrintPage() {
   const still = alike && versions.length > 1 ? b.versions[versions[0]].filter((it) => it.o.length > 1 && it.type !== "scale" && versions.every((v) => b.versions[v].find((x) => x.q === it.q)?.o.join() === it.o.join())).map((it) => it.n) : [];
   // A question whose answers are in a different order in every version tells them apart, for the answer key
   const telling = copy ? b.versions[versions[0]].find((it) => new Set(versions.map((v) => b.versions[v].find((x) => x.q === it.q)?.o.join())).size === versions.length && versions.length > 1) : undefined;
-  const sheetOf = (s: Batch["sheets"][number]) => <AnswerSheet layout={b.layout} items={b.versions[s.version]} code={s.code} name={s.name} version={alike ? null : s.version} title={b.title} className={b.class_name} hideCode={copy} />;
+  const sheetOf = (s: Batch["sheets"][number]) => <AnswerSheet layout={b.layout} items={b.versions[s.version]} code={s.code} name={s.name} version={alike ? null : s.version} title={b.title} className={b.class_name} hideCode={copy} nameWord={nameWord(b.top)} />;
   const copies = (v: string) => b.sheets.filter((s) => s.version === v).length;
 
   return (
@@ -137,8 +143,8 @@ export default function PrintPage() {
 
       {alike && b.sheets.map((s) => (
         <div key={s.code}>
-          {bubbles && perPage === 1 && <div className="paper-page paper-set">{sheetOf(s)}</div>}
-          <QuestionPaper b={b} version={s.version} name={s.name} alike code={copy ? undefined : s.code} under={bubbles && perPage === 2 ? sheetOf(s) : undefined} />
+          {bubbles && perPage === 1 && <div className="paper-page paper-set"><PaperHeader top={b.top} />{!!b.top?.fields.length && <div className="mb-[4mm]"><PaperFields top={b.top} /></div>}{sheetOf(s)}</div>}
+          <QuestionPaper headed={bubbles && perPage === 1} b={b} version={s.version} name={s.name} alike code={copy ? undefined : s.code} under={bubbles && perPage === 2 ? sheetOf(s) : undefined} />
           {blankPage && <div className="paper-page paper-set !min-h-0" aria-hidden>&nbsp;</div>}
         </div>
       ))}

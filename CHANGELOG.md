@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.10.0 — 2026-12-31
+
+### The top of a printed test is yours
+- **Header, fields and instructions**, in On paper → Top of the page: up to three lines and a picture; the fields you want, filled in or as a line to write on; and a text like "60 minutes. No calculators.". If you leave it empty, the page prints as before.
+- **The name is a field too**: call it *Code* or *Team*, or remove it for an anonymous form. Then the phone doesn't ask whose sheet it is.
+- It's remembered for each test, and a new one starts with the last header. It isn't included when you export a test, so a file you share doesn't carry your school's name.
+
 ## 0.9.0 — 2026-12-31
 
 ### A score for each skill

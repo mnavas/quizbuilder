@@ -335,6 +335,7 @@ Requires `admin` or `manager` role.
 ## Paper
 
 - `POST /paper/tests/{test_id}/print` `{"class_id"}` or `{"copies": 30}`, plus `versions` 1–5, `photocopy` (one page of each version; every photo of a copy makes a new sheet), `look_alike` (only the answers move, no version on the page) and `blank_names` (with `class_id` and `copies`: people write their name) → `{"batch_id", "sheets"}`
+- `GET`, `PUT /paper/tests/{test_id}/top` — what goes at the top of the page: `{"image": media id, "lines": [up to 3], "fields": [{"label", "value"}, up to 6], "note", "name"}`. An empty `value` prints a line to write on. `name` is the word for the name: null means "Name", and `""` prints no place for it (those sheets are never tied to a person). Each print keeps a copy. A test without one gets the header and field names of the last print
 - `GET /paper/batches/{id}` — everything the print page needs; `DELETE` while no sheet has been read
 - `GET /paper/tests/{test_id}/sheets` — state of each sheet: `printed`, `to_check`, `graded`
 - `POST /paper/tests/{test_id}/pass` — a 12-hour token that only reads sheets of this test, for the phone

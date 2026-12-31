@@ -1479,7 +1479,7 @@ export default function TestForm({ testId }: { testId?: string }) {
 
       {/* On paper */}
       {tab === "paper" && id && (
-        answerable ? <PaperTab testId={id} beforePrint={saveNow} written={blocks.reduce((n, b) => n + b.questions.filter((q) => ["short_text", "long_text"].includes(q.data.type)).length, 0)} />
+        answerable ? <PaperTab testId={id} title={settings.title} beforePrint={saveNow} written={blocks.reduce((n, b) => n + b.questions.filter((q) => ["short_text", "long_text"].includes(q.data.type)).length, 0)} />
           : <p className="card text-center py-8 text-gray-600">{tr("Add a question first.")}</p>
       )}
 

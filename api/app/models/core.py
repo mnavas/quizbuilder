@@ -190,6 +190,8 @@ class Test(Base):
     practice_enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     # the questions can be answered from memory: False hides Flashcard in the app
     flashcards: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True, server_default="true")
+    # what a printed copy has at the top (see routers/paper.py PaperTop); null = only the title and the name
+    paper_json: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
     # shareable link token (set on publish)
     link_token: Mapped[str | None] = mapped_column(String(100), unique=True, nullable=True)
     published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
@@ -325,6 +327,8 @@ class PaperSheet(Base):
     master_id: Mapped[str | None] = mapped_column(UUID(as_uuid=False), ForeignKey("paper_sheets.id"), nullable=True, index=True)
     photo_hash: Mapped[str | None] = mapped_column(String(64), nullable=True)
     items_json: Mapped[list] = mapped_column(JSONB, nullable=False)
+    # the test's paper_json when this sheet was printed. "name": "" means nobody writes a name
+    print_json: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
     state: Mapped[str] = mapped_column(String(12), nullable=False, default="printed", server_default="printed")
     reading_json: Mapped[list | None] = mapped_column(JSONB, nullable=True)
     image_path: Mapped[str | None] = mapped_column(String(500), nullable=True)

@@ -13,8 +13,8 @@ export type Item = { q: string; n: number; type: string; o: string[] };
 
 /** One answer sheet, drawn in millimetres from the layout the photo reader uses.
  *  `version` is null when people must not know there are versions. */
-export default function AnswerSheet({ layout: L, items, code, name, version, title, className, hideCode }: {
-  layout: Layout; items: Item[]; code: string; name: string | null; version: string | null; title: string; className: string | null; hideCode?: boolean;
+export default function AnswerSheet({ layout: L, items, code, name, version, title, className, hideCode, nameWord }: {
+  layout: Layout; items: Item[]; code: string; name: string | null; version: string | null; title: string; className: string | null; hideCode?: boolean; nameWord?: string;
 }) {
   const rows = items.filter((i) => i.o.length);
   const qr = QRCode.create(`QB1:${code}`, { errorCorrectionLevel: "Q" }).modules;
@@ -28,6 +28,8 @@ export default function AnswerSheet({ layout: L, items, code, name, version, tit
     if (qr.data[r * qr.size + c]) code2 += `M${L.qr.x + c * cell} ${L.qr.y + r * cell}h${cell}v${cell}h${-cell}z`;
   const cut = (s: string, n: number) => (s.length > n ? s.slice(0, n - 1) + "…" : s);
   const tf = [tr("T"), tr("F")];
+  // "" = nobody writes a name. A long word goes under the line (omr.py name_left knows it too)
+  const word = nameWord ?? tr("Name"), long = word.length > 7;
   return (
     <svg viewBox={`0 0 ${L.width} ${L.height}`} style={{ width: `${L.width}mm`, height: `${L.height}mm` }} className="block" fontFamily="Inter Variable, system-ui, sans-serif">
       <path d={marks} fill="#000" shapeRendering="crispEdges" />
@@ -36,7 +38,7 @@ export default function AnswerSheet({ layout: L, items, code, name, version, tit
       <text x="14" y="4.5" fontSize="4.2" fontWeight="700">{cut(title, 46)}</text>
       <text x="14" y="9" fontSize="3" fill="#555">{[className, version && `${tr("Version")} ${version}`].filter(Boolean).join(" · ")}</text>
       {name ? <text x="14" y="15.5" fontSize="5" fontWeight="600">{cut(name, 42)}</text>
-        : <><text x="14" y="15.5" fontSize="3.4">{tr("Name")}:</text><path d="M27 16h110" stroke="#777" strokeWidth=".25" /></>}
+        : word && <><text x="14" y={long ? 18.6 : 15.5} fontSize={long ? 2.5 : 3.4}>{word}{long ? "" : ":"}</text><path d={long ? "M14 16h123" : "M27 16h110"} stroke="#777" strokeWidth=".25" /></>}
       <text x="14" y="21.5" fontSize="2.9" fill="#444">{tr("Fill the whole circle with a dark pen or pencil. To change an answer, erase it well.")}</text>
       {rows.map((it, i) => {
         const at = L.items[i];

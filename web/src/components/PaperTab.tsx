@@ -8,6 +8,7 @@ import { LocalhostNote, useBaseUrl } from "@/components/Sharing";
 import SheetReview, { sheetLabel, type Sheet } from "@/components/SheetReview";
 import { useToast } from "@/components/Toast";
 import { XIcon } from "@/components/ui";
+import PaperTopEditor, { nameWord, type Top } from "@/components/PaperTop";
 import Icon from "@/components/Icon";
 import { plural, timeAgo } from "@/lib/questionTypes";
 import { tr } from "@/lib/i18n";
@@ -18,7 +19,7 @@ type Row = {
 };
 
 /** A test on paper: print it, photograph the answer sheets, see who is missing. */
-export default function PaperTab({ testId, beforePrint, written }: { testId: string; beforePrint: () => Promise<boolean>; written: number }) {
+export default function PaperTab({ testId, title, beforePrint, written }: { testId: string; title: string; beforePrint: () => Promise<boolean>; written: number }) {
   const toast = useToast();
   const baseUrl = useBaseUrl();
   const [classes, setClasses] = useState<{ id: string; name: string; student_count: number }[]>([]);
@@ -31,6 +32,10 @@ export default function PaperTab({ testId, beforePrint, written }: { testId: str
   const [busy, setBusy] = useState(false);
   const [scan, setScan] = useState<{ url: string; qr: string } | null>(null);
   const [review, setReview] = useState<Sheet | null>(null);
+
+  const [top, setTop] = useState<Top | null>(null);
+  const [editing, setEditing] = useState(false);
+  useEffect(() => { api.get(`/paper/tests/${testId}/top`).then((r) => setTop(r.data)).catch(() => {}); }, [testId]);
 
   const load = useCallback(() => api.get(`/paper/tests/${testId}/sheets`).then((r) => setRows(r.data)).catch(() => setRows((x) => x ?? [])), [testId]);
   useEffect(() => {
@@ -45,13 +50,18 @@ export default function PaperTab({ testId, beforePrint, written }: { testId: str
 
   const fail = (e: any) => { const d = e?.response?.data?.detail; toast(typeof d === "string" ? d : d?.message ? tr(d.message) : tr("That didn't work. Check the connection and try again."), "error"); };
 
+  const saveTop = async () => { if (top) setTop((await api.put(`/paper/tests/${testId}/top`, { ...top, lines: top.lines.filter((l) => l.trim()) })).data); };
+  const nameless = top?.name === "";
+  const className = classes.find((c) => c.id === classId)?.name ?? null;
+
   async function print() {
     setBusy(true);
     const win = window.open("about:blank", "_blank");     // inside the click, or the browser blocks it
     try {
       if (!(await beforePrint())) { win?.close(); return; }
+      await saveTop();
       const r = await api.post(`/paper/tests/${testId}/print`, {
-        versions, photocopy: how === "photocopy", look_alike: how !== "letters", copies, ...(classId ? { class_id: classId, blank_names: blank } : {}),
+        versions, photocopy: how === "photocopy", look_alike: how !== "letters", copies, ...(classId ? { class_id: classId, blank_names: blank && !nameless } : {}),
       });
       const url = `/paper/${r.data.batch_id}`;
       if (win) win.location.href = url; else window.location.href = url;
@@ -110,9 +120,15 @@ export default function PaperTab({ testId, beforePrint, written }: { testId: str
                 </label>))}
             </div>
           </div>
-          {classId && how !== "photocopy" && <label className="flex items-start gap-2 text-sm text-gray-700"><input type="checkbox" checked={blank} onChange={(e) => setBlank(e.target.checked)} className="mt-1" />
+          {top && <div className="flex items-start gap-3 rounded-lg border-2 border-gray-200 px-3 py-2">
+            <div className="flex-1 min-w-0"><p className="text-sm font-semibold text-gray-900">{tr("Top of the page")}</p>
+              <p className="text-xs text-gray-600 break-words">{[top.lines.find((l) => l.trim()), nameless ? tr("no name") : nameWord(top), ...top.fields.map((f) => (f.value ? `${f.label}: ${f.value}` : f.label)), top.note.trim() && tr("instructions")].filter(Boolean).join(" · ")}</p>
+              {nameless && classId && <p className="text-xs text-amber-800 mt-1">{tr("Without a name, these won't go to the group's grade book.")}</p>}</div>
+            <button type="button" onClick={() => setEditing(true)} className="btn-outline !py-1.5 !px-3 text-sm shrink-0">{tr("Change")}</button>
+          </div>}
+          {classId && !nameless && how !== "photocopy" && <label className="flex items-start gap-2 text-sm text-gray-700"><input type="checkbox" checked={blank} onChange={(e) => setBlank(e.target.checked)} className="mt-1" />
             <span>{tr("Leave the name blank, to hand them out in any order")}<span className="block text-xs text-gray-500">{tr("People write their name. After each photo you choose who it is from the list.")}</span></span></label>}
-          {how !== "photocopy" && (!classId || blank) && <label className="block"><span className="label">{tr("How many")}</span><input type="number" min={1} max={200} value={copies} onChange={(e) => setCopies(Math.max(1, Math.min(200, Number(e.target.value) || 1)))} className="input w-24" /></label>}
+          {how !== "photocopy" && (!classId || (blank && !nameless)) && <label className="block"><span className="label">{tr("How many")}</span><input type="number" min={1} max={200} value={copies} onChange={(e) => setCopies(Math.max(1, Math.min(200, Number(e.target.value) || 1)))} className="input w-24" /></label>}
           {written > 0 && <p className="text-xs text-gray-500 bg-gray-50 rounded-lg px-3 py-2">{tr("{0} answered in writing: people write on the question paper and you give the points here, in Results.", plural(written, "question"))}</p>}
           <button onClick={print} disabled={busy} className="btn-primary w-full !py-2.5">{busy ? tr("Preparing…") : tr("Prepare the pages")}</button>
         </section>
@@ -166,8 +182,9 @@ export default function PaperTab({ testId, beforePrint, written }: { testId: str
         );
       })}
 
+      {editing && top && <PaperTopEditor top={top} title={title} className={className} onChange={setTop} onClose={() => { setEditing(false); saveTop().catch(fail); }} />}
       {review && (
-        <div className="fixed inset-0 z-50 bg-black/40 grid place-items-center p-4" onClick={() => setReview(null)}>
+        <div className="fixed inset-0 z-50 !mt-0 bg-black/40 grid place-items-center p-4" onClick={() => setReview(null)}>
           <div className="bg-white rounded-2xl shadow-lift w-full max-w-3xl max-h-[90vh] overflow-y-auto p-6" role="dialog" aria-label={sheetLabel(review)} onClick={(e) => e.stopPropagation()}>
             <div className="flex justify-between mb-3"><div><h2 className="font-display text-xl font-bold">{sheetLabel(review)}</h2><p className="text-xs text-gray-500">{tr("Version")} {review.version}{review.score_pct !== null && ` · ${review.score_pct}%`} · {tr("What was read, next to the photo. Change anything that's wrong.")}</p></div>
               <button onClick={() => setReview(null)} aria-label={tr("Close")} className="p-1.5 h-fit text-gray-400"><XIcon /></button></div>

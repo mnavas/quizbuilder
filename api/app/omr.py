@@ -208,12 +208,18 @@ def read_sheet(photo: Photo, options: list[int], multi: list[bool]) -> tuple[lis
     return out, flat
 
 
-def same_page(a: np.ndarray, b: np.ndarray) -> bool:
+def name_left(label: str | None) -> float:
+    """Where the line for the name starts, in mm. A long label ("Who is answering") is
+    printed under the line, which then starts further left. Same rule as AnswerSheet.tsx."""
+    return 14.0 if len(label or "") > 7 else 27.0
+
+
+def same_page(a: np.ndarray, b: np.ndarray, left: float = 27.0) -> bool:
     """Whether two straightened photos show the same handwritten name, so probably the
     same piece of paper. Only a hint for a person: two empty name lines also match."""
     def ink(flat: np.ndarray, slack: int) -> np.ndarray:
         g = cv2.cvtColor(flat, cv2.COLOR_BGR2GRAY)[int(9.5 * PX) - slack:int(15 * PX) + slack,
-                                                   int(27.5 * PX) - slack:int(137 * PX) + slack]
+                                                   int((left + 0.5) * PX) - slack:int(137 * PX) + slack]
         paper = cv2.GaussianBlur(cv2.morphologyEx(g, cv2.MORPH_CLOSE, np.ones((41, 41), np.uint8)), (31, 31), 0)
         dark = np.clip(1 - g.astype(np.float32) / np.maximum(paper, 1), 0, 1)
         return np.where(dark > 0.25, dark, 0).astype(np.float32)

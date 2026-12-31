@@ -644,6 +644,7 @@ async def clone_test(
         available_until=source.available_until,
         practice_enabled=source.practice_enabled,
         flashcards=source.flashcards,
+        paper_json=source.paper_json,
         blocks=[],
     )
     db.add(new_test)

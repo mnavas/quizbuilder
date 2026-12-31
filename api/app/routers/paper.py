@@ -2,6 +2,7 @@
 A test on paper: print it (several versions, one sheet per student) and grade it
 from photos.
 
+    GET/PUT /paper/tests/{id}/top    what goes at the top of the page
     POST /paper/tests/{id}/print     make the sheets of a class (or loose ones)
     GET  /paper/batches/{id}         everything the print page draws
     GET  /paper/tests/{id}/sheets    who has been graded, who is missing
@@ -24,6 +25,7 @@ import secrets
 import uuid
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from typing import Annotated
 
 import cv2
 import numpy as np
@@ -43,7 +45,7 @@ from app.config import settings
 from app.db import get_db
 from app.grading import hand_in
 from app.models.core import (
-    Answer, PaperSheet, Question, SchoolClass, Session, SessionQuestion, Student, Test, TestBlock,
+    Answer, MediaFile, PaperSheet, Question, SchoolClass, Session, SessionQuestion, Student, Test, TestBlock,
     TestBlockQuestion, User,
 )
 from app.options import can_shuffle
@@ -66,6 +68,20 @@ class PrintIn(BaseModel):
     shuffle_options: bool = True
     look_alike: bool = False                   # same questions, only the answers move; no version on the page
     photocopy: bool = False                    # one page of each version, to photocopy; look_alike comes with it
+
+
+class TopField(BaseModel):
+    label: str = Field(max_length=40)
+    value: str = Field("", max_length=80)      # empty: a line to write on
+
+
+class PaperTop(BaseModel):
+    """What goes at the top of a printed test. All of it is optional."""
+    image: uuid.UUID | None = None             # a picture from /media
+    lines: list[Annotated[str, Field(max_length=120)]] = Field([], max_length=3)
+    fields: list[TopField] = Field([], max_length=6)
+    note: str = Field("", max_length=400)
+    name: str | None = Field(None, max_length=30)   # what the name is called; None: "Name"; "": nobody writes one
 
 
 class SheetRow(BaseModel):
@@ -238,6 +254,34 @@ async def _new_code(db: AsyncSession, taken: set[str]) -> str:
             return code
 
 
+@router.get("/tests/{test_id}/top", response_model=PaperTop)
+async def read_top(test_id: str, user: User = Depends(staff), db: AsyncSession = Depends(get_db)):
+    """What this test prints at the top. If nobody has chosen it yet, the header and the
+    fields of the last test printed: without their values (an old date would be wrong), its
+    instructions, or its lack of a name."""
+    test = await _load_test(test_id, user.tenant_id, db)
+    if test.paper_json is not None:
+        return test.paper_json
+    last = (await db.execute(
+        select(PaperSheet.print_json).where(PaperSheet.tenant_id == user.tenant_id, PaperSheet.print_json.is_not(None))
+        .order_by(PaperSheet.created_at.desc()).limit(1))).scalar_one_or_none() or {}
+    return {"image": last.get("image"), "lines": last.get("lines") or [], "name": last.get("name") or None,
+            "fields": [{"label": f["label"]} for f in last.get("fields") or []]}
+
+
+@router.put("/tests/{test_id}/top", response_model=PaperTop)
+async def save_top(test_id: str, body: PaperTop, user: User = Depends(staff), db: AsyncSession = Depends(get_db)):
+    test = await _load_test(test_id, user.tenant_id, db)
+    if body.image and not (await db.execute(select(MediaFile.id).where(
+            MediaFile.id == str(body.image), MediaFile.tenant_id == user.tenant_id, MediaFile.mime_type.startswith("image/")))).first():
+        raise HTTPException(status_code=422, detail="This picture isn't here any more")
+    top = body.model_dump(mode="json")
+    top["fields"] = [f for f in top["fields"] if f["label"].strip()]
+    test.paper_json = top
+    await db.commit()
+    return top
+
+
 @router.post("/tests/{test_id}/print", status_code=201)
 async def print_sheets(test_id: str, body: PrintIn, user: User = Depends(staff), db: AsyncSession = Depends(get_db)):
     test = await _load_test(test_id, user.tenant_id, db)
@@ -257,7 +301,8 @@ async def print_sheets(test_id: str, body: PrintIn, user: User = Depends(staff),
         if not students:
             raise HTTPException(status_code=400, detail="This group has nobody in it yet")
         if not body.blank_names and not body.photocopy:
-            people = list(students)
+            # A sheet without a name isn't tied to anybody, only counted
+            people = [None] * len(students) if _nameless(test.paper_json) else list(students)
     if body.photocopy:
         people = [None] * body.versions
     taken: set[str] = set()
@@ -266,7 +311,7 @@ async def print_sheets(test_id: str, body: PrintIn, user: User = Depends(staff),
         db.add(PaperSheet(
             code=await _new_code(db, taken), tenant_id=user.tenant_id, test_id=test.id, batch_id=batch,
             class_id=body.class_id, student_id=s.id if s else None, name=s.name if s else None,
-            version="ABCDE"[v], items_json=versions[v], created_by=user.id,
+            version="ABCDE"[v], items_json=versions[v], print_json=test.paper_json, created_by=user.id,
             look_alike=look_alike, blank_name=s is None, position=i, master=body.photocopy,
         ))
     await db.commit()
@@ -296,6 +341,7 @@ async def read_batch(batch_id: str, user: User = Depends(staff), db: AsyncSessio
     return {
         "title": test.title, "description": test.description, "test_id": test.id,
         "class_name": school_class.name if school_class else None,
+        "top": sheets[0].print_json,
         "look_alike": sheets[0].look_alike, "photocopy": sheets[0].master,
         "layout": omr.sheet_layout(sum(1 for i in sheets[0].items_json if i["o"])),
         "versions": versions,
@@ -365,6 +411,11 @@ def _bubble_items(sheet: PaperSheet) -> list[dict]:
     return [i for i in sheet.items_json if i["o"]]
 
 
+def _nameless(top: dict | None) -> bool:
+    """Printed without a place for the name: nobody is asked whose sheet it is."""
+    return (top or {}).get("name") == ""
+
+
 def _number(sheet: PaperSheet) -> int | None:
     return sheet.position if sheet.master_id else None
 
@@ -382,7 +433,8 @@ async def _out(sheet: PaperSheet, db: AsyncSession, already: bool = False, twin:
             Answer.session_id == sheet.session_id, Answer.needs_review.is_(True)))).all())
     test = await db.get(Test, sheet.test_id)
     people: list[Person] = []
-    if sheet.blank_name and sheet.class_id:
+    nameless = _nameless(sheet.print_json)
+    if sheet.blank_name and sheet.class_id and not nameless:
         taken = set((await db.execute(select(PaperSheet.student_id).where(
             PaperSheet.batch_id == sheet.batch_id, PaperSheet.id != sheet.id, PaperSheet.student_id.is_not(None)))).scalars())
         people = [Person(id=s.id, name=s.name) for s in await class_students(sheet.class_id, db) if s.id not in taken]
@@ -395,7 +447,7 @@ async def _out(sheet: PaperSheet, db: AsyncSession, already: bool = False, twin:
                for i, r, at in zip(_bubble_items(sheet), readings, places)],
         score_pct=session.score_pct if session else None, to_grade=waiting,
         session_id=sheet.session_id, test_title=test.title if test else "",
-        blank_name=sheet.blank_name, student_id=sheet.student_id, people=people,
+        blank_name=sheet.blank_name and not nameless, student_id=sheet.student_id, people=people,
         number=_number(sheet), twin=twin,
     )
 
@@ -415,6 +467,7 @@ async def _copy_of(master: PaperSheet, photo_hash: str, who: Scanner, db: AsyncS
     sheet = PaperSheet(
         id=str(uuid.uuid4()), code=await _new_code(db, set()), tenant_id=master.tenant_id, test_id=master.test_id,
         batch_id=master.batch_id, class_id=master.class_id, version=master.version, items_json=master.items_json,
+        print_json=master.print_json,
         look_alike=True, blank_name=True, position=last + 1, master_id=master.id, photo_hash=photo_hash,
         state="printed", created_by=who.user_id, created_at=master.created_at,
     )
@@ -422,10 +475,10 @@ async def _copy_of(master: PaperSheet, photo_hash: str, who: Scanner, db: AsyncS
     return sheet, True
 
 
-def _looks_like(flat: np.ndarray, paths: list[Path]) -> int | None:
+def _looks_like(flat: np.ndarray, paths: list[Path], left: float) -> int | None:
     for i, p in enumerate(paths):
         other = cv2.imread(str(p))
-        if other is not None and other.shape == flat.shape and omr.same_page(flat, other):
+        if other is not None and other.shape == flat.shape and omr.same_page(flat, other, left):
             return i
     return None
 
@@ -433,11 +486,14 @@ def _looks_like(flat: np.ndarray, paths: list[Path]) -> int | None:
 async def _twin(sheet: PaperSheet, flat: np.ndarray, db: AsyncSession) -> str | None:
     """Another photo with the same marks and the same handwriting: probably the same
     paper, photographed twice. The person holding it decides."""
+    if _nameless(sheet.print_json):
+        return None               # no handwriting to compare: equal answers can be two people
     marks = [r["marks"] for r in sheet.reading_json or []]
     rows = (await db.execute(select(PaperSheet).where(
         PaperSheet.master_id == sheet.master_id, PaperSheet.id != sheet.id, PaperSheet.image_path.is_not(None)))).scalars()
     same = [o for o in rows if [r["marks"] for r in o.reading_json or []] == marks]
-    at = await run_in_threadpool(_looks_like, flat, [Path(settings.media_root) / str(o.image_path) for o in same])
+    at = await run_in_threadpool(_looks_like, flat, [Path(settings.media_root) / str(o.image_path) for o in same],
+                                 omr.name_left((sheet.print_json or {}).get("name")))
     return None if at is None else _label(same[at])
 
 
@@ -566,7 +622,9 @@ async def settle(code: str, body: SettleIn, who: Scanner = Depends(scanner), db:
         elif r["state"] == "check":
             raise HTTPException(status_code=422, detail=f"Question {item['n']} still needs checking")
     sheet.reading_json = readings
-    if body.student_id and sheet.blank_name and body.student_id != sheet.student_id:
+    if _nameless(sheet.print_json):
+        pass                      # printed without a name: it stays that way
+    elif body.student_id and sheet.blank_name and body.student_id != sheet.student_id:
         person = next((p for p in (await _out(sheet, db)).people if p.id == body.student_id), None)
         if not person:
             raise HTTPException(status_code=409, detail="This person already has another sheet")
