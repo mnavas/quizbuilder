@@ -194,7 +194,7 @@ start sets the session's `access_code_id` and increments `use_count`.
 
 ### SchoolClass and Student (`classes`, `students`)
 
-A teacher's list of names. Students are not user accounts.
+An instructor's list of names. Students are not user accounts.
 
 | Column | Description |
 |---|---|
@@ -234,7 +234,7 @@ One attempt by one taker on one test.
 | `taker_id` | UUID FK | Null for anonymous takers |
 | `taker_email` | string | Provided voluntarily by the taker at start |
 | `access_code_id` | UUID FK | Set when access=code |
-| `status` | string | `active` \| `submitted` \| `expired` \| `void` (set aside by a teacher) |
+| `status` | string | `active` \| `submitted` \| `expired` \| `void` (set aside by an instructor) |
 | `student_id` | UUID FK | The student in a class, for paper and personal codes |
 | `source` | string | `online` \| `paper` |
 | `started_at` | timestamp | |

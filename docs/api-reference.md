@@ -333,7 +333,7 @@ Requires `admin` or `manager` role.
 - `GET /paper/tests/{test_id}/sheets` — state of each sheet: `printed`, `to_check`, `graded`
 - `POST /paper/tests/{test_id}/pass` — a 12-hour token that only reads sheets of this test, for the phone
 - `POST /paper/scan` (`multipart/form-data`: `file`, optional `code`, optional `again=true`) — reads one sheet. 422 with `{"code": "no_corners" | "several" | "no_code" | "not_image", "message"}` when the photo can't be used
-- `GET /paper/sheets/{code}`, `DELETE` (a photocopy photographed twice), `PUT` with the marks a teacher settled and, for a sheet with a blank name, `student_id` or `name`, `GET /paper/sheets/{code}/photo`
+- `GET /paper/sheets/{code}`, `DELETE` (a photocopy photographed twice), `PUT` with the marks an instructor settled and, for a sheet with a blank name, `student_id` or `name`, `GET /paper/sheets/{code}/photo`
 
 ---
 

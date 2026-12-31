@@ -240,7 +240,7 @@ export default function TakePage() {
   // ── Boot: resume an attempt in this browser, else show the test info ──
   useEffect(() => {
     (async () => {
-      // A teacher can hand over an unfinished attempt with ?resume=…
+      // An instructor can hand over an unfinished attempt with ?resume=…
       const asked = new URLSearchParams(window.location.search).get("resume");
       if (asked) { localStorage.setItem(storeKey(code), asked); window.history.replaceState(null, "", window.location.pathname); }
       const saved = localStorage.getItem(storeKey(code));

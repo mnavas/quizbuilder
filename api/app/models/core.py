@@ -265,7 +265,7 @@ class AccessCode(Base):
 
 
 class SchoolClass(Base):
-    """A teacher's class list. Grades are shown out of `grade_max` (10 in Ecuador)."""
+    """An instructor's class list. Grades are shown out of `grade_max` (10 in Ecuador)."""
     __tablename__ = "classes"
 
     id: Mapped[str] = mapped_column(UUID(as_uuid=False), primary_key=True, default=_uuid)
@@ -298,7 +298,7 @@ class PaperSheet(Base):
     items_json is the order this sheet was printed in, so a reading means the same
     thing even if the test is edited later:
         [{"q": question id, "n": printed number, "type": ..., "o": [option ids]}]
-    `o` is empty for questions answered in writing (graded by the teacher).
+    `o` is empty for questions answered in writing (graded by the instructor).
 
     state: printed → to_check (a mark was unclear: a person decides) → graded.
     A grade exists only in the last one.
@@ -316,7 +316,7 @@ class PaperSheet(Base):
     version: Mapped[str] = mapped_column(String(2), nullable=False)
     # Versions that differ only in where the answers are; the version is never printed
     look_alike: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default="false")
-    # The person writes the name; the teacher says whose sheet it is after the photo
+    # The person writes the name; the instructor says whose sheet it is after the photo
     blank_name: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default="false")
     position: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
     # A page made to be photocopied. It is never graded itself: each photo of a copy
@@ -368,7 +368,7 @@ class Session(Base):
     )
     # source: online | paper
     source: Mapped[str] = mapped_column(String(10), nullable=False, default="online", server_default="online")
-    # status: active | submitted | expired | void (set aside by the teacher: doesn't count)
+    # status: active | submitted | expired | void (set aside by the instructor: doesn't count)
     status: Mapped[str] = mapped_column(String(20), nullable=False, default="active")
     started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     submitted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

@@ -1,5 +1,5 @@
 """
-Tests for the 0.2.0 teacher/student flows: test info before starting, resuming
+Tests for the 0.2.0 instructor/student flows: test info before starting, resuming
 an attempt, true/false scoring with legacy option ids, blank essays, grading,
 results overview / question stats / CSV, and undoing a delete.
 """

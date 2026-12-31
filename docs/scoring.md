@@ -100,19 +100,19 @@ The `show_score` field controls whether `score_pct` and `passed` are included:
 
 ## Changing the answer key
 
-Saving a question with a new right answer or new points scores every handed-in answer to it again (`regrade_question` in `app/grading.py`). Points a teacher gave by hand stay. `PUT /questions/{id}` returns how many attempts changed in `regraded`.
+Saving a question with a new right answer or new points scores every handed-in answer to it again (`regrade_question` in `app/grading.py`). Points an instructor gave by hand stay. `PUT /questions/{id}` returns how many attempts changed in `regraded`.
 
 ---
 
 ## Time limits
 
-`expires_at` is enforced by the server. An attempt whose time ran out is handed in with its saved answers, by the student's page or the next time a teacher looks at the results.
+`expires_at` is enforced by the server. An attempt whose time ran out is handed in with its saved answers, by the student's page or the next time an instructor looks at the results.
 
 ---
 
 ## Paper
 
-A sheet is read by `app/omr.py`: four corner markers straighten the photo, a QR code says whose sheet and which version it is, and each bubble is compared with the paper around it. Every mark is `ok`, `blank` or `check`. Nothing is scored while a mark is in `check`; a teacher settles it first. From there a sheet is an ordinary attempt (`source = "paper"`) with the same scoring.
+A sheet is read by `app/omr.py`: four corner markers straighten the photo, a QR code says whose sheet and which version it is, and each bubble is compared with the paper around it. Every mark is `ok`, `blank` or `check`. Nothing is scored while a mark is in `check`; an instructor settles it first. From there a sheet is an ordinary attempt (`source = "paper"`) with the same scoring.
 
 ---
 
@@ -125,7 +125,7 @@ If a taker did not answer a question (navigated past it without saving), no `Ans
 ## Manual Review Flow (Current State)
 
 1. Taker submits → `review_status = "awaiting_review"` if any open answers exist. A blank open answer is scored 0 straight away and never waits for a reviewer.
-2. The teacher opens **Results** → the test → **To grade** (or follows the "to grade" link on the Tests page).
+2. The instructor opens **Results** → the test → **To grade** (or follows the "to grade" link on the Tests page).
 3. For each open answer they pick the points (0 … the question's points) and may add a comment — `PUT /results/{session_id}/answers/{question_id}/grade`.
 4. When all open answers are graded → `review_status = "reviewed"`, `score_pct` and `passed` are computed.
 

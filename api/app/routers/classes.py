@@ -50,7 +50,7 @@ class ClassDetail(ClassOut):
 
 class GradeCell(BaseModel):
     session_id: str
-    score_pct: int | None          # None: waiting for the teacher to grade
+    score_pct: int | None          # None: waiting for the instructor to grade
     source: str
 
 

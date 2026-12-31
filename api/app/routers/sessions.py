@@ -112,7 +112,7 @@ class AnswerOut(BaseModel):
     is_correct: bool | None
     points: int = 1
     explanation_json: dict | None = None   # with the right answer, never before
-    comment: str | None = None             # what the teacher wrote when grading
+    comment: str | None = None             # what the instructor wrote when grading
 
 
 class ResultOut(BaseModel):

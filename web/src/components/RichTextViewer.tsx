@@ -22,7 +22,7 @@ function escapeHtml(str: string): string {
 
 /** Tests can come from a file somebody else made: only ordinary addresses. */
 function safeUrl(url: unknown): string {
-  // Before 0.5.0 pictures were saved with the address of the teacher's own computer
+  // Before 0.5.0 pictures were saved with the address of the instructor's own computer
   const u = String(url ?? "").trim().replace(/^https?:\/\/[^/]+(?=\/api\/v1\/media\/)/i, "");
   return /^(https?:|mailto:|\/|#|data:image\/(png|jpe?g|gif|webp);)/i.test(u) ? u : "#";
 }

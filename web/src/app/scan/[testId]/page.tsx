@@ -10,7 +10,7 @@ import { plural } from "@/lib/questionTypes";
 import { tr } from "@/lib/i18n";
 
 /*
- * The teacher's phone: one photo per answer sheet, the grade a moment later.
+ * The instructor's phone: one photo per answer sheet, the grade a moment later.
  * Opened from the QR on the test's Paper tab. The pass travels after the # so it
  * never reaches a server log, and it only opens this test.
  */

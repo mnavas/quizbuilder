@@ -1,6 +1,6 @@
 """
 Everything that turns answers into a grade, in one place: handing in, attempts whose
-time ran out, a teacher's points, and correcting an answer key after the fact.
+time ran out, an instructor's points, and correcting an answer key after the fact.
 """
 
 from datetime import datetime, timedelta, timezone
@@ -29,7 +29,7 @@ def is_blank(value) -> bool:
 
 def _score_one(question: Question, value: dict | None, test: Test, on_paper: bool) -> tuple[int | None, bool]:
     auto, review = score_answer(question, value, test.multiple_select_scoring)
-    # A blank open answer can only earn 0, so the teacher isn't asked to grade it.
+    # A blank open answer can only earn 0, so the instructor isn't asked to grade it.
     # On paper the server can't know: the answer is written on the sheet.
     if review and is_blank(value) and not on_paper:
         return 0, False
@@ -107,7 +107,7 @@ async def finish_overdue(test_ids: list[str], db: AsyncSession) -> int:
 
 async def regrade_question(question: Question, db: AsyncSession) -> int:
     """The answer key or points changed: score every handed-in answer to it again.
-    Points a teacher gave by hand stay. Returns how many attempts changed."""
+    Points an instructor gave by hand stay. Returns how many attempts changed."""
     ids = (await db.execute(
         select(SessionQuestion.session_id).join(Session, Session.id == SessionQuestion.session_id)
         .where(SessionQuestion.question_id == question.id, Session.status.in_(("submitted", "void")))

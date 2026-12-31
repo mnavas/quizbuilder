@@ -283,7 +283,7 @@ function AttemptDrawer({ id, onClose, onChanged, onStep, position }: {
 
 export default function TestResults({ testId, title, token, gradeFirst = false, onShare }: {
   testId: string; title: string; token?: string | null; gradeFirst?: boolean;
-  /** Shown in the empty state: takes the teacher to where the test is handed out. */
+  /** Shown in the empty state: takes the instructor to where the test is handed out. */
   onShare?: () => void;
 }) {
   const toast = useToast();

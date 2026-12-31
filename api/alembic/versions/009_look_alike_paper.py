@@ -1,7 +1,7 @@
 """paper sheets: versions nobody can tell apart, photocopies, blank names, printing order
 
 - look_alike: the versions only differ in where the answers are, and no page says which one it is
-- blank_name: the person writes the name; the teacher says whose it is after the photo
+- blank_name: the person writes the name; the instructor says whose it is after the photo
 - master / master_id / photo_hash: a page to photocopy; every photo of a copy makes its own row
 - position: the order the sheets come out of the printer (neighbours get different versions)
 

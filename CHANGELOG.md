@@ -84,7 +84,7 @@ From a list of questions to finished grades, without internet: on screens, as a 
 - Short answers accept several spellings, and can ignore accents.
 - Changing a right answer or its points corrects the grades already given, and says how many changed.
 - Fixed: opening and closing times were hours off, depending on the time zone.
-- Fixed: a picture inside a question only showed on the teacher's computer. Pictures already in your tests show too.
+- Fixed: a picture inside a question only showed on the instructor's computer. Pictures already in your tests show too.
 - Fixed: downloading a test left out its pictures and recordings.
 - Fixed: a file that gave a single answer as a list lost its right answer. Those questions get it back; to correct attempts graded meanwhile, change the answer and change it back.
 - Fixed: question numbers could start anywhere but 1.
@@ -92,7 +92,7 @@ From a list of questions to finished grades, without internet: on screens, as a 
 ### Taking a test
 - The time limit counts on the server: a phone with the wrong clock no longer loses time, and an attempt left open is handed in with what was saved.
 - An answer already checked can't be changed afterwards.
-- The explanation, the points and the teacher's comment now appear with the result.
+- The explanation, the points and the instructor's comment now appear with the result.
 
 ### Results
 - Hand in for a student, continue on another device, or set an attempt aside so they can try again.
@@ -100,13 +100,13 @@ From a list of questions to finished grades, without internet: on screens, as a 
 
 ### Live game
 - Several phones no longer get errors when the time ends; a double click no longer skips a question; people can join late.
-- Only teachers can run a game. Before, a student account could, and see the answers.
+- Only instructors can run a game. Before, a student account could, and see the answers.
 
 ### Running it
 - `backup`, `restore` and `password` commands.
-- Teachers stay signed in while they work (it used to end after an hour). Guessing passwords gets slower after six tries.
+- Instructors stay signed in while they work (it used to end after an hour). Guessing passwords gets slower after six tries.
 - **Users**: plain names for what each person does, new password, close and reopen an account.
-- The teacher's pages work on a phone.
+- The instructor's pages work on a phone.
 - Up-to-date versions of everything it's built on (Next.js 16, React 19, FastAPI), closing known security holes.
 
 ## 0.4.0 — 2026-12-18
@@ -157,9 +157,9 @@ Tests were too packed: every row carried Edit, Results, Share, Publish and a lon
 
 ## 0.2.0 — 2026-12-17
 
-A pass over the whole app for teachers and students, following the project's UX principles.
+A pass over the whole app for instructors and students, following the project's UX principles.
 
-### Teachers
+### Instructors
 - **Tests page**: one main button per test — *Add questions* when empty, *Publish* for a draft, *Share* once published. Each test shows how many handed in, the average, who is taking it right now and a **✎ to grade** link. Filters (All / Published / Drafts), one **Import** menu, and drop files anywhere on the page to import them.
 - **Delete has Undo** instead of a "delete permanently?" dialog (tests were already only marked deleted).
 - **Share dialog**: the code, the direct link and a QR code in one place, **Show big** for a projector, access codes and the practice-app QR as tabs, and a warning when links point at `localhost`.
@@ -180,7 +180,7 @@ A pass over the whole app for teachers and students, following the project's UX 
 - When time runs out the answers are handed in automatically (no confirmation box).
 - Keyboard: A–D / 1–4 to choose, T / F for true/false, Enter or → for next.
 - A **review screen** before handing in shows skipped questions.
-- A clearer result: score ring, pass/fail, how many were right, and what is still waiting for the teacher.
+- A clearer result: score ring, pass/fail, how many were right, and what is still waiting for the instructor.
 - Live game: the phone shows which answer you picked.
 
 ### Phone app
@@ -191,7 +191,7 @@ A pass over the whole app for teachers and students, following the project's UX 
 
 ### Fixes
 - True/false questions created by the old editor (answer stored as "A"/"B") were always scored wrong; scoring now understands both forms (web, live game and phone app).
-- A blank essay is scored 0 at once instead of waiting for a teacher.
+- A blank essay is scored 0 at once instead of waiting for an instructor.
 - "Show correct answers: after I grade" now works.
 - The results CSV download failed (it called an undefined address without signing in).
 - Results showed the wrong status names; answers in results now appear in the order the student saw them.

@@ -15,7 +15,7 @@ type PreviewBlock = { title: string | null; order: number; context_json: any; qu
 type PreviewData = { id: string; title: string; blocks: PreviewBlock[] };
 
 /**
- * Teacher's walk-through of a test as students will see it, with the right
+ * Instructor's walk-through of a test as students will see it, with the right
  * answers highlighted. ← / → move between questions, Esc closes.
  */
 export default function TestPreview({ testId, onClose }: { testId: string; onClose: () => void }) {

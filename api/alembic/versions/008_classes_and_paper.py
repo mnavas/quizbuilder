@@ -1,6 +1,6 @@
 """class lists, paper tests, answer locking; corrects scores that counted passages
 
-- classes / students: a teacher's lists, so a grade belongs to a person
+- classes / students: an instructor's lists, so a grade belongs to a person
 - paper_sheets: one printed answer sheet (its question/option order and what was read)
 - sessions.student_id / source, access_codes.student_id
 - answers.checked_at: set once the student has been shown the right answer

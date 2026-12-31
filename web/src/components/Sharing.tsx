@@ -10,7 +10,7 @@ import { copyText } from "@/lib/copy";
 import { tr } from "@/lib/i18n";
 
 /*
- * The pieces a teacher uses to get students to a test, shown right on the
+ * The pieces an instructor uses to get students to a test, shown right on the
  * test's Share with students and Practice app tabs: the code + QR (with a full-screen view for
  * a projector), access codes, and the practice-app QR.
  */

@@ -81,7 +81,7 @@ async def test_students_cannot_run_a_live_game(client, admin_token):
     assert (await client.post(f"{API}/live/games", headers=auth(student), json={"test_id": t["id"]})).status_code == 403
     g = (await client.post(f"{API}/live/games", headers=auth(admin_token), json={"test_id": t["id"]})).json()
     assert (await client.post(f"{API}/live/games/{g['game_id']}/next", headers=auth(student))).status_code == 403
-    # Signing in to take a test: the teacher sees who it was
+    # Signing in to take a test: the instructor sees who it was
     r = await client.post(f"{API}/sessions/take/{t['link_token']}", json={}, headers=auth(student))
     await submit(client, r.json())
     rows = (await client.get(f"{API}/results?test_id={t['id']}", headers=auth(admin_token))).json()
@@ -103,7 +103,7 @@ async def test_correcting_the_key_corrects_the_grades(client, admin_token):
         "type": "multiple_choice", "prompt": "x", "options": [{"id": "A", "text": "1"}, {"id": "B", "text": "2"}], "correct_answer": "A"})
     assert r.json()["regraded"] == 1
     assert (await client.get(f"{API}/sessions/{s['id']}/result")).json()["score_pct"] == 50
-    # A grade given by hand is the teacher's: a new key doesn't touch it
+    # A grade given by hand is the instructor's: a new key doesn't touch it
     await client.put(f"{API}/results/{s['id']}/answers/{qid}/grade", headers=auth(admin_token), json={"score": 1, "comment": "Bien"})
     r = await client.put(f"{API}/questions/{qid}", headers=auth(admin_token), json={
         "type": "multiple_choice", "prompt": "x", "options": [{"id": "A", "text": "1"}, {"id": "B", "text": "2"}], "correct_answer": "B"})

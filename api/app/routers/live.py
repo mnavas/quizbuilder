@@ -122,7 +122,7 @@ class AnswerRequest(BaseModel):
 
 
 class NextRequest(BaseModel):
-    """What the host screen was showing when the teacher pressed Next."""
+    """What the host screen was showing when the instructor pressed Next."""
     from_state: str
     from_index: int
 

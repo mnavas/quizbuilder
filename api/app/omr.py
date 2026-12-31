@@ -151,7 +151,7 @@ def read_sheet(photo: Photo, options: list[int], multi: list[bool]) -> tuple[lis
     whether several may be filled.
 
     Returns one {"marks": [indexes], "state": ok|blank|check, "dark": [..]} per
-    question, and the straightened sheet for the teacher to look at.
+    question, and the straightened sheet for the instructor to look at.
     """
     lay = sheet_layout(len(options))
     flat = _straighten(photo, lay["height"], sorted(photo.corners), PX)

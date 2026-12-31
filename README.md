@@ -12,7 +12,7 @@
 | [**360 reviews and surveys**](https://mnavas.github.io/quizbuilder-page/for/360-feedback.html) | Questions with no right or wrong answer, added up by area. Names are optional. |
 | [**Trivia night**](https://mnavas.github.io/quizbuilder-page/for/trivia-night.html) | The TV shows the question, every phone is a buzzer. At home, in a bar or at a wedding. |
 | [**Psychologists and interviewers**](https://mnavas.github.io/quizbuilder-page/for/questionnaires.html) | Your questionnaire on their phone, on paper read from a photo, or filled in by you as you talk. |
-| [**Teachers**](https://mnavas.github.io/quizbuilder-page/for/teachers.html) | Games, spelling bees with sound, random questions each time, practice at home. And paper tests graded with your phone. |
+| [**Instructors**](https://mnavas.github.io/quizbuilder-page/for/teachers.html) | Games, spelling bees with sound, random questions each time, practice at home. And paper tests graded with your phone. |
 | [**Clubs, churches, libraries, NGOs, researchers**](https://mnavas.github.io/quizbuilder-page/for/surveys-and-field-work.html) | Olympiads, youth groups, field questionnaires where there is no signal. |
 
 **Start from an example:** trivia night, exam practice, course feedback, safety induction, 360 review, team survey and a party game are inside, under **Tests → Examples**.
@@ -116,7 +116,7 @@ Other people open that URL in their browser — no installation needed on their 
 ## Documentation
 
 Full documentation is in [`docs/`](docs/) — start with the [overview](docs/overview.md).
-The [guide](docs/teacher-guide.md) walks through writing questions, playing, sharing, paper, surveys and results.
+The [guide](docs/instructor-guide.md) walks through writing questions, playing, sharing, paper, surveys and results.
 
 - [Getting started](docs/getting-started.md) — install, configuration, first run
 - [Question types](docs/question-types.md) · [Scoring](docs/scoring.md) · [Data model](docs/data-model.md)

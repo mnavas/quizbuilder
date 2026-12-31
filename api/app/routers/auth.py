@@ -22,7 +22,7 @@ from app.models.core import User
 router = APIRouter()
 
 # Wrong passwords per (email, address). After FREE_TRIES each new one must wait, a bit
-# longer every time, so nobody can sit guessing the teacher's password. In memory:
+# longer every time, so nobody can sit guessing the instructor's password. In memory:
 # one process serves the app, and a restart forgiving everybody is fine.
 FREE_TRIES, MAX_WAIT = 6, 300
 _failures: dict[tuple[str, str], tuple[int, float]] = {}

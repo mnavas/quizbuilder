@@ -21,7 +21,7 @@ router = APIRouter()
 
 def csv_text(value: str) -> str:
     """A name typed by anybody, made safe for a spreadsheet: a cell starting with
-    one of these characters would run as a formula when the teacher opens the file."""
+    one of these characters would run as a formula when the instructor opens the file."""
     return "'" + value if value[:1] in ("=", "+", "-", "@", "\t", "\r") else value
 
 
@@ -159,7 +159,7 @@ async def results_overview(
     user: User = Depends(require_role("admin", "manager", "reviewer")),
     db: AsyncSession = Depends(get_db),
 ):
-    """One row per test with activity: what a teacher scans first on the Results page."""
+    """One row per test with activity: what an instructor scans first on the Results page."""
     tests = (await db.execute(
         select(Test).where(Test.tenant_id == user.tenant_id, Test.deleted_at.is_(None))
         .order_by(Test.created_at.desc())
@@ -521,7 +521,7 @@ async def grade_answer(
     return await _session_detail(session, test, db)
 
 
-# ── What a teacher can do with one attempt ───────────────────────────────────
+# ── What an instructor can do with one attempt ───────────────────────────────────
 
 @router.post("/{session_id}/hand-in", response_model=SessionDetail)
 async def hand_in_for_student(

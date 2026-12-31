@@ -1,5 +1,5 @@
 /**
- * Questions pasted from a document. Teachers already have their tests written, like
+ * Questions pasted from a document. Instructors already have their tests written, like
  *
  *   1. ¿Cuál es la capital del Ecuador?          2. The sun is a star. (V)
  *   a) Guayaquil                                  3. Escribe un sinónimo de "feliz".

@@ -14,7 +14,7 @@ from photos.
 Sheets are printed one per person, or one per version to photocopy. A photocopied
 sheet has the same code as its brothers, so each photo counts as one more person.
 
-The phone uses a pass (12 hours, this test only), so the teacher's password is never
+The phone uses a pass (12 hours, this test only), so the instructor's password is never
 typed on it.
 """
 
@@ -108,7 +108,7 @@ class SheetOut(BaseModel):
     already: bool = False         # it had been graded before: nothing was changed
     marks: list[Mark]
     score_pct: int | None = None
-    to_grade: int = 0             # written answers waiting for the teacher
+    to_grade: int = 0             # written answers waiting for the instructor
     session_id: str | None = None
     test_title: str = ""
     blank_name: bool = False      # the name was written by hand: someone has to say whose it is
