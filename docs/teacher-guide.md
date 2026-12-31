@@ -134,7 +134,7 @@ For a TV at home, a projector in class or a screen at a meeting. No need to open
 
 ### 📱 Practice app — study offline
 
-Turn on **Let people download it to the app**. It asks whether the questions can be answered without seeing the choices, because the app's flashcards show only the question: “What is the capital of Peru?” works, “Which of these is a fruit?” doesn't. If you say no, the app doesn't offer Flashcard for this test. They scan the QR code with **Scan QR** in the QuizBuilder app and practise offline; nothing is scored or sent back. The app carries the right answers, so don't leave it on while the same test is open for a grade. No network there? **Download the file** and send it to them instead. Opinions and scales are left out: there is nothing to practise in them.
+Turn on **Let people download it to the app**. It asks whether the questions can be answered without seeing the choices, because the app's flashcards show only the question: “What is the capital of Peru?” works, “Which of these is a fruit?” doesn't. If you say no, the app doesn't offer Flashcard for this test. They install the app from the **Download it for Android** link on that tab (always the newest version), then scan the QR code with **Scan QR** in the QuizBuilder app and practise offline; nothing is scored or sent back. The app carries the right answers, so don't leave it on while the same test is open for a grade. No network there? **Download the file** and send it to them instead. Opinions and scales are left out: there is nothing to practise in them.
 
 ## 3. While they take it
 

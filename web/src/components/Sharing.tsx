@@ -122,6 +122,9 @@ export function StudentLink({ title, token }: { title: string; token: string }) 
   );
 }
 
+/** Always the app of the newest GitHub release: every release must carry a file with this name. */
+export const APP_URL = "https://github.com/mnavas/quizbuilder/releases/latest/download/quizbuilder.apk";
+
 /** QR + link the QuizBuilder app scans to download the test for offline study. */
 export function PracticeQr({ testId }: { testId: string }) {
   const baseUrl = useBaseUrl();
@@ -134,7 +137,11 @@ export function PracticeQr({ testId }: { testId: string }) {
         : <div className="w-40 h-40 bg-gray-100 rounded-lg animate-pulse shrink-0" />}
       <div className="flex-1 min-w-0 text-sm text-gray-600 space-y-2">
         <ol className="list-decimal ml-4 space-y-1">
-          <li>{tr("Install the QuizBuilder app on the phone.")}</li>
+          <li>
+            {tr("Install the QuizBuilder app on the phone.")}{" "}
+            <a href={APP_URL} className="font-semibold text-amber-700 underline">{tr("Download it for Android")}</a>{" "}
+            <CopyButton text={APP_URL} />
+          </li>
           <li>{tr("In the app they tap")}{" "}<strong>{tr("Scan QR")}</strong>{" "}{tr("on the")}{" "}<strong>{tr("Bundles")}</strong>{" "}{tr("tab and point it at this code.")}</li>
           <li>{tr("The test downloads with its pictures and sounds, and works without internet.")}</li>
         </ol>

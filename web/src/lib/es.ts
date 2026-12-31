@@ -80,6 +80,7 @@ const es: Record<string, string> = {
   "Click anywhere or press Esc to close": "Haz clic en cualquier parte o presiona Esc para cerrar",
   "QR code for the practice app": "Código QR para la app de práctica",
   "Install the QuizBuilder app on the phone.": "Instalen la app QuizBuilder en el teléfono.",
+  "Download it for Android": "Descárgala para Android",
   "In the app they tap": "En la app tocan",
   "on the": "en la pestaña",
   "tab and point it at this code.": "y apuntan a este código.",

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.7.3 — 2026-12-30
+
+- The Practice app tab links to the Android app: the newest version, straight from GitHub. The button next to it copies the link, to send it to whoever will practise.
+
 ## 0.7.2 — 2026-12-30
 
 - **Turning on the practice app asks if the questions work without their choices.** A flashcard shows only the question, and "Which of these…?" makes no sense that way. If you say no, the phone app (1.1.0) doesn't offer Flashcard. You can change it later in the Practice app tab. The mark goes with the test when you export, import or duplicate it.
