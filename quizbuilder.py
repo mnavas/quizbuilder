@@ -450,6 +450,7 @@ def cmd_password():
 
 
 def cmd_update():
+    _check_installed()
     print(f"\n{bold('QuizBuilder — Update')}\n")
 
     step(1, "Pulling latest version…")
